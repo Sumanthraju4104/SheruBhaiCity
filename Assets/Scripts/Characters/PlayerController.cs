@@ -118,6 +118,7 @@ namespace SheruBhai
             rig.root.gameObject.SetActive(v.def.open);
             anim.seated = true;
             anim.aiming = false;
+            Convoy.OnPlayerEnter(v);
         }
 
         public void ExitVehicle()
@@ -133,6 +134,7 @@ namespace SheruBhai
             rig.root.gameObject.SetActive(true);
             anim.seated = false;
             cc.enabled = true;
+            Convoy.OnPlayerExit(v);
         }
 
         public void OnDeath()

@@ -34,7 +34,7 @@ namespace SheruBhai
             var go = new GameObject(def.name);
             go.transform.SetPositionAndRotation(pos, Quaternion.Euler(0, yaw, 0));
             var rb = go.AddComponent<Rigidbody>();
-            rb.mass = (def.kind == VehicleKind.Tractor || def.kind == VehicleKind.CivTractor) ? 1800f : (def.kind == VehicleKind.RoyalEnfield || def.kind == VehicleKind.CivBike) ? 250f : 1300f;
+            rb.mass = (def.kind == VehicleKind.Tractor || def.kind == VehicleKind.CivTractor || def.kind == VehicleKind.Suv) ? 1800f : (def.kind == VehicleKind.RoyalEnfield || def.kind == VehicleKind.CivBike) ? 250f : 1300f;
             rb.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
             rb.interpolation = RigidbodyInterpolation.Interpolate;
             rb.centerOfMass = new Vector3(0, 0.3f, 0);
@@ -54,6 +54,14 @@ namespace SheruBhai
                 case VehicleKind.DiamondCar:
                     Car(v, vis, new Color(0.65f, 0.93f, 1f), new Color(1f, 1f, 1f), true);
                     box.size = new Vector3(2.0f, 1.1f, 4.2f); box.center = new Vector3(0, 0.6f, 0);
+                    break;
+                case VehicleKind.Limo:
+                    Limo(v, vis);
+                    box.size = new Vector3(2.0f, 1.2f, 5.8f); box.center = new Vector3(0, 0.65f, 0);
+                    break;
+                case VehicleKind.Suv:
+                    Suv(v, vis);
+                    box.size = new Vector3(2.1f, 1.6f, 4.5f); box.center = new Vector3(0, 0.9f, 0);
                     break;
                 case VehicleKind.CivCar:
                     Car(v, vis, tint ?? Color.red, new Color(0.85f, 0.85f, 0.9f), false);
@@ -76,6 +84,74 @@ namespace SheruBhai
 
             Util.SetLayer(go, Layers.Characters);
             return v;
+        }
+
+        /// <summary>Seat positions (local) for bodyguards / Chota Sheru. Visible only on open vehicles.</summary>
+        public static Vector3[] PassengerSeats(VehicleDef def)
+        {
+            var seats = new Vector3[def.passengers];
+            for (int i = 0; i < seats.Length; i++)
+            {
+                switch (def.kind)
+                {
+                    case VehicleKind.Tractor:
+                    case VehicleKind.CivTractor:
+                        seats[i] = new Vector3(i == 0 ? -0.85f : 0.85f, 1.3f, -1.0f); break;
+                    case VehicleKind.RoyalEnfield:
+                    case VehicleKind.CivBike:
+                        seats[i] = new Vector3(0, 1.0f, -0.75f); break;
+                    default:
+                        seats[i] = new Vector3(i % 2 == 0 ? -0.45f : 0.45f, 0.9f, -0.7f - (i / 2) * 0.6f); break;
+                }
+            }
+            return seats;
+        }
+
+        static void Limo(Vehicle v, Transform t)
+        {
+            var white = new Color(0.97f, 0.97f, 0.98f);
+            var gold = new Color(1f, 0.8f, 0.2f);
+            var glass = new Color(0.06f, 0.09f, 0.14f);
+            Prim.Box(t, new Vector3(0, 0.62f, 0), new Vector3(1.95f, 0.6f, 5.6f), white, false, 0.95f, 0.6f);
+            Prim.Box(t, new Vector3(0, 1.15f, -0.4f), new Vector3(1.75f, 0.5f, 3.7f), glass, false, 1f, 0.5f);
+            Prim.Box(t, new Vector3(0, 1.43f, -0.4f), new Vector3(1.8f, 0.08f, 3.8f), white, false, 0.95f, 0.6f);
+            foreach (float x in new[] { -0.98f, 0.98f }) Prim.Box(t, new Vector3(x, 0.72f, 0), new Vector3(0.03f, 0.1f, 5.6f), gold, false, 0.9f, 1f);
+            Prim.Box(t, new Vector3(0, 0.45f, 2.82f), new Vector3(1.98f, 0.22f, 0.2f), gold, false, 0.9f, 1f);
+            Prim.Box(t, new Vector3(0, 0.45f, -2.82f), new Vector3(1.98f, 0.22f, 0.2f), gold, false, 0.9f, 1f);
+            Prim.Make(PrimitiveType.Sphere, t, new Vector3(0, 1.0f, 2.1f), new Vector3(0.22f, 0.22f, 0.3f), gold, false, 1f, 1f);   // bonnet ornament
+            foreach (float x in new[] { -0.65f, 0.65f })
+            {
+                Prim.Make(PrimitiveType.Sphere, t, new Vector3(x, 0.7f, 2.8f), Vector3.one * 0.28f, Color.white, false, 1f);
+                Prim.Make(PrimitiveType.Sphere, t, new Vector3(x, 0.7f, -2.8f), Vector3.one * 0.22f, Color.red, false, 1f);
+            }
+            Wheel(v, t, new Vector3(-1.0f, 0.38f, 1.9f), 0.38f, 0.3f, gold, true);
+            Wheel(v, t, new Vector3(1.0f, 0.38f, 1.9f), 0.38f, 0.3f, gold, true);
+            Wheel(v, t, new Vector3(-1.0f, 0.38f, -1.9f), 0.38f, 0.3f, gold, false);
+            Wheel(v, t, new Vector3(1.0f, 0.38f, -1.9f), 0.38f, 0.3f, gold, false);
+        }
+
+        static void Suv(Vehicle v, Transform t)
+        {
+            var black = new Color(0.08f, 0.08f, 0.1f);
+            var gold = new Color(1f, 0.8f, 0.2f);
+            var chrome = new Color(0.85f, 0.85f, 0.9f);
+            var glass = new Color(0.1f, 0.14f, 0.2f);
+            Prim.Box(t, new Vector3(0, 0.8f, 0), new Vector3(2.0f, 0.8f, 4.4f), black, false, 0.9f, 0.6f);
+            Prim.Box(t, new Vector3(0, 1.5f, -0.3f), new Vector3(1.85f, 0.7f, 2.9f), glass, false, 1f, 0.5f);
+            Prim.Box(t, new Vector3(0, 1.9f, -0.3f), new Vector3(1.9f, 0.08f, 3.0f), black, false, 0.9f, 0.6f);
+            foreach (float x in new[] { -0.75f, 0.75f }) Prim.Box(t, new Vector3(x, 2.0f, -0.3f), new Vector3(0.06f, 0.06f, 2.8f), chrome, false, 0.9f, 1f);
+            Prim.Box(t, new Vector3(0, 0.55f, 2.22f), new Vector3(2.05f, 0.25f, 0.2f), gold, false, 0.9f, 1f);
+            Prim.Box(t, new Vector3(0, 0.55f, -2.22f), new Vector3(2.05f, 0.25f, 0.2f), gold, false, 0.9f, 1f);
+            Prim.Box(t, new Vector3(0, 0.95f, 2.21f), new Vector3(1.0f, 0.3f, 0.05f), chrome, false, 0.9f, 1f);   // grille
+            foreach (float x in new[] { -0.7f, 0.7f })
+            {
+                Prim.Make(PrimitiveType.Sphere, t, new Vector3(x, 0.95f, 2.2f), Vector3.one * 0.26f, Color.white, false, 1f);
+                Prim.Make(PrimitiveType.Sphere, t, new Vector3(x, 0.95f, -2.2f), Vector3.one * 0.22f, Color.red, false, 1f);
+            }
+            Wheel(v, t, new Vector3(-1.05f, 0.45f, 1.4f), 0.45f, 0.32f, chrome, true);
+            Wheel(v, t, new Vector3(1.05f, 0.45f, 1.4f), 0.45f, 0.32f, chrome, true);
+            Wheel(v, t, new Vector3(-1.05f, 0.45f, -1.4f), 0.45f, 0.32f, chrome, false);
+            Wheel(v, t, new Vector3(1.05f, 0.45f, -1.4f), 0.45f, 0.32f, chrome, false);
         }
 
         static Transform Wheel(Vehicle v, Transform parent, Vector3 pos, float radius, float width, Color rim, bool front)

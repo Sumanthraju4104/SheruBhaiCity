@@ -78,18 +78,28 @@ namespace SheruBhai
             Color red = new Color(0.8f, 0.12f, 0.12f), blue = new Color(0.15f, 0.35f, 0.8f), white = new Color(0.92f, 0.92f, 0.92f),
                   green = new Color(0.15f, 0.6f, 0.3f), orange = new Color(0.95f, 0.55f, 0.1f), purple = new Color(0.5f, 0.2f, 0.65f);
 
+            Color yellow = new Color(0.95f, 0.8f, 0.15f), teal = new Color(0.1f, 0.6f, 0.6f);
             // kind, tint, east-west road?, forward direction?, position along the road
-            One(parent, VehicleKind.CivCar, red, true, true, -95f);
+            One(parent, VehicleKind.CivCar, red, true, true, -105f);
+            One(parent, VehicleKind.CivCar, orange, true, true, 80f);
+            One(parent, VehicleKind.CivCar, teal, true, true, 115f);
+            One(parent, VehicleKind.CivCar, white, true, true, -45f);
+            One(parent, VehicleKind.CivBike, orange, true, true, 35f);
             One(parent, VehicleKind.CivCar, blue, true, false, 60f);
-            One(parent, VehicleKind.CivCar, white, false, true, -70f);
-            One(parent, VehicleKind.CivCar, green, false, false, 85f);
-            One(parent, VehicleKind.CivCar, orange, true, true, 75f);
-            One(parent, VehicleKind.CivCar, purple, false, true, 100f);
-            One(parent, VehicleKind.CivTractor, white, false, true, 40f);
-            One(parent, VehicleKind.CivTractor, white, true, false, -60f);
-            One(parent, VehicleKind.CivBike, orange, true, true, 30f);
-            One(parent, VehicleKind.CivBike, blue, false, false, -90f);
+            One(parent, VehicleKind.CivCar, purple, true, false, -100f);
+            One(parent, VehicleKind.CivCar, yellow, true, false, -30f);
             One(parent, VehicleKind.CivBike, green, true, false, 105f);
+            One(parent, VehicleKind.CivTractor, white, true, false, -65f);
+            One(parent, VehicleKind.CivCar, white, false, true, -70f);
+            One(parent, VehicleKind.CivCar, red, false, true, 95f);
+            One(parent, VehicleKind.CivBike, blue, false, true, -110f);
+            One(parent, VehicleKind.CivTractor, white, false, true, 45f);
+            One(parent, VehicleKind.CivCar, green, false, false, 85f);
+            One(parent, VehicleKind.CivCar, orange, false, false, -40f);
+            One(parent, VehicleKind.CivCar, blue, false, false, 115f);
+            One(parent, VehicleKind.CivBike, purple, false, false, 50f);
+            One(parent, VehicleKind.CivBike, orange, false, false, -90f);
+            One(parent, VehicleKind.CivCar, teal, false, true, 30f);
         }
 
         static void One(Transform parent, VehicleKind kind, Color tint, bool eastWest, bool forward, float along)

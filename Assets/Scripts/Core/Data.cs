@@ -92,7 +92,7 @@ namespace SheruBhai
         };
     }
 
-    public enum VehicleKind { Tractor = 0, RoyalEnfield = 1, GoldCar = 2, DiamondCar = 3, CivCar = 10, CivBike = 11, CivTractor = 12 }
+    public enum VehicleKind { Tractor = 0, RoyalEnfield = 1, GoldCar = 2, DiamondCar = 3, Limo = 4, Suv = 5, CivCar = 10, CivBike = 11, CivTractor = 12 }
 
     public class VehicleDef
     {
@@ -102,17 +102,23 @@ namespace SheruBhai
         public float maxSpeed, accel, turn, protection; // protection: fraction of bullet damage that reaches the driver
         public bool open;   // open vehicles keep Sheru visible
         public Vector3 seat;
+        public int passengers;  // extra seats for bodyguards / Chota Sheru
     }
 
     public static class VehicleDefs
     {
         public static readonly VehicleDef[] All =
         {
-            new VehicleDef { kind = VehicleKind.Tractor, name = "Village Tractor", desc = "Slow but tough. Free.", price = 0, maxSpeed = 9f, accel = 5f, turn = 60f, protection = 0.7f, open = true, seat = new Vector3(0, 1.55f, -0.4f) },
-            new VehicleDef { kind = VehicleKind.RoyalEnfield, name = "Royal Enfield Bullet", desc = "Fast and stylish.", price = 5000, maxSpeed = 20f, accel = 9f, turn = 100f, protection = 1f, open = true, seat = new Vector3(0, 1.0f, -0.15f) },
-            new VehicleDef { kind = VehicleKind.GoldCar, name = "Gold Plated Car", desc = "Fast, 55% bullet resistant.", price = 50000, maxSpeed = 28f, accel = 10f, turn = 85f, protection = 0.45f, open = false, seat = new Vector3(0, 0.9f, 0) },
-            new VehicleDef { kind = VehicleKind.DiamondCar, name = "Diamond Supercar", desc = "Fastest, 65% bullet resistant.", price = 100000, maxSpeed = 34f, accel = 12f, turn = 90f, protection = 0.35f, open = false, seat = new Vector3(0, 0.9f, 0) },
+            new VehicleDef { kind = VehicleKind.Tractor, name = "Village Tractor", desc = "Slow but tough. Free.", price = 0, maxSpeed = 9f, accel = 5f, turn = 60f, protection = 0.7f, open = true, passengers = 2, seat = new Vector3(0, 1.55f, -0.4f) },
+            new VehicleDef { kind = VehicleKind.RoyalEnfield, name = "Royal Enfield Bullet", desc = "Fast and stylish.", price = 5000, maxSpeed = 20f, accel = 9f, turn = 100f, protection = 1f, open = true, passengers = 1, seat = new Vector3(0, 1.0f, -0.15f) },
+            new VehicleDef { kind = VehicleKind.GoldCar, name = "Gold Plated Car", desc = "Fast, 55% bullet resistant.", price = 50000, maxSpeed = 28f, accel = 10f, turn = 85f, protection = 0.45f, open = false, passengers = 3, seat = new Vector3(0, 0.9f, 0) },
+            new VehicleDef { kind = VehicleKind.DiamondCar, name = "Diamond Supercar", desc = "Fastest, 65% bullet resistant.", price = 100000, maxSpeed = 34f, accel = 12f, turn = 90f, protection = 0.35f, open = false, passengers = 3, seat = new Vector3(0, 0.9f, 0) },
         };
+
+        // Sheru's private garage (free, always owned) - the limo seats the whole family, the SUV only two passengers
+        public static readonly VehicleDef Limo = new VehicleDef { kind = VehicleKind.Limo, name = "Sheru Royal Limo", desc = "Seats Sheru, Chota Sheru and all bodyguards.", price = 0, maxSpeed = 24f, accel = 8f, turn = 75f, protection = 0.4f, open = false, passengers = 4, seat = new Vector3(0, 0.9f, 0.3f) };
+        public static readonly VehicleDef Suv = new VehicleDef { kind = VehicleKind.Suv, name = "Sheru Black SUV", desc = "Seats Sheru and two passengers.", price = 0, maxSpeed = 26f, accel = 10f, turn = 85f, protection = 0.5f, open = false, passengers = 2, seat = new Vector3(0, 1.0f, 0.2f) };
+        public static readonly VehicleDef[] Home = { Limo, Suv };
 
         // village traffic (AI driven, not for sale)
         public static readonly VehicleDef CivCar = new VehicleDef { kind = VehicleKind.CivCar, name = "Village Car", price = 0, maxSpeed = 14f, accel = 5f, turn = 80f, protection = 1f, open = false, seat = new Vector3(0, 0.9f, 0) };

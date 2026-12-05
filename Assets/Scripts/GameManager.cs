@@ -142,7 +142,7 @@ namespace SheruBhai
             WeaponIndex = Mathf.Clamp(PlayerPrefs.GetInt("sb_weapon", 0), 0, Weapons.Player.Length - 1);
             OwnedOutfits = Parse(PlayerPrefs.GetString("sb_outfits"), 0);
             OwnedWeapons = Parse(PlayerPrefs.GetString("sb_weapons"), 0);
-            OwnedVehicles = Parse(PlayerPrefs.GetString("sb_vehicles"), (int)VehicleKind.Tractor);
+            OwnedVehicles = Parse(PlayerPrefs.GetString("sb_vehicles"), (int)VehicleKind.Tractor, (int)VehicleKind.Limo, (int)VehicleKind.Suv);
             if (!OwnedWeapons.Contains(WeaponIndex)) WeaponIndex = 0;
         }
 
@@ -324,11 +324,12 @@ namespace SheruBhai
                 {
                     Vector3 p = Player.transform.position;
                     Vehicle nearest = null;
-                    float bd = 3.8f;
+                    float bd = 3.0f;
                     foreach (var v in Vehicle.All)
                     {
                         if (v.aiControlled) continue;
-                        float d = Vector3.Distance(p, v.transform.position);
+                        var col = v.GetComponent<BoxCollider>();
+                        float d = col != null ? Vector3.Distance(p, col.ClosestPoint(p)) : Vector3.Distance(p, v.transform.position);
                         if (d < bd) { bd = d; nearest = v; }
                     }
                     if (nearest != null)

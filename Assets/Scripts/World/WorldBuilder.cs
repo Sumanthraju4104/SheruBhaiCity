@@ -30,6 +30,8 @@ namespace SheruBhai
         public class Stall { public Vector3 pos; public float yaw; }
         public static readonly List<Stall> Stalls = new List<Stall>();
         public static Vector3 ShopkeeperPos;
+        public static readonly Vector3 HomeGaragePos = new Vector3(46, 0, -24);
+        public static readonly Dictionary<VehicleKind, Vehicle> HomeVehicles = new Dictionary<VehicleKind, Vehicle>();
         public static Vector3 GarageForecourt => new Vector3(Garage.x, 0.3f, Garage.z - 14f);
 
         static readonly List<Rect> blocked = new List<Rect>();
@@ -59,7 +61,7 @@ namespace SheruBhai
         public static void Build()
         {
             rng = new System.Random(1947);
-            blocked.Clear(); Zones.Clear(); GarageVehicles.Clear(); DenSpawnPoints.Clear(); Stalls.Clear();
+            blocked.Clear(); Zones.Clear(); GarageVehicles.Clear(); HomeVehicles.Clear(); DenSpawnPoints.Clear(); Stalls.Clear();
             root = new GameObject("World").transform;
 
             Ground();
@@ -68,6 +70,7 @@ namespace SheruBhai
             Plaza();
             MarketStalls();
             MansionBuilding();
+            HomeGarage();
             MallBuilding();
             GarageBuilding();
             DenBuilding();
@@ -391,6 +394,31 @@ namespace SheruBhai
             }
 
             Zones.Add(new Zone { pos = c + new Vector3(0, 0, -0.2f), radius = 3.8f, prompt = "SLEEP", action = GameManager.Rest });
+        }
+
+        // ------------------------------------------------------------------ Sheru's private garage (next to the mansion)
+        static void HomeGarage()
+        {
+            var c = HomeGaragePos;
+            var wall = new Color(0.96f, 0.93f, 0.85f);
+            var gold = new Color(1f, 0.8f, 0.2f);
+            Hollow(c, 14, 10, 5.5f, 7f, 4.5f, false, wall, new Color(0.5f, 0.5f, 0.54f), new Color(0.55f, 0.15f, 0.12f));
+            Deco(c + new Vector3(0, 0.04f, 14f), new Vector3(10f, 0.06f, 18f), new Color(0.35f, 0.35f, 0.38f), 0.1f);          // driveway to the road
+            Deco(c + new Vector3(0, 4.7f, 5.4f), new Vector3(8f, 0.3f, 0.3f), gold, 0.9f, 1f);                                   // gold door trim
+            Prim.Label(root, "SHERU'S PRIVATE GARAGE", c + new Vector3(0, 5.1f, 5.95f), 0.55f, gold, 180f);
+            Prim.Label(root, "LIMO  *  SUV", c + new Vector3(0, 3.2f, -4.6f), 0.5f, gold);
+            Deco(c + new Vector3(0, 0.11f, 0), new Vector3(13f, 0.02f, 0.2f), gold, 0.5f, 0.5f);
+            Deco(c + new Vector3(-6.7f, 1f, -3f), new Vector3(0.5f, 2f, 3f), new Color(0.4f, 0.3f, 0.2f), 0.3f);                  // tool cabinet
+            PointLight(c + new Vector3(-3.5f, 4.5f, 0), new Color(1f, 0.95f, 0.85f), 12f, 2.2f);
+            PointLight(c + new Vector3(3.5f, 4.5f, 0), new Color(1f, 0.95f, 0.85f), 12f, 2.2f);
+            Block(c, 18, 14, 4);
+            Block(c + new Vector3(0, 0, 14f), 12, 18, 1);
+
+            foreach (var def in VehicleDefs.Home)
+            {
+                float x = def.kind == VehicleKind.Limo ? -3.3f : 3.3f;
+                HomeVehicles[def.kind] = VehicleBuilder.Spawn(def, c + new Vector3(x, 0.3f, -0.5f), 0f);
+            }
         }
 
         // ------------------------------------------------------------------ Sheru Mall (walk-in; the counter opens the shop)

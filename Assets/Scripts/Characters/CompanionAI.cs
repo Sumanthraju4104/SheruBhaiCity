@@ -8,6 +8,37 @@ namespace SheruBhai
     /// </summary>
     public class CompanionAI : MonoBehaviour
     {
+        public static readonly System.Collections.Generic.List<CompanionAI> All = new System.Collections.Generic.List<CompanionAI>();
+        public Vehicle ridingIn;
+
+        void OnEnable() { All.Add(this); }
+        void OnDisable() { All.Remove(this); }
+
+        /// <summary>Climb into a vehicle seat (visible on open vehicles, hidden inside closed ones).</summary>
+        public void Board(Vehicle v, Vector3 seatLocal, bool visible)
+        {
+            ridingIn = v;
+            cc.enabled = false;
+            health.noTarget = true;
+            transform.SetParent(v.transform, false);
+            transform.localPosition = seatLocal - Vector3.up * 0.86f;
+            transform.localRotation = Quaternion.identity;
+            anim.seated = true; anim.aiming = false; anim.speed = 0f;
+            anim.rig.root.gameObject.SetActive(visible);
+        }
+
+        public void Leave(Vector3 pos)
+        {
+            transform.SetParent(null);
+            transform.position = new Vector3(pos.x, 0.05f, pos.z);
+            transform.rotation = Quaternion.Euler(0, transform.eulerAngles.y, 0);
+            anim.seated = false;
+            anim.rig.root.gameObject.SetActive(true);
+            cc.enabled = true;
+            health.noTarget = false;
+            ridingIn = null;
+        }
+
         public Health health;
         public Shooter shooter;
         public ProcAnimator anim;
@@ -37,7 +68,7 @@ namespace SheruBhai
         void Update()
         {
             var p = GameManager.Player;
-            if (p == null) return;
+            if (p == null || ridingIn != null) return;
 
             if (health.IsDead)
             {

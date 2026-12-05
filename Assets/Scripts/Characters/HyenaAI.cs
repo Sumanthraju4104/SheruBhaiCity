@@ -109,7 +109,7 @@ namespace SheruBhai
             float bd = float.MaxValue;
             foreach (var h in Health.All)
             {
-                if (h.team != Team.Sheru || h.IsDead) continue;
+                if (h.team != Team.Sheru || h.IsDead || h.noTarget) continue;
                 float d = Util.FlatDist(transform.position, h.transform.position);
                 if (d < bd) { bd = d; best = h; }
             }

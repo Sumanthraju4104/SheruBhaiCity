@@ -15,6 +15,7 @@ namespace SheruBhai
         public float current = 100f;
         public float damageMultiplier = 1f;   // armor: 0.8 = takes 80% damage
         public float LastDamageTime = -999f;
+        public bool noTarget;                 // riding inside a vehicle: enemies ignore this one
         public float invulnerableUntil;       // brief grace period after an ad revive
 
         public event Action<float, GameObject> Damaged;
