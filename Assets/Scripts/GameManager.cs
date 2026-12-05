@@ -46,6 +46,7 @@ namespace SheruBhai
             World.Build();
             SpawnPlayer();
             SpawnCompanions();
+            foreach (var tt in TeamTypes) ApplyFollower(tt, false);
             World.SpawnHyenas();
             Sidewalk.Build();
             CivilianManager.Spawn();
@@ -116,6 +117,39 @@ namespace SheruBhai
             Companion(CharType.ChotaSheru, null, 60f, 175f, 2.0f, 6.0f, false);
         }
 
+        // ---- team selection (which companions follow Sheru) ----
+        public static readonly CharType[] TeamTypes = { CharType.Panther, CharType.Cheetah, CharType.Bear, CharType.ChotaSheru };
+        public static HashSet<int> Followers = new HashSet<int> { (int)CharType.Panther, (int)CharType.Cheetah, (int)CharType.Bear, (int)CharType.ChotaSheru };
+        static readonly Dictionary<CharType, GameObject> companionObjs = new Dictionary<CharType, GameObject>();
+
+        public static bool IsFollower(CharType t) { return Followers.Contains((int)t); }
+
+        public static void SetFollower(CharType t, bool on)
+        {
+            if (Player != null && Player.vehicle != null) { Hud.Toast("Get out of the vehicle to change your team."); return; }
+            if (on) Followers.Add((int)t); else Followers.Remove((int)t);
+            ApplyFollower(t, true);
+            Save();
+        }
+
+        static void ApplyFollower(CharType t, bool announce)
+        {
+            if (!companionObjs.TryGetValue(t, out var go) || go == null) return;
+            bool on = Followers.Contains((int)t);
+            if (on && !go.activeSelf)
+            {
+                go.SetActive(true);
+                var ai = go.GetComponent<CompanionAI>();
+                if (ai != null) ai.Summon();
+                if (announce) Hud.Toast(go.name + " joined your team!");
+            }
+            else if (!on && go.activeSelf)
+            {
+                go.SetActive(false);
+                if (announce) Hud.Toast(go.name + " stays behind.");
+            }
+        }
+
         void Companion(CharType t, WeaponDef w, float hp, float angle, float dist, float speed, bool fights)
         {
             Vector3 pos = Player.transform.position + Quaternion.Euler(0, angle, 0) * Vector3.back * dist;
@@ -124,6 +158,7 @@ namespace SheruBhai
             var ai = go.AddComponent<CompanionAI>();
             ai.fights = fights; ai.slotAngle = angle; ai.slotDist = dist; ai.runSpeed = speed;
             ai.Setup();
+            companionObjs[t] = go;
         }
 
         // ------------------------------------------------------------ save / load
@@ -144,6 +179,7 @@ namespace SheruBhai
             OwnedWeapons = Parse(PlayerPrefs.GetString("sb_weapons"), 0);
             OwnedVehicles = Parse(PlayerPrefs.GetString("sb_vehicles"), (int)VehicleKind.Tractor, (int)VehicleKind.Limo, (int)VehicleKind.Suv);
             if (!OwnedWeapons.Contains(WeaponIndex)) WeaponIndex = 0;
+            if (PlayerPrefs.HasKey("sb_team")) Followers = Parse(PlayerPrefs.GetString("sb_team"));
         }
 
         public static void Save()
@@ -154,6 +190,7 @@ namespace SheruBhai
             PlayerPrefs.SetString("sb_outfits", Join(OwnedOutfits));
             PlayerPrefs.SetString("sb_weapons", Join(OwnedWeapons));
             PlayerPrefs.SetString("sb_vehicles", Join(OwnedVehicles));
+            PlayerPrefs.SetString("sb_team", Join(Followers));
             PlayerPrefs.Save();
         }
 

@@ -30,7 +30,7 @@ namespace SheruBhai
             float steer = Mathf.Clamp(angle / 25f, -1f, 1f);
             float throttle = cruise * (Mathf.Abs(angle) > 40f ? 0.5f : 1f);
 
-            float speed = v.Body != null ? v.Body.linearVelocity.magnitude : 0f;
+            float speed = v.Speed;
             bool blocked = false;
             if (Time.time >= ignoreUntil)
             {

@@ -37,7 +37,8 @@ namespace SheruBhai
             rb.mass = (def.kind == VehicleKind.Tractor || def.kind == VehicleKind.CivTractor || def.kind == VehicleKind.Suv) ? 1800f : (def.kind == VehicleKind.RoyalEnfield || def.kind == VehicleKind.CivBike) ? 250f : 1300f;
             rb.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
             rb.interpolation = RigidbodyInterpolation.Interpolate;
-            rb.centerOfMass = new Vector3(0, 0.3f, 0);
+            rb.useGravity = false;
+            rb.isKinematic = true;   // driven by Vehicle.FixedUpdate (arcade), not by physics forces
 
             var v = go.AddComponent<Vehicle>();
             v.def = def;

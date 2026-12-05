@@ -110,7 +110,7 @@ namespace SheruBhai
             if (Mathf.Abs(angle) > 100f && d > 3f) throttle *= 0.4f;
             me.aiInput = new Vector2(steer, throttle);
 
-            float speed = me.Body != null ? me.Body.linearVelocity.magnitude : 0f;
+            float speed = me.Speed;
             stuck = (speed < 0.3f && d > 10f) ? stuck + Time.deltaTime : 0f;
             if (stuck > 3.5f) { stuck = 0f; Reset(); }
         }

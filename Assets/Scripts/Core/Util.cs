@@ -148,13 +148,36 @@ namespace SheruBhai
             if (dir.sqrMagnitude < 0.001f) return Vector3.zero;
             dir.Normalize();
             Vector3 o = t.position + Vector3.up * 0.6f;
-            if (!Blocked(o, dir)) return dir;
-            for (int i = 1; i <= 3; i++)
+            Vector3 res = dir;
+            if (Blocked(o, dir))
             {
-                var a = Quaternion.Euler(0, 40f * i, 0) * dir;
-                if (!Blocked(o, a)) return a;
-                var b = Quaternion.Euler(0, -40f * i, 0) * dir;
-                if (!Blocked(o, b)) return b;
+                for (int i = 1; i <= 3; i++)
+                {
+                    var a = Quaternion.Euler(0, 40f * i, 0) * dir;
+                    if (!Blocked(o, a)) { res = a; break; }
+                    var b = Quaternion.Euler(0, -40f * i, 0) * dir;
+                    if (!Blocked(o, b)) { res = b; break; }
+                }
+            }
+            return AvoidPeople(t, o, res);
+        }
+
+        /// <summary>
+        /// Two people walking towards each other would push head-on and get stuck. Everybody sidesteps to
+        /// their own right, so they pass each other like pedestrians do. Also steps around vehicles.
+        /// </summary>
+        static Vector3 AvoidPeople(Transform t, Vector3 o, Vector3 dir)
+        {
+            const float look = 2.2f;
+            if (Physics.SphereCast(o, 0.3f, dir, out var hit, look, 1 << Layers.Characters, QueryTriggerInteraction.Ignore)
+                && hit.collider.gameObject != t.gameObject && !hit.collider.transform.IsChildOf(t))
+            {
+                float close = 1f - Mathf.Clamp01(hit.distance / look);          // 0 far .. 1 touching
+                Vector3 right = Vector3.Cross(Vector3.up, dir);
+                Vector3 side = (dir + right * (0.7f + close * 1.5f)).normalized;
+                if (!Blocked(o, side)) return side;
+                Vector3 left = (dir - right * (0.7f + close * 1.5f)).normalized;   // wall on the right: try the other way
+                if (!Blocked(o, left)) return left;
             }
             return dir;
         }

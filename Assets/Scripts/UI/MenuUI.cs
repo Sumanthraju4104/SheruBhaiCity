@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -66,17 +67,29 @@ namespace SheruBhai
             for (int i = 0; i < 3; i++)
             {
                 int idx = i;
-                var b = UIKit.Btn(tb, names[i], 32, new Color(0.25f, 0.25f, 0.35f), new Vector2(360, 66), () => { tab = (Tab)idx; Refresh(); });
+                var b = UIKit.Btn(tb, names[i], 32, new Color(0.25f, 0.25f, 0.35f), new Vector2(360, 66), () => { tab = (Tab)idx; rows.anchoredPosition = Vector2.zero; Refresh(); });
                 UIKit.Place((RectTransform)b.transform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(i * 380, 0), new Vector2(360, 66));
                 tabButtons[i] = b;
             }
 
-            rows = UIKit.NewRect("Rows", win.transform);
-            UIKit.Place(rows, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -235), new Vector2(1120, 620));
+            // scrollable list (drag with finger / mouse wheel) so long shop lists are never cut off
+            var view = UIKit.Box(win.transform, "Viewport", new Color(0, 0, 0, 0.01f));
+            UIKit.Place(view.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -235), new Vector2(1120, 625));
+            view.gameObject.AddComponent<RectMask2D>();
+            rows = UIKit.NewRect("Rows", view.transform);
+            rows.anchorMin = new Vector2(0, 1); rows.anchorMax = new Vector2(1, 1); rows.pivot = new Vector2(0.5f, 1);
+            rows.anchoredPosition = Vector2.zero; rows.sizeDelta = Vector2.zero;
             var vl = rows.gameObject.AddComponent<VerticalLayoutGroup>();
             vl.spacing = 10;
             vl.childControlWidth = true; vl.childControlHeight = true;
             vl.childForceExpandWidth = true; vl.childForceExpandHeight = false;
+            var fit = rows.gameObject.AddComponent<ContentSizeFitter>();
+            fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            var sr = view.gameObject.AddComponent<ScrollRect>();
+            sr.content = rows; sr.viewport = view.rectTransform;
+            sr.horizontal = false; sr.vertical = true;
+            sr.movementType = ScrollRect.MovementType.Clamped;
+            sr.scrollSensitivity = 45f;
 
             overlay.SetActive(false);
         }
@@ -85,6 +98,7 @@ namespace SheruBhai
         {
             mode = m;
             tab = Tab.Clothes;
+            rows.anchoredPosition = Vector2.zero;
             overlay.SetActive(true);
             GameManager.SetMenuOpen(true);
             Refresh();
@@ -149,7 +163,7 @@ namespace SheruBhai
         // ---------------------------------------------------------------- shop
         void BuildClothes()
         {
-            for (int i = 0; i < Outfits.All.Length; i++)
+            foreach (int i in Enumerable.Range(0, Outfits.All.Length).OrderBy(k => Outfits.All[k].price))
             {
                 int idx = i;
                 var o = Outfits.All[i];
@@ -171,7 +185,7 @@ namespace SheruBhai
 
         void BuildWeapons()
         {
-            for (int i = 0; i < Weapons.Player.Length; i++)
+            foreach (int i in Enumerable.Range(0, Weapons.Player.Length).OrderBy(k => Weapons.Player[k].price))
             {
                 int idx = i;
                 var w = Weapons.Player[i];

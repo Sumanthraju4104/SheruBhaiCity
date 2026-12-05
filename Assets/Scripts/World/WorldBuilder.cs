@@ -245,7 +245,7 @@ namespace SheruBhai
             Prim.Make(PrimitiveType.Cylinder, root, new Vector3(0, 0.045f, 0), new Vector3(26, 0.04f, 26), new Color(0.72f, 0.66f, 0.55f), false, 0.1f);
             // golden Sheru statue on a pedestal
             var gold = new Color(1f, 0.8f, 0.2f);
-            Prim.Box(root, new Vector3(0, 0.8f, 0), new Vector3(3.2f, 1.6f, 3.2f), new Color(0.85f, 0.85f, 0.85f), true, 0.5f);
+            Prim.Box(root, new Vector3(0, 0.8f, 0), new Vector3(2.6f, 1.6f, 2.6f), new Color(0.85f, 0.85f, 0.85f), true, 0.5f);
             Prim.Make(PrimitiveType.Capsule, root, new Vector3(0, 2.8f, 0), new Vector3(1.2f, 1.2f, 1.2f), gold, false, 0.9f, 1f);
             Prim.Make(PrimitiveType.Sphere, root, new Vector3(0, 4.3f, 0), Vector3.one * 1.0f, gold, false, 0.9f, 1f);
             Prim.Make(PrimitiveType.Sphere, root, new Vector3(0, 4.3f, -0.1f), new Vector3(1.5f, 1.5f, 0.9f), new Color(0.85f, 0.6f, 0.15f), false, 0.9f, 1f);
@@ -456,7 +456,9 @@ namespace SheruBhai
             for (int i = 0; i < Weapons.Player.Length; i++)
             {
                 var wd = Weapons.Player[i];
-                Deco(c + new Vector3(13.3f, 2.5f + (i % 2) * 0.9f, -3.5f + i * 2.4f), new Vector3(0.12f, 0.16f, 0.5f + wd.gunLength * 0.9f), wd.color, 0.7f, 0.8f);
+                float zz = -4.4f + (i / 3) * 2.3f;      // 4 columns x 3 rows on the wall
+                float yy = 2.0f + (i % 3) * 0.95f;
+                Deco(c + new Vector3(13.3f, yy, zz), new Vector3(0.12f, 0.16f, 0.5f + wd.gunLength * 0.9f), wd.color, 0.7f, 0.8f);
             }
             Prim.Box(root, c + new Vector3(12.2f, 0.55f, 0), new Vector3(1.2f, 1.1f, 10f), new Color(0.12f, 0.12f, 0.16f), true, 0.9f, 0.4f);
             Prim.Label(root, "WEAPONS", c + new Vector3(13.3f, 5.5f, 0), 1.0f, new Color(1f, 0.5f, 0.4f), 90f);

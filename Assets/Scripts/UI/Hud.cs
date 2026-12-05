@@ -114,6 +114,7 @@ namespace SheruBhai
             BuildMinimap(ct, player);
             BuildControls(ct);
             BuildOffer(ct);
+            BuildTeam(ct);
 
             toastText = UIKit.Txt(ct, "", 44, Color.white);
             UIKit.Place(toastText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -150), new Vector2(1300, 80));
@@ -151,6 +152,57 @@ namespace SheruBhai
             });
             UIKit.Place((RectTransform)freeBtn.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(30, -220), new Vector2(400, 70));
             freeText = freeBtn.GetComponentInChildren<Text>();
+        }
+
+        // ---- "MY TEAM" dropdown: choose who follows Sheru ----
+        GameObject teamBtnObj, teamPanel;
+        Text[] teamRowText = new Text[6];
+        Button[] teamRowBtn = new Button[6];
+        static readonly string[] TeamNames = { "Panther", "Cheetah", "Bear", "Chota Sheru (son)", "EVERYONE FOLLOWS", "NOBODY FOLLOWS" };
+
+        void BuildTeam(Transform ct)
+        {
+            var tb = UIKit.Btn(ct, "MY TEAM  v", 28, new Color(0.2f, 0.35f, 0.7f, 0.95f), new Vector2(400, 64), () => { teamPanel.SetActive(!teamPanel.activeSelf); RefreshTeam(); });
+            UIKit.Place((RectTransform)tb.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(30, -300), new Vector2(400, 64));
+            teamBtnObj = tb.gameObject;
+
+            var panel = UIKit.Box(ct, "TeamPanel", new Color(0.05f, 0.05f, 0.1f, 0.94f));
+            UIKit.Place(panel.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(30, -368), new Vector2(400, 6 * 68 + 12));
+            teamPanel = panel.gameObject;
+            for (int i = 0; i < 6; i++)
+            {
+                int idx = i;
+                var b = UIKit.Btn(panel.transform, "", 26, new Color(0.3f, 0.3f, 0.35f), new Vector2(380, 60), () => TeamClick(idx));
+                UIKit.Place((RectTransform)b.transform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -8 - i * 68), new Vector2(380, 60));
+                teamRowBtn[i] = b;
+                teamRowText[i] = b.GetComponentInChildren<Text>();
+            }
+            teamPanel.SetActive(false);
+        }
+
+        void TeamClick(int i)
+        {
+            if (i < 4) GameManager.SetFollower(GameManager.TeamTypes[i], !GameManager.IsFollower(GameManager.TeamTypes[i]));
+            else foreach (var t in GameManager.TeamTypes) GameManager.SetFollower(t, i == 4);
+            RefreshTeam();
+        }
+
+        void RefreshTeam()
+        {
+            for (int i = 0; i < 6; i++)
+            {
+                if (i < 4)
+                {
+                    bool on = GameManager.IsFollower(GameManager.TeamTypes[i]);
+                    teamRowText[i].text = (on ? "ON   " : "OFF  ") + TeamNames[i];
+                    teamRowBtn[i].image.color = on ? new Color(0.15f, 0.6f, 0.3f) : new Color(0.4f, 0.2f, 0.2f);
+                }
+                else
+                {
+                    teamRowText[i].text = TeamNames[i];
+                    teamRowBtn[i].image.color = new Color(0.3f, 0.3f, 0.4f);
+                }
+            }
         }
 
         void BuildOffer(Transform ct)
@@ -266,6 +318,8 @@ namespace SheruBhai
             // free-coins button: pulses when ready, shows a countdown otherwise
             bool menu = GameManager.MenuOpen;
             freeBtn.gameObject.SetActive(!GameManager.IsDead && !menu);
+            teamBtnObj.SetActive(!GameManager.IsDead && !menu);
+            if ((GameManager.IsDead || menu) && teamPanel.activeSelf) teamPanel.SetActive(false);
             float wait = AdService.NextFreeCoinsAt - Time.unscaledTime;
             if (wait > 0f)
             {

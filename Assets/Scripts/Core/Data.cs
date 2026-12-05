@@ -58,7 +58,15 @@ namespace SheruBhai
         public static readonly WeaponDef Smg = new WeaponDef { name = "Desi SMG", desc = "Fast fire, wide spread.", damage = 11, fireRate = 9f, range = 40, spread = 4f, mag = 30, reload = 1.6f, price = 5000, color = new Color(0.2f, 0.2f, 0.22f), gunLength = 0.42f };
         public static readonly WeaponDef Shotgun = new WeaponDef { name = "Sher Shotgun", desc = "Devastating up close.", damage = 9, pellets = 8, fireRate = 1.1f, range = 22, spread = 7f, mag = 6, reload = 2f, price = 10000, color = new Color(0.45f, 0.28f, 0.12f), gunLength = 0.6f };
         public static readonly WeaponDef Rifle = new WeaponDef { name = "Royal Rifle", desc = "Long range, strong.", damage = 20, fireRate = 6f, range = 70, spread = 2.2f, mag = 30, reload = 2f, price = 25000, color = new Color(0.15f, 0.25f, 0.15f), gunLength = 0.7f };
-        public static readonly WeaponDef[] Player = { Pistol, Smg, Shotgun, Rifle };
+        // more guns for the armory (appended so saved purchase indices stay valid; the shop sorts them by price)
+        public static readonly WeaponDef Revolver = new WeaponDef { name = "Desi Revolver", desc = "Slow but hits very hard.", damage = 45, fireRate = 1.6f, range = 50, spread = 0.8f, mag = 6, reload = 1.8f, price = 3000, color = new Color(0.7f, 0.7f, 0.75f), gunLength = 0.32f };
+        public static readonly WeaponDef MachinePistol = new WeaponDef { name = "Tez Machine Pistol", desc = "Compact and quick.", damage = 13, fireRate = 7f, range = 35, spread = 3f, mag = 20, reload = 1.4f, price = 7500, color = new Color(0.25f, 0.25f, 0.3f), gunLength = 0.34f };
+        public static readonly WeaponDef AutoShotgun = new WeaponDef { name = "Auto Shotgun", desc = "Rapid close-range blasts.", damage = 8, pellets = 7, fireRate = 2.2f, range = 24, spread = 6.5f, mag = 8, reload = 2.2f, price = 18000, color = new Color(0.35f, 0.2f, 0.12f), gunLength = 0.62f };
+        public static readonly WeaponDef Ak = new WeaponDef { name = "Tiger AK", desc = "Reliable assault rifle.", damage = 17, fireRate = 8f, range = 60, spread = 2.8f, mag = 30, reload = 2f, price = 40000, color = new Color(0.3f, 0.2f, 0.1f), gunLength = 0.72f };
+        public static readonly WeaponDef Sniper = new WeaponDef { name = "Eagle Sniper", desc = "One shot, huge range.", damage = 90, fireRate = 0.8f, range = 120, spread = 0.3f, mag = 5, reload = 2.6f, price = 60000, color = new Color(0.12f, 0.2f, 0.12f), gunLength = 0.95f };
+        public static readonly WeaponDef Minigun = new WeaponDef { name = "Sher Minigun", desc = "A wall of bullets.", damage = 8, fireRate = 16f, range = 50, spread = 5f, mag = 120, reload = 4f, price = 100000, color = new Color(0.1f, 0.1f, 0.12f), gunLength = 0.8f };
+        public static readonly WeaponDef GoldRifle = new WeaponDef { name = "Maharaja Gold Rifle", desc = "Gold plated. Best in class.", damage = 30, fireRate = 7f, range = 80, spread = 1.8f, mag = 40, reload = 2f, price = 150000, color = new Color(1f, 0.8f, 0.2f), gunLength = 0.75f };
+        public static readonly WeaponDef[] Player = { Pistol, Smg, Shotgun, Rifle, Revolver, MachinePistol, AutoShotgun, Ak, Sniper, Minigun, GoldRifle };
 
         // ---- Hyena weapons (weaker per hit than Sheru's - they compensate with numbers) ----
         public static readonly WeaponDef HyenaPistol = new WeaponDef { name = "Rusty Pistol", damage = 8, fireRate = 2.2f, range = 40, spread = 3f, mag = 12, reload = 2f, color = new Color(0.3f, 0.3f, 0.3f), gunLength = 0.28f };
@@ -89,6 +97,14 @@ namespace SheruBhai
             new Outfit { name = "Black Don Suit", desc = "Respect. 12% armor.", jacket = new Color(0.07f,0.07f,0.08f), pants = new Color(0.07f,0.07f,0.08f), accent = new Color(1f,0.8f,0.2f), price = 25000, armor = 0.12f },
             new Outfit { name = "Pink Nawab Sherwani", desc = "Royal pink. 15% armor.", jacket = new Color(0.95f,0.5f,0.65f), pants = new Color(0.95f,0.9f,0.8f), accent = new Color(1f,0.8f,0.2f), price = 50000, armor = 0.15f },
             new Outfit { name = "Golden Maharaja Suit", desc = "Pure gold. 20% armor.", jacket = new Color(1f,0.8f,0.2f), pants = new Color(0.98f,0.9f,0.6f), accent = new Color(0.6f,0.05f,0.1f), price = 100000, armor = 0.20f },
+            // more outfits (appended; the shop sorts them by price)
+            new Outfit { name = "Green Kurta", desc = "Village style. 7% armor.", jacket = new Color(0.2f,0.6f,0.3f), pants = new Color(0.95f,0.93f,0.85f), accent = new Color(1f,0.85f,0.3f), price = 2500, armor = 0.07f },
+            new Outfit { name = "Orange Kurta Pyjama", desc = "Festival ready. 8% armor.", jacket = new Color(0.95f,0.55f,0.1f), pants = new Color(0.97f,0.97f,0.97f), accent = new Color(0.6f,0.1f,0.1f), price = 5000, armor = 0.08f },
+            new Outfit { name = "Denim Cowboy", desc = "Rough and ready. 10% armor.", jacket = new Color(0.25f,0.4f,0.65f), pants = new Color(0.2f,0.25f,0.4f), accent = new Color(0.55f,0.35f,0.15f), price = 15000, armor = 0.10f },
+            new Outfit { name = "Purple Raja Blazer", desc = "Royal purple. 13% armor.", jacket = new Color(0.5f,0.2f,0.65f), pants = new Color(0.1f,0.1f,0.12f), accent = new Color(1f,0.8f,0.2f), price = 35000, armor = 0.13f },
+            new Outfit { name = "Camo Combat Suit", desc = "Built for battle. 18% armor.", jacket = new Color(0.3f,0.4f,0.2f), pants = new Color(0.25f,0.32f,0.18f), accent = new Color(0.1f,0.1f,0.1f), price = 40000, armor = 0.18f },
+            new Outfit { name = "Platinum Tuxedo", desc = "Silver and sharp. 17% armor.", jacket = new Color(0.8f,0.82f,0.88f), pants = new Color(0.15f,0.15f,0.2f), accent = new Color(0.8f,0.1f,0.15f), price = 75000, armor = 0.17f },
+            new Outfit { name = "Diamond Emperor Suit", desc = "The ultimate look. 25% armor.", jacket = new Color(0.65f,0.93f,1f), pants = new Color(0.97f,0.97f,1f), accent = new Color(1f,0.8f,0.2f), price = 250000, armor = 0.25f },
         };
     }
 

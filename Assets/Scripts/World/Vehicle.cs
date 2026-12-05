@@ -45,8 +45,16 @@ namespace SheruBhai
             health.team = p != null ? Team.Sheru : Team.Neutral;
         }
 
+        float curSpeed;
+        public float Speed => Mathf.Abs(curSpeed);
+
+        /// <summary>
+        /// Kinematic arcade driving: no physics forces, so vehicles can never float, tip over or get launched.
+        /// Height follows the ground with a raycast; obstacles are detected with a sweep.
+        /// </summary>
         void FixedUpdate()
         {
+            float dt = Time.fixedDeltaTime;
             float throttle = 0f, steer = 0f;
             if (aiControlled)
             {
@@ -59,43 +67,48 @@ namespace SheruBhai
                 steer = GameInput.Move.x;
             }
 
-            // keep wheels on the ground: extra gravity plus a snap-down if anything ever lifts the vehicle
-            rb.AddForce(Vector3.down * 20f, ForceMode.Acceleration);
-            if (Physics.Raycast(rb.position + Vector3.up * 1f, Vector3.down, out var gh, 4f, Util.WorldMask, QueryTriggerInteraction.Ignore))
+            float target = throttle * (throttle > 0f ? def.maxSpeed : def.maxSpeed * 0.4f);
+            float rate = Mathf.Abs(throttle) > 0.05f ? def.accel : def.accel * 1.5f;
+            curSpeed = Mathf.MoveTowards(curSpeed, target, rate * dt);
+
+            float yawRate = steer * def.turn * Mathf.Clamp(curSpeed / 4f, -1f, 1f);
+            Quaternion rot = Quaternion.Euler(0, rb.rotation.eulerAngles.y + yawRate * dt, 0);
+            Vector3 pos = rb.position;
+            Vector3 move = rot * Vector3.forward * (curSpeed * dt);
+
+            // stop against solid obstacles (walls, trees, people, other vehicles) but roll over kerbs and floor lips
+            if (Mathf.Abs(curSpeed) > 0.01f)
             {
-                if (rb.position.y - gh.point.y > 0.25f)
+                Vector3 dir = move.normalized;
+                if (rb.SweepTest(dir, out var hit, move.magnitude + 0.1f, QueryTriggerInteraction.Ignore) &&
+                    hit.collider.bounds.max.y > pos.y + 0.4f && hit.normal.y < 0.6f)
                 {
-                    var pp = rb.position;
-                    pp.y = Mathf.MoveTowards(pp.y, gh.point.y, 15f * Time.fixedDeltaTime);
-                    rb.position = pp;
+                    curSpeed = 0f;
+                    move = Vector3.zero;
                 }
             }
 
-            float fwd = Vector3.Dot(rb.linearVelocity, transform.forward);
-            float target = throttle * (throttle > 0f ? def.maxSpeed : def.maxSpeed * 0.4f);
-            float rate = Mathf.Abs(throttle) > 0.05f ? def.accel : def.accel * 1.5f;
-            float speed = Mathf.MoveTowards(fwd, target, rate * Time.fixedDeltaTime);
+            float gy = pos.y;
+            if (Physics.Raycast(pos + move + Vector3.up * 2f, Vector3.down, out var gh, 8f, Util.WorldMask, QueryTriggerInteraction.Ignore))
+                gy = gh.point.y;
+            else gy = 0f;
 
-            Vector3 v = transform.forward * speed;
-            v.y = rb.linearVelocity.y;
-            rb.linearVelocity = v;
-
-            float turn = steer * def.turn * Mathf.Clamp(speed / 4f, -1f, 1f);
-            rb.angularVelocity = new Vector3(0, turn * Mathf.Deg2Rad, 0);
+            rb.MovePosition(new Vector3(pos.x + move.x, gy, pos.z + move.z));
+            rb.MoveRotation(rot);
             steerVis = Mathf.Lerp(steerVis, steer * 28f, 0.2f);
 
             // run people over
-            if (driver != null && Mathf.Abs(speed) > 6f)
+            if (driver != null && Mathf.Abs(curSpeed) > 6f)
             {
-                var hits = Physics.OverlapSphere(transform.position + transform.forward * 1.6f * Mathf.Sign(speed) + Vector3.up * 0.9f, 1.5f);
+                var hits = Physics.OverlapSphere(transform.position + transform.forward * 1.6f * Mathf.Sign(curSpeed) + Vector3.up * 0.9f, 1.5f);
                 foreach (var c in hits)
                 {
                     var h = c.GetComponentInParent<Health>();
                     if (h != null && h.team == Team.Hyena && !h.IsDead && Time.time - h.LastDamageTime > 0.4f)
-                        h.Damage(Mathf.Abs(speed) * 6f, driver.gameObject);
+                        h.Damage(Mathf.Abs(curSpeed) * 6f, driver.gameObject);
                 }
             }
-            spin += speed * Time.fixedDeltaTime / 0.4f * Mathf.Rad2Deg;
+            spin += curSpeed * dt / 0.4f * Mathf.Rad2Deg;
         }
 
         void Update()
@@ -106,10 +119,9 @@ namespace SheruBhai
 
         public void ResetTo(Vector3 pos, float yaw)
         {
+            curSpeed = 0f;
             rb.position = pos;
             rb.rotation = Quaternion.Euler(0, yaw, 0);
-            rb.linearVelocity = Vector3.zero;
-            rb.angularVelocity = Vector3.zero;
             transform.SetPositionAndRotation(pos, Quaternion.Euler(0, yaw, 0));
         }
     }

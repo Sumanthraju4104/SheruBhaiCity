@@ -27,6 +27,15 @@ namespace SheruBhai
             anim.rig.root.gameObject.SetActive(visible);
         }
 
+        /// <summary>Called when the player adds this companion to his team: appear next to Sheru, healthy.</summary>
+        public void Summon()
+        {
+            var p = GameManager.Player;
+            if (p == null) return;
+            Teleport(p.transform.position - p.transform.forward * 3f + p.transform.right * slotDist * 0.3f);
+            if (health.IsDead) { health.Revive(); anim.dead = false; if (shooter.weapon != null) shooter.SetWeapon(shooter.weapon); }
+        }
+
         public void Leave(Vector3 pos)
         {
             transform.SetParent(null);
