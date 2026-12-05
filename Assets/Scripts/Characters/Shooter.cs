@@ -11,6 +11,9 @@ namespace SheruBhai
         public WeaponDef weapon;
         public int ammo;
 
+        /// <summary>Raised on every shot so villagers can panic.</summary>
+        public static event Action<Vector3, Team> ShotFired;
+
         float nextFire;
         float reloadEnd;
         bool reloading;
@@ -65,6 +68,7 @@ namespace SheruBhai
             }
             Fx.Flash(origin);
             Sfx.Shot(origin, weapon.pellets > 1);
+            ShotFired?.Invoke(origin, team);
             return true;
         }
 

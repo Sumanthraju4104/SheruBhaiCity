@@ -24,6 +24,12 @@ namespace SheruBhai
         }
         public static readonly List<Zone> Zones = new List<Zone>();
         public static readonly Dictionary<VehicleKind, Vehicle> GarageVehicles = new Dictionary<VehicleKind, Vehicle>();
+
+        /// <summary>Places inside the Den where killed hyenas can reappear (GTA-style refill).</summary>
+        public static readonly List<Vector3> DenSpawnPoints = new List<Vector3>();
+        public class Stall { public Vector3 pos; public float yaw; }
+        public static readonly List<Stall> Stalls = new List<Stall>();
+        public static Vector3 ShopkeeperPos;
         public static Vector3 GarageForecourt => new Vector3(Garage.x, 0.3f, Garage.z - 14f);
 
         static readonly List<Rect> blocked = new List<Rect>();
@@ -53,12 +59,14 @@ namespace SheruBhai
         public static void Build()
         {
             rng = new System.Random(1947);
-            blocked.Clear(); Zones.Clear(); GarageVehicles.Clear();
+            blocked.Clear(); Zones.Clear(); GarageVehicles.Clear(); DenSpawnPoints.Clear(); Stalls.Clear();
             root = new GameObject("World").transform;
 
             Ground();
             Roads();
+            Sidewalks();
             Plaza();
+            MarketStalls();
             MansionBuilding();
             MallBuilding();
             GarageBuilding();
@@ -66,8 +74,130 @@ namespace SheruBhai
             Pond();
             Houses();
             Trees();
+            Flowers();
+            Clouds();
             Boundary();
             HealthPacks();
+        }
+
+        // ------------------------------------------------------------------ village life: sidewalks, lamps, crossings, stalls
+        static void Sidewalks()
+        {
+            var stone = new Color(0.66f, 0.63f, 0.58f);
+            // raised pavements either side of both roads (split so they do not cover the crossing road)
+            foreach (float s in new[] { -Sidewalk.S, Sidewalk.S })
+                foreach (float sign in new[] { -1f, 1f })
+                {
+                    float len = Bound - 5.5f;
+                    float mid = sign * (5.5f + len / 2f);
+                    Prim.Box(root, new Vector3(mid, 0.05f, s), new Vector3(len, 0.1f, 4.4f), stone, false, 0.1f);
+                    Prim.Box(root, new Vector3(s, 0.052f, mid), new Vector3(4.4f, 0.1f, len), stone, false, 0.1f);
+                }
+            // zebra crossings where villagers cross
+            var white = new Color(0.95f, 0.95f, 0.95f);
+            foreach (float s in new[] { -Sidewalk.S, Sidewalk.S })
+                for (int i = -4; i <= 4; i++)
+                {
+                    Prim.Box(root, new Vector3(s, 0.085f, i * 1.0f), new Vector3(3f, 0.02f, 0.5f), white, false);
+                    Prim.Box(root, new Vector3(i * 1.0f, 0.088f, s), new Vector3(0.5f, 0.02f, 3f), white, false);
+                }
+            // street lamps
+            var pole = new Color(0.18f, 0.18f, 0.2f);
+            for (float x = -130; x <= 130; x += 26)
+            {
+                if (Mathf.Abs(x) < 14) continue;
+                foreach (float z in new[] { -9.2f, 9.2f }) { Lamp(new Vector3(x, 0, z), pole); Lamp(new Vector3(z, 0, x), pole); }
+            }
+        }
+
+        static void Lamp(Vector3 p, Color pole)
+        {
+            Prim.Make(PrimitiveType.Cylinder, root, p + Vector3.up * 2.2f, new Vector3(0.16f, 2.2f, 0.16f), pole, true, 0.5f, 0.6f);
+            Prim.Box(root, p + new Vector3(0, 0.15f, 0), new Vector3(0.6f, 0.3f, 0.6f), pole, false, 0.5f, 0.6f);
+            Prim.Make(PrimitiveType.Sphere, root, p + Vector3.up * 4.6f, Vector3.one * 0.5f, new Color(1f, 0.95f, 0.65f), false, 1f);
+        }
+
+        static void MarketStalls()
+        {
+            // benches, a flower ring (not on the roads) and market stalls around the plaza
+            Color[] fl = { new Color(1f, 0.3f, 0.35f), new Color(1f, 0.85f, 0.2f), new Color(1f, 0.55f, 0.75f), new Color(0.7f, 0.4f, 0.9f), Color.white };
+            for (int i = 0; i < 36; i++)
+            {
+                float a = i * Mathf.PI * 2f / 36f;
+                if (Mathf.Abs(Mathf.Cos(a) * 11.6f) < 6f || Mathf.Abs(Mathf.Sin(a) * 11.6f) < 6f) continue;
+                Prim.Make(PrimitiveType.Sphere, root, new Vector3(Mathf.Cos(a) * 11.6f, 0.25f, Mathf.Sin(a) * 11.6f), Vector3.one * 0.55f, i % 3 == 0 ? new Color(0.2f, 0.55f, 0.2f) : fl[i % fl.Length], false, 0.1f);
+            }
+            for (int i = 0; i < 4; i++)
+            {
+                float a = (45f + i * 90f) * Mathf.Deg2Rad;
+                var bp = new Vector3(Mathf.Cos(a) * 14.4f, 0, Mathf.Sin(a) * 14.4f);
+                var b = new GameObject("Bench").transform;
+                b.SetParent(root, false); b.position = bp;
+                b.rotation = Quaternion.LookRotation(new Vector3(-bp.x, 0, -bp.z));
+                var wood = new Color(0.5f, 0.32f, 0.16f);
+                Prim.Box(b, new Vector3(0, 0.5f, 0), new Vector3(2f, 0.15f, 0.6f), wood, true, 0.3f);
+                Prim.Box(b, new Vector3(0, 0.85f, -0.28f), new Vector3(2f, 0.5f, 0.1f), wood, false, 0.3f);
+                Prim.Box(b, new Vector3(-0.8f, 0.25f, 0), new Vector3(0.1f, 0.5f, 0.5f), new Color(0.2f, 0.2f, 0.2f), false);
+                Prim.Box(b, new Vector3(0.8f, 0.25f, 0), new Vector3(0.1f, 0.5f, 0.5f), new Color(0.2f, 0.2f, 0.2f), false);
+            }
+
+            // four market stalls with vendors around the plaza
+            string[] names = { "FRUITS", "SPICES", "SWEETS", "CHAI" };
+            Color[] awn = { new Color(0.85f, 0.2f, 0.2f), new Color(0.95f, 0.6f, 0.1f), new Color(0.9f, 0.3f, 0.6f), new Color(0.2f, 0.55f, 0.8f) };
+            Vector2[] sp = { new Vector2(13f, 13f), new Vector2(-13f, 13f), new Vector2(-13f, -13f), new Vector2(13f, -13f) };
+            for (int i = 0; i < 4; i++)
+            {
+                var pos = new Vector3(sp[i].x, 0, sp[i].y);
+                var g = new GameObject("Stall " + names[i]).transform;
+                g.SetParent(root, false); g.position = pos;
+                g.rotation = Quaternion.LookRotation(new Vector3(-pos.x, 0, -pos.z));   // local +Z faces the plaza
+                var post = new Color(0.45f, 0.3f, 0.15f);
+                foreach (float x in new[] { -1.3f, 1.3f })
+                    foreach (float z in new[] { -0.9f, 1.0f })
+                        Prim.Box(g, new Vector3(x, 1.1f, z), new Vector3(0.1f, 2.2f, 0.1f), post, false);
+                for (int k = 0; k < 6; k++)
+                    Prim.Box(g, new Vector3(-1.25f + k * 0.5f, 2.3f, 0.05f), new Vector3(0.5f, 0.08f, 2.4f), k % 2 == 0 ? awn[i] : Color.white, false, 0.2f);
+                Prim.Box(g, new Vector3(0, 0.45f, 0.55f), new Vector3(2.6f, 0.9f, 0.9f), new Color(0.55f, 0.38f, 0.2f), true, 0.3f);
+                for (int k = 0; k < 8; k++)
+                    Prim.Make(PrimitiveType.Sphere, g, new Vector3(-1.0f + (k % 4) * 0.65f, 1.0f, 0.4f + (k / 4) * 0.35f), Vector3.one * 0.28f, fl[(k + i) % fl.Length], false, 0.7f);
+                Prim.Label(g, names[i], new Vector3(0, 2.7f, 1.1f), 0.5f, Color.white, 180f);
+                Stalls.Add(new Stall { pos = g.TransformPoint(new Vector3(0, 0, -0.5f)), yaw = g.eulerAngles.y });
+            }
+        }
+
+        static void Flowers()
+        {
+            Color[] fl = { new Color(1f, 0.3f, 0.35f), new Color(1f, 0.85f, 0.2f), new Color(1f, 0.55f, 0.75f), new Color(0.7f, 0.4f, 0.9f), Color.white, new Color(1f, 0.6f, 0.2f) };
+            int placed = 0;
+            for (int i = 0; i < 400 && placed < 70; i++)
+            {
+                float x = R(-Bound + 8, Bound - 8), z = R(-Bound + 8, Bound - 8);
+                if (IsBlocked(x, z, 4)) continue;
+                for (int k = 0; k < 3; k++)
+                    Prim.Make(PrimitiveType.Sphere, root, new Vector3(x + R(-0.6f, 0.6f), 0.2f, z + R(-0.6f, 0.6f)), Vector3.one * R(0.25f, 0.4f), fl[rng.Next(fl.Length)], false, 0.1f);
+                placed++;
+            }
+            // lawn colour variation
+            for (int i = 0; i < 30; i++)
+            {
+                float x = R(-Bound, Bound), z = R(-Bound, Bound);
+                if (IsBlocked(x, z, 6)) continue;
+                var g = Prim.Box(root, new Vector3(x, 0.012f, z), new Vector3(R(10, 26), 0.02f, R(10, 26)), new Color(R(0.26f, 0.4f), R(0.5f, 0.66f), R(0.18f, 0.28f)), false, 0.02f);
+                g.transform.rotation = Quaternion.Euler(0, R(0, 90), 0);
+            }
+        }
+
+        static void Clouds()
+        {
+            for (int i = 0; i < 14; i++)
+            {
+                var c = new GameObject("Cloud").transform;
+                c.SetParent(root, false);
+                c.position = new Vector3(R(-230, 230), R(85, 120), R(-230, 230));
+                for (int k = 0; k < 4; k++)
+                    Prim.Make(PrimitiveType.Sphere, c, new Vector3(R(-9, 9), R(-1, 2), R(-4, 4)), new Vector3(R(10, 18), R(4, 7), R(8, 12)), Color.white, false, 0f);
+                c.gameObject.AddComponent<CloudDrift>().speed = R(1.5f, 3.5f);
+            }
         }
 
         // ------------------------------------------------------------------ terrain
@@ -120,22 +250,85 @@ namespace SheruBhai
             Block(Vector3.zero, 30, 30, 0);
         }
 
-        // ------------------------------------------------------------------ Sheru's mansion
+        // ------------------------------------------------------------------ building helpers
+        /// <summary>A walk-in building: floor, four walls with a doorway in the front wall, and a roof. Front is -Z or +Z.</summary>
+        static void Hollow(Vector3 c, float w, float d, float h, float doorW, float doorH, bool frontNegZ, Color wall, Color floorCol, Color roof, float t = 0.6f)
+        {
+            float fs = frontNegZ ? -1f : 1f;
+            Prim.Box(root, c + new Vector3(0, 0.05f, 0), new Vector3(w, 0.1f, d), floorCol, true, 0.6f);
+            Prim.Box(root, c + new Vector3(0, h / 2, -fs * (d / 2 + t / 2)), new Vector3(w + 2 * t, h, t), wall, true, 0.3f);
+            for (int s = -1; s <= 1; s += 2)
+                Prim.Box(root, c + new Vector3(s * (w / 2 + t / 2), h / 2, 0), new Vector3(t, h, d + 2 * t), wall, true, 0.3f);
+            float seg = (w - doorW) / 2f;
+            for (int s = -1; s <= 1; s += 2)
+                Prim.Box(root, c + new Vector3(s * (doorW / 2 + seg / 2), h / 2, fs * (d / 2 + t / 2)), new Vector3(seg, h, t), wall, true, 0.3f);
+            Prim.Box(root, c + new Vector3(0, doorH + (h - doorH) / 2, fs * (d / 2 + t / 2)), new Vector3(doorW, h - doorH, t), wall, true, 0.3f);
+            Prim.Box(root, c + new Vector3(0, h + 0.3f, 0), new Vector3(w + 2 * t + 0.6f, 0.6f, d + 2 * t + 0.6f), roof, true, 0.4f);
+        }
+
+        static void PointLight(Vector3 p, Color col, float range, float intensity)
+        {
+            var g = new GameObject("InteriorLight");
+            g.transform.SetParent(root, false);
+            g.transform.position = p;
+            var l = g.AddComponent<Light>();
+            l.type = LightType.Point; l.color = col; l.range = range; l.intensity = intensity; l.shadows = LightShadows.None;
+        }
+
+        /// <summary>Invisible collider so furniture is solid without extra meshes.</summary>
+        static void Collide(Vector3 pos, Vector3 size)
+        {
+            var g = new GameObject("Solid");
+            g.transform.SetParent(root, false);
+            g.transform.position = pos;
+            g.AddComponent<BoxCollider>().size = size;
+        }
+
+        static GameObject Deco(Vector3 pos, Vector3 size, Color col, float smooth = 0.3f, float metal = 0f)
+        {
+            return Prim.Box(root, pos, size, col, false, smooth, metal);
+        }
+
+        static void Rack(Vector3 p, int seed)
+        {
+            Color[] cols = { new Color(0.85f, 0.2f, 0.25f), new Color(0.2f, 0.45f, 0.85f), new Color(0.95f, 0.75f, 0.15f), new Color(0.3f, 0.7f, 0.4f), new Color(0.7f, 0.3f, 0.75f), new Color(0.95f, 0.95f, 0.95f) };
+            Deco(p + new Vector3(0, 1.75f, 0), new Vector3(3.2f, 0.08f, 0.1f), new Color(0.7f, 0.7f, 0.75f), 0.9f, 1f);
+            Deco(p + new Vector3(-1.55f, 0.88f, 0), new Vector3(0.08f, 1.76f, 0.08f), new Color(0.7f, 0.7f, 0.75f), 0.9f, 1f);
+            Deco(p + new Vector3(1.55f, 0.88f, 0), new Vector3(0.08f, 1.76f, 0.08f), new Color(0.7f, 0.7f, 0.75f), 0.9f, 1f);
+            for (int i = 0; i < 6; i++)
+                Deco(p + new Vector3(-1.25f + i * 0.5f, 1.15f, 0), new Vector3(0.38f, 1.1f, 0.12f), cols[(i + seed) % cols.Length], 0.2f);
+            Collide(p + new Vector3(0, 0.9f, 0), new Vector3(3.2f, 1.8f, 0.5f));
+        }
+
+        static void Mannequin(Vector3 p, Outfit o)
+        {
+            Deco(p + new Vector3(0, 0.03f, 0), new Vector3(0.7f, 0.06f, 0.7f), new Color(0.3f, 0.3f, 0.33f));
+            Prim.Make(PrimitiveType.Capsule, root, p + new Vector3(0, 0.62f, 0), new Vector3(0.3f, 0.45f, 0.3f), o.pants, false, 0.3f);
+            Prim.Make(PrimitiveType.Cube, root, p + new Vector3(0, 1.3f, 0), new Vector3(0.52f, 0.62f, 0.28f), o.jacket, false, 0.3f);
+            Prim.Make(PrimitiveType.Sphere, root, p + new Vector3(0, 1.78f, 0), Vector3.one * 0.26f, new Color(0.9f, 0.85f, 0.78f), false, 0.4f);
+            Prim.Make(PrimitiveType.Cube, root, p + new Vector3(0, 1.45f, 0.15f), new Vector3(0.1f, 0.4f, 0.03f), o.accent, false, 0.4f);
+            Collide(p + new Vector3(0, 0.95f, 0), new Vector3(0.6f, 1.9f, 0.5f));
+        }
+
+        // ------------------------------------------------------------------ Sheru's mansion (walk-in, bed to sleep in)
         static void MansionBuilding()
         {
             var c = Mansion;
             var white = new Color(0.97f, 0.96f, 0.92f);
             var gold = new Color(1f, 0.8f, 0.2f);
-            Prim.Box(root, c + new Vector3(0, 4f, 0), new Vector3(20, 8, 12), white, true, 0.4f);
-            Prim.Box(root, c + new Vector3(0, 8.3f, 0), new Vector3(21, 0.6f, 13), gold, false, 0.9f, 1f);
-            Prim.Box(root, c + new Vector3(0, 9.5f, 0), new Vector3(8, 2, 8), white, false, 0.4f);
-            Prim.Box(root, c + new Vector3(0, 10.6f, 0), new Vector3(9, 0.4f, 9), gold, false, 0.9f, 1f);
-            Prim.Box(root, c + new Vector3(0, 2f, 6.05f), new Vector3(3.2f, 4f, 0.2f), new Color(0.35f, 0.2f, 0.1f), false, 0.4f);
+            Hollow(c, 20, 12, 8, 3.6f, 4.2f, false, white, new Color(0.45f, 0.3f, 0.18f), gold);
+            Deco(c + new Vector3(0, 9.5f, 0), new Vector3(8, 2, 8), white, 0.4f);
+            Deco(c + new Vector3(0, 10.6f, 0), new Vector3(9, 0.4f, 9), gold, 0.9f, 1f);
             for (int i = -2; i <= 2; i++)
                 if (i != 0) Prim.Make(PrimitiveType.Cylinder, root, c + new Vector3(i * 3.6f, 3.5f, 7.5f), new Vector3(0.9f, 3.5f, 0.9f), Color.white, true, 0.6f);
-            Prim.Box(root, c + new Vector3(0, 7.2f, 7.6f), new Vector3(16, 0.5f, 3.2f), gold, false, 0.9f, 1f);
+            Deco(c + new Vector3(0, 7.2f, 7.6f), new Vector3(16, 0.5f, 3.2f), gold, 0.9f, 1f);
             for (int i = -3; i <= 3; i++)
-                if (i != 0) Prim.Box(root, c + new Vector3(i * 2.6f, 5.3f, 6.05f), new Vector3(1.4f, 1.6f, 0.15f), new Color(0.5f, 0.75f, 0.95f), false, 1f);
+                if (i != 0) Deco(c + new Vector3(i * 2.6f, 5.3f, 6.35f), new Vector3(1.4f, 1.6f, 0.15f), new Color(0.5f, 0.75f, 0.95f), 1f);
+            // door frame and steps
+            Deco(c + new Vector3(0, 4.3f, 6.35f), new Vector3(4f, 0.25f, 0.4f), gold, 0.9f, 1f);
+            for (int s = -1; s <= 1; s += 2) Deco(c + new Vector3(s * 1.9f, 2.1f, 6.35f), new Vector3(0.25f, 4.2f, 0.4f), gold, 0.9f, 1f);
+            Deco(c + new Vector3(0, 0.15f, 7.4f), new Vector3(6, 0.3f, 2f), new Color(0.85f, 0.83f, 0.8f), 0.4f);
+            Deco(c + new Vector3(0, 0.04f, 13f), new Vector3(4, 0.04f, 12), new Color(0.75f, 0.72f, 0.66f), 0.2f);
             Prim.Label(root, "SHERU BHAI'S MANSION", c + new Vector3(0, 6.2f, 9.3f), 0.9f, gold, 180f);
             Block(c, 24, 18, 3);
 
@@ -143,27 +336,134 @@ namespace SheruBhai
             for (int i = -1; i <= 1; i += 2)
                 Prim.Box(root, c + new Vector3(i * 6f, 1.2f, 14f), new Vector3(1, 2.4f, 1), gold, true, 0.9f, 1f);
 
-            Zones.Add(new Zone { pos = c + new Vector3(0, 0, 10f), radius = 4.5f, prompt = "REST", action = GameManager.Rest });
+            // ---- interior ----
+            Deco(c + new Vector3(0, 0.11f, 1.5f), new Vector3(3f, 0.02f, 9f), new Color(0.6f, 0.08f, 0.1f), 0.1f);          // red carpet
+            // king bed against the back wall
+            var wood = new Color(0.35f, 0.2f, 0.1f);
+            Prim.Box(root, c + new Vector3(0, 0.3f, -3.2f), new Vector3(4f, 0.6f, 4.6f), wood, true, 0.4f);
+            Deco(c + new Vector3(0, 0.78f, -3.2f), new Vector3(3.7f, 0.36f, 4.3f), Color.white, 0.2f);
+            Deco(c + new Vector3(0, 1.0f, -2.3f), new Vector3(3.7f, 0.14f, 2.7f), new Color(0.7f, 0.1f, 0.2f), 0.2f);
+            Deco(c + new Vector3(-0.9f, 1.04f, -4.8f), new Vector3(1.3f, 0.28f, 0.8f), new Color(1f, 0.85f, 0.85f), 0.2f);
+            Deco(c + new Vector3(0.9f, 1.04f, -4.8f), new Vector3(1.3f, 0.28f, 0.8f), new Color(1f, 0.85f, 0.85f), 0.2f);
+            Deco(c + new Vector3(0, 1.3f, -5.55f), new Vector3(4.2f, 2f, 0.3f), wood, 0.5f);
+            Prim.Label(root, "BED - SLEEP & SAVE", c + new Vector3(0, 4.3f, -5.6f), 0.6f, gold);
+            // sofa, armchairs, coffee table (left)
+            var blue = new Color(0.15f, 0.25f, 0.55f);
+            Prim.Box(root, c + new Vector3(-8.3f, 0.3f, 0f), new Vector3(1.2f, 0.6f, 3.4f), blue, true, 0.3f);
+            Deco(c + new Vector3(-8.85f, 0.85f, 0f), new Vector3(0.3f, 1f, 3.4f), blue, 0.3f);
+            Prim.Box(root, c + new Vector3(-5.8f, 0.22f, 0f), new Vector3(0.9f, 0.45f, 1.7f), new Color(0.4f, 0.25f, 0.12f), true, 0.6f);
+            Prim.Box(root, c + new Vector3(-6.2f, 0.3f, 3.0f), new Vector3(1.2f, 0.6f, 1.2f), blue, true, 0.3f);
+            Prim.Box(root, c + new Vector3(-6.2f, 0.3f, -3.0f), new Vector3(1.2f, 0.6f, 1.2f), blue, true, 0.3f);
+            // dining table and chairs (right)
+            Prim.Box(root, c + new Vector3(6.5f, 0.5f, 1.5f), new Vector3(1.8f, 1f, 4f), new Color(0.4f, 0.25f, 0.12f), true, 0.6f);
+            for (int i = 0; i < 4; i++)
+            {
+                float z = 0.3f + (i % 2) * 2.4f; float x = i < 2 ? 5.0f : 8.0f;
+                Prim.Box(root, c + new Vector3(x, 0.3f, z), new Vector3(0.7f, 0.6f, 0.7f), new Color(0.55f, 0.3f, 0.15f), true, 0.4f);
+            }
+            for (int i = 0; i < 4; i++) Deco(c + new Vector3(6.5f + (i % 2 - 0.5f) * 0.8f, 1.1f, 0.4f + i * 0.8f), new Vector3(0.28f, 0.2f, 0.28f), new Color(1f, 0.3f, 0.2f), 0.9f);
+            // chandelier
+            Deco(c + new Vector3(0, 7.2f, 0.5f), new Vector3(0.06f, 1.6f, 0.06f), gold, 0.9f, 1f);
+            Prim.Make(PrimitiveType.Sphere, root, c + new Vector3(0, 6.3f, 0.5f), Vector3.one * 0.9f, gold, false, 0.95f, 1f);
+            for (int i = 0; i < 6; i++)
+            {
+                float a = i * Mathf.PI / 3f;
+                Prim.Make(PrimitiveType.Sphere, root, c + new Vector3(Mathf.Cos(a) * 0.9f, 6.1f, 0.5f + Mathf.Sin(a) * 0.9f), Vector3.one * 0.22f, new Color(1f, 0.97f, 0.8f), false, 1f);
+            }
+            PointLight(c + new Vector3(0, 5.8f, 0.5f), new Color(1f, 0.92f, 0.75f), 18f, 2.4f);
+            PointLight(c + new Vector3(0, 3f, -3.5f), new Color(1f, 0.8f, 0.6f), 9f, 1.2f);
+            // paintings and golden lion statues
+            Color[] art = { new Color(0.9f, 0.5f, 0.2f), new Color(0.3f, 0.6f, 0.8f), new Color(0.6f, 0.8f, 0.4f), new Color(0.85f, 0.3f, 0.4f) };
+            for (int i = 0; i < 2; i++)
+            {
+                float x = (i == 0 ? -1f : 1f) * 6.3f;
+                Deco(c + new Vector3(x, 4.5f, -5.8f), new Vector3(2.4f, 1.7f, 0.1f), gold, 0.9f, 1f);
+                Deco(c + new Vector3(x, 4.5f, -5.74f), new Vector3(2.1f, 1.4f, 0.06f), art[i], 0.3f);
+                Deco(c + new Vector3(-9.8f, 4.5f, i == 0 ? -2.5f : 2.5f), new Vector3(0.1f, 1.7f, 2.4f), gold, 0.9f, 1f);
+                Deco(c + new Vector3(-9.74f, 4.5f, i == 0 ? -2.5f : 2.5f), new Vector3(0.06f, 1.4f, 2.1f), art[i + 2], 0.3f);
+            }
+            for (int s = -1; s <= 1; s += 2)
+            {
+                var sp = c + new Vector3(s * 3.4f, 0, 4.8f);
+                Prim.Box(root, sp + Vector3.up * 0.5f, new Vector3(0.9f, 1f, 0.9f), new Color(0.85f, 0.85f, 0.85f), true, 0.5f);
+                Prim.Make(PrimitiveType.Capsule, root, sp + Vector3.up * 1.6f, new Vector3(0.5f, 0.55f, 0.5f), gold, false, 0.9f, 1f);
+                Prim.Make(PrimitiveType.Sphere, root, sp + Vector3.up * 2.35f, Vector3.one * 0.45f, gold, false, 0.9f, 1f);
+            }
+
+            Zones.Add(new Zone { pos = c + new Vector3(0, 0, -0.2f), radius = 3.8f, prompt = "SLEEP", action = GameManager.Rest });
         }
 
-        // ------------------------------------------------------------------ Sheru Mall
+        // ------------------------------------------------------------------ Sheru Mall (walk-in; the counter opens the shop)
         static void MallBuilding()
         {
             var c = Mall;
             var wall = new Color(0.9f, 0.55f, 0.75f);
-            Prim.Box(root, c + new Vector3(0, 5f, 0), new Vector3(28, 10, 16), wall, true, 0.4f);
-            Prim.Box(root, c + new Vector3(0, 10.3f, 0), new Vector3(29, 0.6f, 17), new Color(0.35f, 0.15f, 0.4f), false, 0.4f);
-            Prim.Box(root, c + new Vector3(0, 2.5f, -8.05f), new Vector3(8, 5, 0.3f), new Color(0.1f, 0.35f, 0.45f), false, 1f, 0.6f); // glass door
-            Prim.Box(root, c + new Vector3(0, 5.3f, -9.4f), new Vector3(11, 0.3f, 3.2f), new Color(0.95f, 0.8f, 0.2f), false, 0.7f, 0.6f); // awning
-            for (int i = -2; i <= 2; i++)
+            Hollow(c, 28, 16, 10, 8f, 5f, true, wall, new Color(0.93f, 0.92f, 0.9f), new Color(0.35f, 0.15f, 0.4f));
+            // exterior dressing on the front wall (outer face is at z = -8.6)
+            Deco(c + new Vector3(0, 5.3f, -10f), new Vector3(11, 0.3f, 3.2f), new Color(0.95f, 0.8f, 0.2f), 0.7f, 0.6f);        // awning
+            for (int s = -1; s <= 1; s += 2)
                 for (int j = 0; j < 2; j++)
-                    if (Mathf.Abs(i) > 0) Prim.Box(root, c + new Vector3(i * 5f, 2.2f + j * 4f, -8.05f), new Vector3(3.2f, 2.5f, 0.2f), new Color(0.6f, 0.85f, 1f), false, 1f, 0.6f);
-            Prim.Label(root, "SHERU MALL", c + new Vector3(0, 8.1f, -8.5f), 1.6f, Color.white);
-            Prim.Label(root, "DRESSES  *  WEAPONS  *  MEDICINE", c + new Vector3(0, 6.6f, -8.5f), 0.45f, new Color(1f, 0.9f, 0.4f));
+                {
+                    Deco(c + new Vector3(s * 7.5f, 2.2f + j * 4f, -8.65f), new Vector3(3.2f, 2.5f, 0.2f), new Color(0.6f, 0.85f, 1f), 1f, 0.6f);
+                    Deco(c + new Vector3(s * 11.5f, 2.2f + j * 4f, -8.65f), new Vector3(2.2f, 2.5f, 0.2f), new Color(0.6f, 0.85f, 1f), 1f, 0.6f);
+                }
+            Prim.Label(root, "SHERU MALL", c + new Vector3(0, 8.1f, -8.9f), 1.6f, Color.white);
+            Prim.Label(root, "DRESSES  *  WEAPONS  *  MEDICINE", c + new Vector3(0, 6.6f, -8.9f), 0.45f, new Color(1f, 0.9f, 0.4f));
             Block(c, 30, 18, 4);
             // parking forecourt
-            Prim.Box(root, c + new Vector3(0, 0.03f, -16f), new Vector3(24, 0.06f, 14), new Color(0.35f, 0.35f, 0.38f), false, 0.1f);
-            Zones.Add(new Zone { pos = c + new Vector3(0, 0, -11f), radius = 4.5f, prompt = "ENTER MALL", action = () => MenuUI.OpenShop() });
+            Deco(c + new Vector3(0, 0.03f, -16f), new Vector3(24, 0.06f, 14), new Color(0.35f, 0.35f, 0.38f), 0.1f);
+
+            // ---- interior (x -14..14, z -8..8 around c) ----
+            Deco(c + new Vector3(0, 0.11f, -1f), new Vector3(5f, 0.02f, 15f), new Color(0.75f, 0.1f, 0.3f), 0.1f);          // carpet runner
+            for (int i = -1; i <= 1; i += 2) Deco(c + new Vector3(i * 8f, 0.11f, 0), new Vector3(0.3f, 0.02f, 15f), new Color(0.9f, 0.7f, 0.2f), 0.5f, 0.5f);
+
+            // dress racks (left side) + mannequins along the carpet
+            for (int i = 0; i < 3; i++) { Rack(c + new Vector3(-11f, 0, -4f + i * 4f), i); Rack(c + new Vector3(-6.5f, 0, -4f + i * 4f), i + 3); }
+            for (int i = 0; i < Outfits.All.Length && i < 5; i++)
+                Mannequin(c + new Vector3(i % 2 == 0 ? -3.6f : 3.6f, 0, -6f + (i / 2) * 4.5f), Outfits.All[i]);
+            Prim.Label(root, "DRESSES", c + new Vector3(-13.3f, 5.5f, 0), 1.0f, new Color(1f, 0.9f, 0.4f), 270f);
+
+            // weapons wall (right side)
+            Deco(c + new Vector3(13.6f, 2.3f, 0), new Vector3(0.2f, 3.2f, 10f), new Color(0.2f, 0.14f, 0.1f), 0.4f);
+            for (int i = 0; i < Weapons.Player.Length; i++)
+            {
+                var wd = Weapons.Player[i];
+                Deco(c + new Vector3(13.3f, 2.5f + (i % 2) * 0.9f, -3.5f + i * 2.4f), new Vector3(0.12f, 0.16f, 0.5f + wd.gunLength * 0.9f), wd.color, 0.7f, 0.8f);
+            }
+            Prim.Box(root, c + new Vector3(12.2f, 0.55f, 0), new Vector3(1.2f, 1.1f, 10f), new Color(0.12f, 0.12f, 0.16f), true, 0.9f, 0.4f);
+            Prim.Label(root, "WEAPONS", c + new Vector3(13.3f, 5.5f, 0), 1.0f, new Color(1f, 0.5f, 0.4f), 90f);
+
+            // counter, till and the medicine shelf behind it
+            Prim.Box(root, c + new Vector3(0, 0.6f, 4.5f), new Vector3(7f, 1.2f, 1.4f), new Color(0.2f, 0.2f, 0.28f), true, 0.5f);
+            Deco(c + new Vector3(0, 1.24f, 4.5f), new Vector3(7.2f, 0.08f, 1.5f), new Color(1f, 0.8f, 0.2f), 0.9f, 1f);
+            Deco(c + new Vector3(2f, 1.5f, 4.4f), new Vector3(0.55f, 0.4f, 0.4f), new Color(0.1f, 0.1f, 0.12f), 0.6f);
+            for (int row = 0; row < 3; row++)
+            {
+                Deco(c + new Vector3(0, 2f + row * 1.1f, 7.6f), new Vector3(10f, 0.1f, 0.6f), new Color(0.85f, 0.85f, 0.88f), 0.5f);
+                for (int i = 0; i < 12; i++)
+                    Deco(c + new Vector3(-4.8f + i * 0.87f, 2.3f + row * 1.1f, 7.6f), new Vector3(0.4f, 0.45f, 0.35f), i % 2 == 0 ? new Color(0.9f, 0.15f, 0.15f) : Color.white, 0.3f);
+            }
+            Prim.Label(root, "MEDICINE", c + new Vector3(0, 6.1f, 7.6f), 0.8f, new Color(1f, 0.4f, 0.4f));
+            Prim.Label(root, "SHERU MALL", c + new Vector3(0, 8.2f, 7.6f), 1.3f, Color.white);
+            Prim.Label(root, "SHOP HERE", c + new Vector3(0, 2.4f, 4.5f), 0.5f, Color.yellow).AddComponent<Billboard>();
+            ShopkeeperPos = c + new Vector3(0, 0, 6.0f);
+
+            // plants by the door
+            for (int s = -1; s <= 1; s += 2)
+            {
+                var pp = c + new Vector3(s * 6f, 0, -7f);
+                Prim.Make(PrimitiveType.Cylinder, root, pp + Vector3.up * 0.3f, new Vector3(0.8f, 0.3f, 0.8f), new Color(0.7f, 0.35f, 0.2f), false, 0.3f);
+                Prim.Make(PrimitiveType.Sphere, root, pp + Vector3.up * 1.2f, new Vector3(1.3f, 1.3f, 1.3f), new Color(0.15f, 0.55f, 0.2f), false, 0.1f);
+                Collide(pp + Vector3.up * 0.9f, new Vector3(0.9f, 1.8f, 0.9f));
+            }
+            // ceiling lights
+            for (int i = 0; i < 6; i++)
+                Deco(c + new Vector3(-9f + (i % 3) * 9f, 9.85f, i < 3 ? -3f : 3f), new Vector3(3f, 0.1f, 1f), new Color(1f, 0.98f, 0.85f), 0.1f);
+            PointLight(c + new Vector3(-8f, 8f, 0), new Color(1f, 0.95f, 0.85f), 15f, 2.2f);
+            PointLight(c + new Vector3(0, 8f, 0), new Color(1f, 0.95f, 0.85f), 15f, 2.2f);
+            PointLight(c + new Vector3(8f, 8f, 0), new Color(1f, 0.95f, 0.85f), 15f, 2.2f);
+
+            Zones.Add(new Zone { pos = c + new Vector3(0, 0, 2.3f), radius = 3.6f, prompt = "SHOP", action = () => MenuUI.OpenShop() });
         }
 
         // ------------------------------------------------------------------ Sheru Garage
@@ -207,6 +507,8 @@ namespace SheruBhai
             Prim.Box(root, c + new Vector3(0, 0.025f, 0), new Vector3(DenHalf * 2, 0.05f, DenHalf * 2), new Color(0.22f, 0.17f, 0.14f), false, 0.02f);
             var wood = new Color(0.45f, 0.3f, 0.15f);
             var wood2 = new Color(0.35f, 0.24f, 0.12f);
+            Vector2[] spawnPts = { new Vector2(-20, 20), new Vector2(20, -20), new Vector2(-20, -20), new Vector2(0, 22), new Vector2(-22, 2), new Vector2(2, -22), new Vector2(22, -4) };
+            foreach (var sp in spawnPts) DenSpawnPoints.Add(c + new Vector3(sp.x, 0.1f, sp.y));
 
             // crate fence with a gap on the north-east corner (the entrance)
             for (int i = -5; i <= 5; i++)
@@ -367,6 +669,22 @@ namespace SheruBhai
                 new Vector3(-60, 0, -55),
             };
             foreach (var s in spots) Pickup.SpawnHealth(s, true);
+        }
+    }
+}
+
+namespace SheruBhai
+{
+    /// <summary>Slowly drifts a cloud across the sky and wraps it around.</summary>
+    public class CloudDrift : UnityEngine.MonoBehaviour
+    {
+        public float speed = 2f;
+        void Update()
+        {
+            var p = transform.position;
+            p.x += speed * UnityEngine.Time.deltaTime;
+            if (p.x > 240f) p.x = -240f;
+            transform.position = p;
         }
     }
 }

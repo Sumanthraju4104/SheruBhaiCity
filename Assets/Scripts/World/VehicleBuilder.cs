@@ -7,12 +7,34 @@ namespace SheruBhai
     {
         static readonly Color Tire = new Color(0.07f, 0.07f, 0.07f);
 
-        public static Vehicle Spawn(VehicleDef def, Vector3 pos, float yaw)
+        /// <summary>AI-driven village vehicle. Bikes and tractors get a visible animal rider.</summary>
+        public static Vehicle SpawnTraffic(VehicleKind kind, Color tint, Vector3 pos, float yaw)
+        {
+            var def = kind == VehicleKind.CivCar ? VehicleDefs.CivCar : kind == VehicleKind.CivBike ? VehicleDefs.CivBike : VehicleDefs.CivTractor;
+            var v = Spawn(def, pos, yaw, tint);
+            v.aiControlled = true;
+            if (def.open)
+            {
+                var holder = new GameObject("Rider").transform;
+                holder.SetParent(v.transform, false);
+                holder.localPosition = def.seat - Vector3.up * 0.86f;
+                var species = (Species[])System.Enum.GetValues(typeof(Species));
+                var sp = species[Random.Range(0, species.Length)];
+                var rig = CivilianBuilder.Build(sp, holder, tint, new Color(0.9f, 0.9f, 0.85f), false, Random.value < 0.5f, new Color(0.9f, 0.5f, 0.1f));
+                var anim = holder.gameObject.AddComponent<ProcAnimator>();
+                anim.rig = rig;
+                anim.armed = false;
+                anim.seated = true;
+            }
+            return v;
+        }
+
+        public static Vehicle Spawn(VehicleDef def, Vector3 pos, float yaw, Color? tint = null)
         {
             var go = new GameObject(def.name);
             go.transform.SetPositionAndRotation(pos, Quaternion.Euler(0, yaw, 0));
             var rb = go.AddComponent<Rigidbody>();
-            rb.mass = def.kind == VehicleKind.Tractor ? 1800f : def.kind == VehicleKind.RoyalEnfield ? 250f : 1300f;
+            rb.mass = (def.kind == VehicleKind.Tractor || def.kind == VehicleKind.CivTractor) ? 1800f : (def.kind == VehicleKind.RoyalEnfield || def.kind == VehicleKind.CivBike) ? 250f : 1300f;
             rb.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
             rb.interpolation = RigidbodyInterpolation.Interpolate;
             rb.centerOfMass = new Vector3(0, 0.3f, 0);
@@ -33,7 +55,12 @@ namespace SheruBhai
                     Car(v, vis, new Color(0.65f, 0.93f, 1f), new Color(1f, 1f, 1f), true);
                     box.size = new Vector3(2.0f, 1.1f, 4.2f); box.center = new Vector3(0, 0.6f, 0);
                     break;
+                case VehicleKind.CivCar:
+                    Car(v, vis, tint ?? Color.red, new Color(0.85f, 0.85f, 0.9f), false);
+                    box.size = new Vector3(2.0f, 1.2f, 4.2f); box.center = new Vector3(0, 0.65f, 0);
+                    break;
                 case VehicleKind.Tractor:
+                case VehicleKind.CivTractor:
                     Tractor(v, vis);
                     box.size = new Vector3(2.4f, 1.9f, 3.4f); box.center = new Vector3(0, 1.0f, 0);
                     break;

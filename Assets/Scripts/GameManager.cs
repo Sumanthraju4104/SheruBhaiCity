@@ -47,6 +47,9 @@ namespace SheruBhai
             SpawnPlayer();
             SpawnCompanions();
             World.SpawnHyenas();
+            Sidewalk.Build();
+            CivilianManager.Spawn();
+            TrafficManager.Spawn();
             SetupCamera();
             Hud.Create(Player.transform);
             MenuUI.Create(Hud.I.canvas.transform);
@@ -66,8 +69,20 @@ namespace SheruBhai
                 l.shadows = LightShadows.Soft;
                 lg.transform.rotation = Quaternion.Euler(50, -30, 0);
             }
+            // warm afternoon sun and a soft haze make the village look nicer
+            foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None))
+                if (l.type == LightType.Directional)
+                {
+                    l.color = new Color(1f, 0.95f, 0.84f);
+                    l.intensity = 1.2f;
+                    l.transform.rotation = Quaternion.Euler(46, -35, 0);
+                }
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Exponential;
+            RenderSettings.fogDensity = 0.0035f;
+            RenderSettings.fogColor = new Color(0.72f, 0.82f, 0.92f);
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.55f, 0.58f, 0.65f);
+            RenderSettings.ambientLight = new Color(0.58f, 0.6f, 0.66f);
         }
 
         void SetupCamera()
@@ -190,12 +205,29 @@ namespace SheruBhai
         {
             Player.health.Revive();
             Save();
-            Hud.Toast("Rested at the mansion. Health restored & game saved.");
+            Hud.Toast("Zzz... You slept well in your own bed. Health restored & game saved.");
         }
+
+        public static void OnCivilianKilledByPlayer()
+        {
+            int loss = Mathf.Min(Money, 300);
+            Money -= loss;
+            Hud.Toast("You hurt a villager! Fine: -" + Hud.Coins(loss) + " coins");
+        }
+
+        static float lastDenClear = -999f;
 
         public static void OnHyenaKilled(bool boss)
         {
             Kills++;
+            bool anyAlive = false;
+            foreach (var h in HyenaAI.All) if (!h.health.IsDead) { anyAlive = true; break; }
+            if (!anyAlive && Time.time - lastDenClear > 180f)
+            {
+                lastDenClear = Time.time;
+                AddMoney(2000);
+                Hud.Toast("HYENA DEN CLEARED! +" + Hud.Coins(2000) + " coins. They will be back...", 5f);
+            }
             if (boss)
             {
                 Hud.Toast("You defeated the Hyena Boss! +" + Hud.Coins(Balance.BossBounty) + " coins", 4f);
@@ -295,6 +327,7 @@ namespace SheruBhai
                     float bd = 3.8f;
                     foreach (var v in Vehicle.All)
                     {
+                        if (v.aiControlled) continue;
                         float d = Vector3.Distance(p, v.transform.position);
                         if (d < bd) { bd = d; nearest = v; }
                     }

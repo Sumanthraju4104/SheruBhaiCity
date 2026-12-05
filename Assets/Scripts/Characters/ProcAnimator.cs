@@ -12,6 +12,8 @@ namespace SheruBhai
         public bool dead;
         public bool armed = true;
 
+        public bool kneel;        // villagers saluting Sheru
+        float kneelBlend;
         float phase;
         float deadBlend;
 
@@ -58,7 +60,21 @@ namespace SheruBhai
             else target = Quaternion.Euler(swing * 0.9f, 0, 0);
             rig.armR.localRotation = Quaternion.Slerp(rig.armR.localRotation, target, 1f - Mathf.Exp(-16f * dt));
 
-            rig.root.localPosition = new Vector3(0, Mathf.Abs(Mathf.Sin(phase)) * 0.05f * s, 0);
+            kneelBlend = Mathf.MoveTowards(kneelBlend, kneel ? 1f : 0f, dt * 3f);
+            float bob = Mathf.Abs(Mathf.Sin(phase)) * 0.05f * s;
+            if (kneelBlend > 0f)
+            {
+                // kneel on one knee, right hand raised to the forehead in a salute, head bowed
+                float k = 1f - Mathf.Exp(-14f * dt);
+                rig.legL.localRotation = Quaternion.Slerp(rig.legL.localRotation, Quaternion.Euler(-95f, 0, 0), k);
+                rig.legR.localRotation = Quaternion.Slerp(rig.legR.localRotation, Quaternion.Euler(70f, 0, 0), k);
+                rig.armL.localRotation = Quaternion.Slerp(rig.armL.localRotation, Quaternion.Euler(-20f, 0, 8f), k);
+                rig.armR.localRotation = Quaternion.Slerp(rig.armR.localRotation, Quaternion.Euler(-150f, 0, -25f), k);
+                if (rig.head != null) rig.head.localRotation = Quaternion.Euler(18f * kneelBlend, 0, 0);
+                bob = Mathf.Lerp(bob, -0.43f, kneelBlend);
+            }
+            else if (rig.head != null) rig.head.localRotation = Quaternion.identity;
+            rig.root.localPosition = new Vector3(0, bob, 0);
         }
     }
 }

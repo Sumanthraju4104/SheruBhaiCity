@@ -30,7 +30,9 @@ namespace SheruBhai
         public const float HyenaReaction = 0.8f;      // seconds before they open fire after spotting you
         public const float HyenaAggroRadius = 26f;
         public const float HyenaLoseRadius = 45f;
-        public const float HyenaRespawnDelay = 90f;
+        public static bool HyenasRespawn = true;       // set to false if you want killed hyenas to stay dead
+        public const float HyenaRespawnDelay = 30f;    // seconds after death before reinforcements arrive
+        public const float HyenaRespawnMinDistance = 22f; // they never appear closer than this to Sheru
         public const int HyenaBounty = 150;
         public const int BossBounty = 1500;
 
@@ -90,7 +92,7 @@ namespace SheruBhai
         };
     }
 
-    public enum VehicleKind { Tractor = 0, RoyalEnfield = 1, GoldCar = 2, DiamondCar = 3 }
+    public enum VehicleKind { Tractor = 0, RoyalEnfield = 1, GoldCar = 2, DiamondCar = 3, CivCar = 10, CivBike = 11, CivTractor = 12 }
 
     public class VehicleDef
     {
@@ -111,5 +113,10 @@ namespace SheruBhai
             new VehicleDef { kind = VehicleKind.GoldCar, name = "Gold Plated Car", desc = "Fast, 55% bullet resistant.", price = 50000, maxSpeed = 28f, accel = 10f, turn = 85f, protection = 0.45f, open = false, seat = new Vector3(0, 0.9f, 0) },
             new VehicleDef { kind = VehicleKind.DiamondCar, name = "Diamond Supercar", desc = "Fastest, 65% bullet resistant.", price = 100000, maxSpeed = 34f, accel = 12f, turn = 90f, protection = 0.35f, open = false, seat = new Vector3(0, 0.9f, 0) },
         };
+
+        // village traffic (AI driven, not for sale)
+        public static readonly VehicleDef CivCar = new VehicleDef { kind = VehicleKind.CivCar, name = "Village Car", price = 0, maxSpeed = 14f, accel = 5f, turn = 80f, protection = 1f, open = false, seat = new Vector3(0, 0.9f, 0) };
+        public static readonly VehicleDef CivBike = new VehicleDef { kind = VehicleKind.CivBike, name = "Village Bike", price = 0, maxSpeed = 11f, accel = 5f, turn = 100f, protection = 1f, open = true, seat = new Vector3(0, 1.0f, -0.15f) };
+        public static readonly VehicleDef CivTractor = new VehicleDef { kind = VehicleKind.CivTractor, name = "Village Tractor", price = 0, maxSpeed = 6f, accel = 3f, turn = 60f, protection = 1f, open = true, seat = new Vector3(0, 1.55f, -0.4f) };
     }
 }

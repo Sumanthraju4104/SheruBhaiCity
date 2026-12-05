@@ -14,6 +14,11 @@ namespace SheruBhai
         public readonly List<Transform> wheels = new List<Transform>();
         public readonly List<Transform> frontWheels = new List<Transform>();
 
+        /// <summary>Village traffic: driven by TrafficAI through aiInput (x = steer, y = throttle).</summary>
+        public bool aiControlled;
+        public Vector2 aiInput;
+        public Rigidbody Body => rb;
+
         Rigidbody rb;
         float spin;
         float steerVis;
@@ -43,7 +48,12 @@ namespace SheruBhai
         void FixedUpdate()
         {
             float throttle = 0f, steer = 0f;
-            if (driver != null && !GameManager.MenuOpen && !GameManager.IsDead)
+            if (aiControlled)
+            {
+                throttle = aiInput.y;
+                steer = aiInput.x;
+            }
+            else if (driver != null && !GameManager.MenuOpen && !GameManager.IsDead)
             {
                 throttle = GameInput.Move.y;
                 steer = GameInput.Move.x;

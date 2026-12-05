@@ -39,5 +39,31 @@ namespace SheruBhai
             Blip.Add(go.transform, blip, type == CharType.Sheru ? 7f : 5f);
             return go;
         }
+
+        /// <summary>Unarmed animal-faced villager (Team.Neutral).</summary>
+        public static GameObject CreateCivilian(Species sp, Vector3 pos, Color shirt, Color pants, bool female, bool turban, Color turbanCol, out CharRig rig)
+        {
+            var go = new GameObject("Villager");
+            go.transform.position = pos;
+            float sc = CivilianBuilder.Scale(sp);
+            var cc = go.AddComponent<CharacterController>();
+            cc.height = 1.95f * sc;
+            cc.radius = 0.34f * sc;
+            cc.center = new Vector3(0, 0.98f * sc, 0);
+            cc.stepOffset = 0.3f;
+            cc.skinWidth = 0.04f;
+
+            rig = CivilianBuilder.Build(sp, go.transform, shirt, pants, female, turban, turbanCol);
+
+            var health = go.AddComponent<Health>();
+            health.Init(Team.Neutral, 40f);
+
+            var anim = go.AddComponent<ProcAnimator>();
+            anim.rig = rig;
+            anim.armed = false;
+
+            Util.SetLayer(go, Layers.Characters);
+            return go;
+        }
     }
 }

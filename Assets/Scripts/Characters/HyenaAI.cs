@@ -76,8 +76,7 @@ namespace SheruBhai
         {
             if (health.IsDead)
             {
-                var p = GameManager.Player;
-                if (Time.time >= respawnAt && (p == null || Vector3.Distance(p.transform.position, home) > 35f)) Respawn();
+                if (Balance.HyenasRespawn && Time.time >= respawnAt && !GameManager.IsDead) TryRespawn();
                 return;
             }
             if (GameManager.IsDead && combat) { combat = false; }
@@ -174,6 +173,31 @@ namespace SheruBhai
             }
             if (Time.time >= pauseEnd)
                 shooter.TryFire(target.AimPoint, Balance.HyenaAimErrorDeg);
+        }
+
+        static float lastReinforceToast;
+
+        /// <summary>GTA-style gang refill: reappear at the den spawn point farthest from Sheru (never within view distance).</summary>
+        void TryRespawn()
+        {
+            var p = GameManager.Player;
+            Vector3 pp = p != null ? p.transform.position : new Vector3(9999f, 0, 9999f);
+            Vector3 best = home; float bd = Util.FlatDist(home, pp);
+            foreach (var sp in World.DenSpawnPoints)
+            {
+                float d = Util.FlatDist(sp, pp);
+                if (d > bd) { bd = d; best = sp; }
+            }
+            if (bd < Balance.HyenaRespawnMinDistance) { respawnAt = Time.time + 3f; return; }
+            Vector2 j = Random.insideUnitCircle * 2.5f;
+            home = best + new Vector3(j.x, 0, j.y);
+            wanderTarget = home;
+            Respawn();
+            if (Time.time - lastReinforceToast > 60f && Util.FlatDist(World.Den, pp) < 90f)
+            {
+                lastReinforceToast = Time.time;
+                Hud.Toast("More hyenas are back in the Den!");
+            }
         }
 
         void Respawn()
