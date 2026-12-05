@@ -1,0 +1,59 @@
+using UnityEngine;
+
+namespace SheruBhai
+{
+    /// <summary>Third-person follow camera. Drag the right side of the screen (or hold right mouse) to look around.</summary>
+    public class CameraRig : MonoBehaviour
+    {
+        public static float Yaw;
+        public static float Pitch = 18f;
+
+        public Transform followPlayer;
+        float lastLookTime;
+        float dist = 6f;
+
+        public void Init(Transform player)
+        {
+            followPlayer = player;
+            Yaw = player.eulerAngles.y;
+            var cam = GetComponent<Camera>();
+            cam.cullingMask &= ~(1 << Layers.Minimap);
+            cam.farClipPlane = 450f;
+            cam.fieldOfView = 62f;
+        }
+
+        void LateUpdate()
+        {
+            if (followPlayer == null) return;
+            var pc = GameManager.Player;
+            var veh = pc != null ? pc.vehicle : null;
+
+            Vector2 look = GameInput.LookDelta;
+            if (look.sqrMagnitude > 0.01f)
+            {
+                Yaw += look.x * 0.15f;
+                Pitch = Mathf.Clamp(Pitch - look.y * 0.12f, -8f, 60f);
+                lastLookTime = Time.unscaledTime;
+            }
+            if (veh != null && Time.unscaledTime - lastLookTime > 1.2f)
+                Yaw = Mathf.LerpAngle(Yaw, veh.transform.eulerAngles.y, 1f - Mathf.Exp(-2f * Time.deltaTime));
+
+            float wantDist = veh != null ? (veh.def.open ? 8f : 10f) : 6f;
+            dist = Mathf.Lerp(dist, wantDist, 1f - Mathf.Exp(-3f * Time.deltaTime));
+
+            Vector3 focus = (veh != null ? veh.transform.position : followPlayer.position) + Vector3.up * (veh != null ? 1.6f : 1.7f);
+            Quaternion rot = Quaternion.Euler(Pitch, Yaw, 0);
+            Vector3 desired = focus - rot * Vector3.forward * dist;
+
+            // stop the camera going through walls
+            Vector3 dir = desired - focus;
+            float len = dir.magnitude;
+            if (Physics.SphereCast(focus, 0.25f, dir / len, out var hit, len, Util.WorldMask, QueryTriggerInteraction.Ignore))
+                desired = focus + dir / len * Mathf.Max(0.8f, hit.distance - 0.1f);
+            desired.y = Mathf.Max(desired.y, 0.4f);
+
+            transform.position = desired;
+            transform.rotation = Quaternion.LookRotation(focus - desired);
+        }
+    }
+}

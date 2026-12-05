@@ -1,0 +1,159 @@
+using UnityEngine;
+
+namespace SheruBhai
+{
+    /// <summary>Sheru: movement, auto-aim shooting, vehicle driving.</summary>
+    public class PlayerController : MonoBehaviour
+    {
+        public Health health;
+        public Shooter shooter;
+        public ProcAnimator anim;
+        public CharRig rig;
+        public Vehicle vehicle;
+
+        CharacterController cc;
+        Health target;
+        float aimUntil;
+        float nextTargetSearch;
+
+        public void Setup(CharRig r)
+        {
+            rig = r;
+            cc = GetComponent<CharacterController>();
+            health = GetComponent<Health>();
+            shooter = GetComponent<Shooter>();
+            anim = GetComponent<ProcAnimator>();
+        }
+
+        void Update()
+        {
+            if (GameManager.IsDead) return;
+            if (GameManager.MenuOpen) { anim.speed = 0; return; }
+
+            // slow health regeneration when out of combat
+            if (Time.time - health.LastDamageTime > Balance.RegenDelay && health.current < health.max)
+                health.Heal(Balance.RegenPerSec * Time.deltaTime);
+
+            if (vehicle != null)
+            {
+                anim.speed = 0; anim.seated = true; anim.aiming = false;
+                return;
+            }
+            anim.seated = false;
+
+            Vector2 mv = GameInput.Move;
+            Quaternion camRot = Quaternion.Euler(0, CameraRig.Yaw, 0);
+            Vector3 dir = camRot * new Vector3(mv.x, 0, mv.y);
+            cc.SimpleMove(dir * Balance.PlayerSpeed);
+            anim.speed = mv.magnitude;
+
+            if (Time.time >= nextTargetSearch) { target = FindTarget(); nextTargetSearch = Time.time + 0.15f; }
+            if (target != null && target.IsDead) target = null;
+
+            if (GameInput.ReloadPressed) shooter.Reload();
+            if (GameInput.SwitchPressed) GameManager.CycleWeapon();
+
+            if (GameInput.Fire)
+            {
+                Vector3 aim, face;
+                if (target != null)
+                {
+                    aim = target.AimPoint;
+                    face = aim - transform.position;
+                }
+                else
+                {
+                    face = camRot * Vector3.forward;
+                    aim = shooter.MuzzlePos + face * 30f;
+                }
+                Nav.FaceFlat(transform, face, 18f);
+                aimUntil = Time.time + 0.5f;
+                if (Vector3.Angle(Util.Flat(transform.forward), Util.Flat(face)) < 25f)
+                    shooter.TryFire(aim);
+            }
+            else if (dir.sqrMagnitude > 0.01f)
+            {
+                Nav.FaceFlat(transform, dir, 12f);
+            }
+            anim.aiming = Time.time < aimUntil;
+        }
+
+        void LateUpdate()
+        {
+            // while driving, Sheru rides along with the vehicle (enemies keep targeting him there)
+            if (vehicle != null && !GameManager.IsDead)
+            {
+                transform.position = vehicle.SeatPos;
+                transform.rotation = vehicle.transform.rotation;
+            }
+        }
+
+        /// <summary>Nearest living hyena in front of the camera within range (auto-aim for touch controls).</summary>
+        Health FindTarget()
+        {
+            float range = Mathf.Min(shooter.weapon.range, 45f);
+            Vector3 camFwd = Quaternion.Euler(0, CameraRig.Yaw, 0) * Vector3.forward;
+            Health best = null;
+            float bestScore = float.MaxValue;
+            foreach (var h in Health.All)
+            {
+                if (h.team != Team.Hyena || h.IsDead) continue;
+                Vector3 to = h.transform.position - transform.position;
+                float d = Util.Flat(to).magnitude;
+                if (d > range) continue;
+                float ang = Vector3.Angle(camFwd, Util.Flat(to));
+                if (ang > 75f && d > 4f) continue;
+                if (!Util.HasLineOfSight(transform.position + Vector3.up * 1.3f, h.AimPoint)) continue;
+                float score = d + ang * 0.15f;
+                if (score < bestScore) { bestScore = score; best = h; }
+            }
+            return best;
+        }
+
+        public void EnterVehicle(Vehicle v)
+        {
+            vehicle = v;
+            v.SetDriver(this);
+            cc.enabled = false;
+            rig.root.gameObject.SetActive(v.def.open);
+            anim.seated = true;
+            anim.aiming = false;
+        }
+
+        public void ExitVehicle()
+        {
+            if (vehicle == null) return;
+            var v = vehicle;
+            vehicle = null;
+            v.SetDriver(null);
+            Vector3 p = v.transform.position + v.transform.right * (v.def.open ? 1.6f : 2.3f);
+            p.y = 0.05f;
+            transform.position = p;
+            transform.rotation = Quaternion.Euler(0, v.transform.eulerAngles.y, 0);
+            rig.root.gameObject.SetActive(true);
+            anim.seated = false;
+            cc.enabled = true;
+        }
+
+        public void OnDeath()
+        {
+            if (vehicle != null) ExitVehicle();
+            anim.dead = true;
+            anim.aiming = false;
+            cc.enabled = false;
+        }
+
+        public void Respawn(Vector3 pos, float graceSeconds = 0f)
+        {
+            if (vehicle != null) ExitVehicle();
+            cc.enabled = false;
+            transform.position = pos;
+            transform.rotation = Quaternion.identity;
+            cc.enabled = true;
+            anim.dead = false;
+            health.Revive();
+            health.invulnerableUntil = Time.time + graceSeconds;
+            shooter.SetWeapon(shooter.weapon);
+        }
+    }
+}

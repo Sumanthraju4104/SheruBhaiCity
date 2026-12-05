@@ -1,0 +1,66 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace SheruBhai
+{
+    /// <summary>
+    /// Single source of input for the game. Touch UI writes to the Ui* fields,
+    /// the keyboard/mouse are read here, so the game is playable on a PC for testing and on Android.
+    /// Keyboard: WASD move, Space/F fire, E interact, R reload, Q switch weapon, right-mouse-drag look.
+    /// </summary>
+    [DefaultExecutionOrder(-100)]
+    public class GameInput : MonoBehaviour
+    {
+        public static Vector2 UiMove;
+        public static bool UiFire;
+        public static Vector2 UiLook;           // accumulated drag pixels, consumed every frame
+        static bool pendInteract, pendReload, pendSwitch;
+
+        public static Vector2 Move { get; private set; }
+        public static bool Fire { get; private set; }
+        public static bool InteractPressed { get; private set; }
+        public static bool ReloadPressed { get; private set; }
+        public static bool SwitchPressed { get; private set; }
+        public static Vector2 LookDelta { get; private set; }
+        public static bool Blocked;             // true while a menu is open
+
+        public static void PressInteract() { pendInteract = true; }
+        public static void PressReload() { pendReload = true; }
+        public static void PressSwitch() { pendSwitch = true; }
+
+        void Update()
+        {
+            var kb = Keyboard.current;
+            var ms = Mouse.current;
+
+            Vector2 mv = UiMove;
+            bool fire = UiFire;
+            bool inter = pendInteract, rel = pendReload, sw = pendSwitch;
+            Vector2 look = UiLook;
+            pendInteract = pendReload = pendSwitch = false;
+            UiLook = Vector2.zero;
+
+            if (kb != null)
+            {
+                float x = (kb.dKey.isPressed ? 1 : 0) - (kb.aKey.isPressed ? 1 : 0);
+                float y = (kb.wKey.isPressed ? 1 : 0) - (kb.sKey.isPressed ? 1 : 0);
+                if (x != 0 || y != 0) mv = new Vector2(x, y).normalized;
+                if (kb.spaceKey.isPressed || kb.fKey.isPressed) fire = true;
+                if (kb.eKey.wasPressedThisFrame) inter = true;
+                if (kb.rKey.wasPressedThisFrame) rel = true;
+                if (kb.qKey.wasPressedThisFrame) sw = true;
+            }
+            if (ms != null && ms.rightButton.isPressed)
+                look += ms.delta.ReadValue();
+
+            if (Blocked) { mv = Vector2.zero; fire = false; inter = rel = sw = false; look = Vector2.zero; }
+
+            Move = Vector2.ClampMagnitude(mv, 1f);
+            Fire = fire;
+            InteractPressed = inter;
+            ReloadPressed = rel;
+            SwitchPressed = sw;
+            LookDelta = look;
+        }
+    }
+}

@@ -1,0 +1,285 @@
+using System;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.UI;
+
+namespace SheruBhai
+{
+    /// <summary>All on-screen UI: health, coins, weapon, minimap, touch controls, toasts, ad offers, death screen.</summary>
+    public class Hud : MonoBehaviour
+    {
+        public static Hud I;
+        public Canvas canvas;
+
+        RectTransform healthFill;
+        Text healthText, moneyText, weaponText, suitText, toastText, dangerText, promptText;
+        GameObject promptBtn, downPanel;
+        float toastUntil;
+        Minimap minimap;
+
+        // free coins button
+        Button freeBtn;
+        Text freeText;
+
+        // pop-up ad offer
+        GameObject offerPanel;
+        Text offerText, offerBtnText;
+        Action offerAction;
+        float offerUntil, nextOfferAt;
+
+        // death screen
+        Button reviveBtn;
+
+        public static string Coins(int n) { return n.ToString("N0"); }
+
+        public static void Toast(string msg, float seconds = 2.5f)
+        {
+            if (I == null || I.toastText == null) return;
+            I.toastText.text = msg;
+            I.toastUntil = Time.unscaledTime + seconds;
+        }
+
+        public static void ShowDown(bool show)
+        {
+            if (I != null && I.downPanel != null) I.downPanel.SetActive(show);
+        }
+
+        public static void SetPrompt(string label)
+        {
+            if (I == null) return;
+            bool on = !string.IsNullOrEmpty(label);
+            if (I.promptBtn.activeSelf != on) I.promptBtn.SetActive(on);
+            if (on) I.promptText.text = label;
+        }
+
+        /// <summary>
+        /// Shows a "watch an ad for a reward" pop-up at a good moment (boss killed, low health ...).
+        /// Offers are rate-limited so the game never feels spammy. onReward runs only if the ad was fully watched.
+        /// </summary>
+        public static void Offer(string message, string buttonLabel, Action onReward, float seconds = 9f)
+        {
+            if (I == null || !AdService.IsReady || GameManager.MenuOpen || AdService.Showing) return;
+            if (Time.unscaledTime < I.nextOfferAt) return;
+            I.nextOfferAt = Time.unscaledTime + Balance.OfferCooldown;
+            I.offerText.text = message;
+            I.offerBtnText.text = buttonLabel;
+            I.offerAction = onReward;
+            I.offerUntil = Time.unscaledTime + seconds;
+            I.offerPanel.SetActive(true);
+        }
+
+        void AcceptOffer()
+        {
+            var act = offerAction;
+            offerPanel.SetActive(false);
+            AdService.ShowRewarded(ok => { if (ok) act?.Invoke(); });
+        }
+
+        public static void Create(Transform playerTransform)
+        {
+            var go = new GameObject("HUD");
+            var h = go.AddComponent<Hud>();
+            I = h;
+            h.Build(playerTransform);
+        }
+
+        void Build(Transform player)
+        {
+            // EventSystem for touch + mouse
+            if (FindFirstObjectByType<EventSystem>() == null)
+            {
+                var es = new GameObject("EventSystem");
+                es.AddComponent<EventSystem>();
+                var mod = es.AddComponent<InputSystemUIInputModule>();
+                mod.AssignDefaultActions();
+            }
+
+            canvas = gameObject.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 10;
+            var scaler = gameObject.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920, 1080);
+            scaler.matchWidthOrHeight = 0.5f;
+            gameObject.AddComponent<GraphicRaycaster>();
+            var ct = canvas.transform;
+
+            // camera look pad (behind everything else)
+            var pad = UIKit.Box(ct, "LookPad", new Color(0, 0, 0, 0));
+            UIKit.Stretch(pad.rectTransform);
+            pad.gameObject.AddComponent<LookPad>();
+
+            BuildStatus(ct);
+            BuildMinimap(ct, player);
+            BuildControls(ct);
+            BuildOffer(ct);
+
+            toastText = UIKit.Txt(ct, "", 44, Color.white);
+            UIKit.Place(toastText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -150), new Vector2(1300, 80));
+
+            dangerText = UIKit.Txt(ct, "HYENA TERRITORY - DANGER!", 52, new Color(1f, 0.2f, 0.15f));
+            UIKit.Place(dangerText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -230), new Vector2(1200, 80));
+            dangerText.gameObject.SetActive(false);
+
+            BuildDownPanel(ct);
+        }
+
+        void BuildStatus(Transform ct)
+        {
+            var bg = UIKit.Box(ct, "HealthBG", new Color(0, 0, 0, 0.55f));
+            UIKit.Place(bg.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(30, -30), new Vector2(480, 44));
+            var fill = UIKit.Box(bg.transform, "HealthFill", new Color(0.85f, 0.15f, 0.15f));
+            healthFill = fill.rectTransform;
+            healthFill.anchorMin = Vector2.zero; healthFill.anchorMax = Vector2.one;
+            healthFill.offsetMin = new Vector2(4, 4); healthFill.offsetMax = new Vector2(-4, -4);
+            healthText = UIKit.Txt(bg.transform, "HEALTH", 28, Color.white);
+            UIKit.Stretch(healthText.rectTransform);
+
+            suitText = UIKit.Txt(ct, "", 26, new Color(1f, 0.9f, 0.5f), TextAnchor.MiddleLeft);
+            UIKit.Place(suitText.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(34, -80), new Vector2(700, 34));
+            moneyText = UIKit.Txt(ct, "", 40, new Color(1f, 0.85f, 0.2f), TextAnchor.MiddleLeft);
+            UIKit.Place(moneyText.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(34, -120), new Vector2(700, 50));
+            weaponText = UIKit.Txt(ct, "", 30, Color.white, TextAnchor.MiddleLeft);
+            UIKit.Place(weaponText.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(34, -172), new Vector2(800, 40));
+
+            // always-available "watch an ad, get coins" button
+            freeBtn = UIKit.Btn(ct, "", 28, new Color(0.95f, 0.6f, 0.05f, 0.95f), new Vector2(400, 70), () =>
+            {
+                if (Time.unscaledTime < AdService.NextFreeCoinsAt) { Toast("Next free coins in " + Mathf.CeilToInt(AdService.NextFreeCoinsAt - Time.unscaledTime) + "s"); return; }
+                AdService.WatchForCoins();
+            });
+            UIKit.Place((RectTransform)freeBtn.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(30, -220), new Vector2(400, 70));
+            freeText = freeBtn.GetComponentInChildren<Text>();
+        }
+
+        void BuildOffer(Transform ct)
+        {
+            var panel = UIKit.Box(ct, "OfferPanel", new Color(0.05f, 0.05f, 0.1f, 0.92f));
+            UIKit.Place(panel.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 40), new Vector2(820, 130));
+            offerPanel = panel.gameObject;
+            offerText = UIKit.Txt(panel.transform, "", 30, Color.white, TextAnchor.MiddleLeft);
+            offerText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            UIKit.Stretch(offerText.rectTransform, 24, 0, 330, 0);
+            var b = UIKit.Btn(panel.transform, "WATCH AD", 28, new Color(0.15f, 0.65f, 0.3f), new Vector2(260, 90), AcceptOffer);
+            UIKit.Place((RectTransform)b.transform, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-50, 0), new Vector2(260, 90));
+            offerBtnText = b.GetComponentInChildren<Text>();
+            var x = UIKit.Btn(panel.transform, "X", 26, new Color(0.5f, 0.15f, 0.15f), new Vector2(40, 40), () => offerPanel.SetActive(false));
+            UIKit.Place((RectTransform)x.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-4, -4), new Vector2(40, 40));
+            offerPanel.SetActive(false);
+        }
+
+        void BuildDownPanel(Transform ct)
+        {
+            var dp = UIKit.Box(ct, "Down", new Color(0.4f, 0, 0, 0.6f));
+            UIKit.Stretch(dp.rectTransform);
+            dp.raycastTarget = false;
+            downPanel = dp.gameObject;
+            var t = UIKit.Txt(dp.transform, "SHERU DOWN!", 100, Color.white);
+            UIKit.Place(t.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 170), new Vector2(1400, 140));
+
+            reviveBtn = UIKit.Btn(dp.transform, "WATCH AD - REVIVE HERE", 40, new Color(0.15f, 0.65f, 0.3f), new Vector2(720, 120), () =>
+            {
+                AdService.ShowRewarded(ok =>
+                {
+                    if (ok) GameManager.ChooseRespawn(1);
+                });
+            });
+            UIKit.Place((RectTransform)reviveBtn.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 20), new Vector2(720, 120));
+
+            var hosp = UIKit.Btn(dp.transform, "GO TO HOSPITAL  (lose 10% coins)", 32, new Color(0.35f, 0.35f, 0.4f), new Vector2(720, 90), () => GameManager.ChooseRespawn(2));
+            UIKit.Place((RectTransform)hosp.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -110), new Vector2(720, 90));
+            downPanel.SetActive(false);
+        }
+
+        void BuildMinimap(Transform ct, Transform player)
+        {
+            minimap = Minimap.Create(player);
+            var frame = UIKit.Box(ct, "MinimapFrame", new Color(0, 0, 0, 0.7f), true);
+            UIKit.Place(frame.rectTransform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-24, -24), new Vector2(290, 290));
+            frame.raycastTarget = false;
+            var mask = frame.gameObject.AddComponent<Mask>();   // circular crop of the map
+            mask.showMaskGraphic = true;
+            var raw = UIKit.NewRect("Minimap", frame.transform);
+            UIKit.Stretch(raw, 8, 8, 8, 8);
+            var ri = raw.gameObject.AddComponent<RawImage>();
+            ri.texture = minimap.texture;
+            ri.raycastTarget = false;
+        }
+
+        void BuildControls(Transform ct)
+        {
+            // joystick
+            var jb = UIKit.Box(ct, "JoystickBase", new Color(1, 1, 1, 0.18f), true);
+            UIKit.Place(jb.rectTransform, new Vector2(0, 0), new Vector2(0.5f, 0.5f), new Vector2(260, 260), new Vector2(320, 320));
+            var knob = UIKit.Box(jb.transform, "Knob", new Color(1, 1, 1, 0.5f), true);
+            UIKit.Place(knob.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(140, 140));
+            knob.raycastTarget = false;
+            var js = jb.gameObject.AddComponent<Joystick>();
+            js.baseRect = jb.rectTransform; js.knob = knob.rectTransform;
+
+            // fire
+            var fire = UIKit.Btn(ct, "FIRE", 40, new Color(0.85f, 0.15f, 0.12f, 0.8f), new Vector2(250, 250), null, true);
+            UIKit.Place((RectTransform)fire.transform, new Vector2(1, 0), new Vector2(0.5f, 0.5f), new Vector2(-200, 200), new Vector2(250, 250));
+            fire.gameObject.AddComponent<HoldButton>();
+
+            // reload
+            var rel = UIKit.Btn(ct, "RELOAD", 26, new Color(0.2f, 0.4f, 0.8f, 0.8f), new Vector2(150, 150), () => GameInput.PressReload(), true);
+            UIKit.Place((RectTransform)rel.transform, new Vector2(1, 0), new Vector2(0.5f, 0.5f), new Vector2(-440, 120), new Vector2(150, 150));
+
+            // switch weapon
+            var sw = UIKit.Btn(ct, "GUN", 28, new Color(0.9f, 0.6f, 0.1f, 0.8f), new Vector2(150, 150), () => GameInput.PressSwitch(), true);
+            UIKit.Place((RectTransform)sw.transform, new Vector2(1, 0), new Vector2(0.5f, 0.5f), new Vector2(-120, 420), new Vector2(150, 150));
+
+            // context action (enter vehicle / shop / garage / rest)
+            var act = UIKit.Btn(ct, "ACTION", 30, new Color(0.15f, 0.65f, 0.3f, 0.9f), new Vector2(210, 210), () => GameInput.PressInteract(), true);
+            UIKit.Place((RectTransform)act.transform, new Vector2(1, 0), new Vector2(0.5f, 0.5f), new Vector2(-390, 330), new Vector2(210, 210));
+            promptBtn = act.gameObject;
+            promptText = act.GetComponentInChildren<Text>();
+            promptBtn.SetActive(false);
+        }
+
+        void Update()
+        {
+            if (toastText != null && Time.unscaledTime > toastUntil && toastText.text.Length > 0) toastText.text = "";
+
+            // offer pop-up lifetime
+            if (offerPanel.activeSelf && (Time.unscaledTime > offerUntil || GameManager.IsDead || GameManager.MenuOpen))
+                offerPanel.SetActive(false);
+
+            var p = GameManager.Player;
+            if (p == null) return;
+            var hp = p.health;
+            float f = Mathf.Clamp01(hp.current / hp.max);
+            healthFill.anchorMax = new Vector2(f, 1f);
+            healthText.text = "HEALTH  " + Mathf.CeilToInt(hp.current) + " / " + Mathf.CeilToInt(hp.max);
+            moneyText.text = "COINS  " + Coins(GameManager.Money);
+
+            var o = Outfits.All[GameManager.OutfitIndex];
+            suitText.text = o.name + "  (" + Mathf.RoundToInt(o.armor * 100f) + "% armor)";
+
+            var sh = p.shooter;
+            weaponText.text = sh.weapon.name + "   " + sh.ammo + "/" + sh.weapon.mag + (sh.IsReloading ? "   RELOADING..." : "");
+
+            dangerText.gameObject.SetActive(!GameManager.IsDead && World.InDen(p.transform.position));
+
+            // free-coins button: pulses when ready, shows a countdown otherwise
+            bool menu = GameManager.MenuOpen;
+            freeBtn.gameObject.SetActive(!GameManager.IsDead && !menu);
+            float wait = AdService.NextFreeCoinsAt - Time.unscaledTime;
+            if (wait > 0f)
+            {
+                freeText.text = "Next free coins in " + Mathf.CeilToInt(wait) + "s";
+                freeBtn.image.color = new Color(0.4f, 0.4f, 0.4f, 0.8f);
+                freeBtn.transform.localScale = Vector3.one;
+            }
+            else
+            {
+                freeText.text = "FREE " + Coins(Balance.AdRewardCoins) + " COINS - WATCH AD";
+                freeBtn.image.color = new Color(0.95f, 0.6f, 0.05f, 0.95f);
+                freeBtn.transform.localScale = Vector3.one * (1f + 0.05f * Mathf.Sin(Time.unscaledTime * 5f));
+            }
+            reviveBtn.gameObject.SetActive(AdService.IsReady);
+        }
+    }
+}

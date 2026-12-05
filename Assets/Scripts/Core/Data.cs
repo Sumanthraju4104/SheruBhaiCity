@@ -1,0 +1,115 @@
+using UnityEngine;
+
+namespace SheruBhai
+{
+    /// <summary>
+    /// ALL gameplay tuning lives here. Change these numbers to make fights easier/harder.
+    /// The defaults are tuned so that a lone Sheru vs a pack of hyenas is roughly a coin flip,
+    /// and Sheru + his bodyguards usually wins a fair fight.
+    /// </summary>
+    public static class Balance
+    {
+        // Sheru
+        public const float PlayerHealth = 100f;
+        public const float PlayerSpeed = 5.5f;
+        public const float RegenDelay = 7f;      // seconds without damage before regen starts
+        public const float RegenPerSec = 3f;
+        public const float DeathMoneyLossPct = 0.10f;
+        public const int StartMoney = 500;
+
+        // Rewarded ads
+        public const int AdRewardCoins = 1000;       // coins per rewarded ad
+        public const float FreeCoinsCooldown = 15f;  // seconds before the HUD "free coins" button can be used again
+        public const float OfferCooldown = 45f;      // minimum seconds between pop-up ad offers
+
+        // Hyenas (enemies)
+        public const float HyenaHealth = 70f;
+        public const float HyenaBossHealth = 220f;
+        public const float HyenaSpeed = 3.6f;
+        public const float HyenaAimErrorDeg = 3.5f;   // extra spread on top of weapon spread (higher = they miss more)
+        public const float HyenaReaction = 0.8f;      // seconds before they open fire after spotting you
+        public const float HyenaAggroRadius = 26f;
+        public const float HyenaLoseRadius = 45f;
+        public const float HyenaRespawnDelay = 90f;
+        public const int HyenaBounty = 150;
+        public const int BossBounty = 1500;
+
+        // Bodyguards
+        public const float GuardHealth = 100f;
+        public const float BearHealth = 180f;
+        public const float GuardAimErrorDeg = 2.5f;
+        public const float GuardRespawn = 25f;
+    }
+
+    public class WeaponDef
+    {
+        public string name, desc;
+        public float damage, fireRate, range, spread, reload, gunLength;
+        public int pellets = 1, mag, price;
+        public Color color;
+    }
+
+    public static class Weapons
+    {
+        // ---- Sheru's weapons (bought at Sheru Mall) ----
+        public static readonly WeaponDef Pistol = new WeaponDef { name = "Golden Pistol", desc = "Accurate sidearm. Free.", damage = 22, fireRate = 3f, range = 45, spread = 1.2f, mag = 12, reload = 1.1f, price = 0, color = new Color(0.9f, 0.75f, 0.2f), gunLength = 0.28f };
+        public static readonly WeaponDef Smg = new WeaponDef { name = "Desi SMG", desc = "Fast fire, wide spread.", damage = 11, fireRate = 9f, range = 40, spread = 4f, mag = 30, reload = 1.6f, price = 5000, color = new Color(0.2f, 0.2f, 0.22f), gunLength = 0.42f };
+        public static readonly WeaponDef Shotgun = new WeaponDef { name = "Sher Shotgun", desc = "Devastating up close.", damage = 9, pellets = 8, fireRate = 1.1f, range = 22, spread = 7f, mag = 6, reload = 2f, price = 10000, color = new Color(0.45f, 0.28f, 0.12f), gunLength = 0.6f };
+        public static readonly WeaponDef Rifle = new WeaponDef { name = "Royal Rifle", desc = "Long range, strong.", damage = 20, fireRate = 6f, range = 70, spread = 2.2f, mag = 30, reload = 2f, price = 25000, color = new Color(0.15f, 0.25f, 0.15f), gunLength = 0.7f };
+        public static readonly WeaponDef[] Player = { Pistol, Smg, Shotgun, Rifle };
+
+        // ---- Hyena weapons (weaker per hit than Sheru's - they compensate with numbers) ----
+        public static readonly WeaponDef HyenaPistol = new WeaponDef { name = "Rusty Pistol", damage = 8, fireRate = 2.2f, range = 40, spread = 3f, mag = 12, reload = 2f, color = new Color(0.3f, 0.3f, 0.3f), gunLength = 0.28f };
+        public static readonly WeaponDef HyenaSmg = new WeaponDef { name = "Rusty SMG", damage = 5f, fireRate = 7f, range = 35, spread = 5f, mag = 25, reload = 2.5f, color = new Color(0.25f, 0.25f, 0.25f), gunLength = 0.42f };
+        public static readonly WeaponDef HyenaShotgun = new WeaponDef { name = "Boss Shotgun", damage = 5f, pellets = 6, fireRate = 1f, range = 22, spread = 8f, mag = 6, reload = 2.5f, color = new Color(0.1f, 0.1f, 0.1f), gunLength = 0.6f };
+
+        // ---- Bodyguard weapons ----
+        public static readonly WeaponDef GuardSmg = new WeaponDef { name = "Guard SMG", damage = 9, fireRate = 7f, range = 40, spread = 4f, mag = 30, reload = 1.8f, color = new Color(0.15f, 0.15f, 0.18f), gunLength = 0.42f };
+        public static readonly WeaponDef GuardPistol = new WeaponDef { name = "Guard Pistol", damage = 14, fireRate = 3.5f, range = 45, spread = 2.5f, mag = 15, reload = 1.4f, color = new Color(0.2f, 0.2f, 0.2f), gunLength = 0.28f };
+        public static readonly WeaponDef GuardShotgun = new WeaponDef { name = "Bear Shotgun", damage = 7, pellets = 7, fireRate = 1.1f, range = 22, spread = 7f, mag = 6, reload = 2f, color = new Color(0.3f, 0.2f, 0.1f), gunLength = 0.6f };
+    }
+
+    public class Outfit
+    {
+        public string name, desc;
+        public Color jacket, pants, accent;
+        public int price;
+        public float armor; // fraction of damage ignored
+    }
+
+    public static class Outfits
+    {
+        public static readonly Outfit[] All =
+        {
+            new Outfit { name = "Royal White Suit", desc = "Sheru's signature look.", jacket = new Color(0.97f,0.97f,0.97f), pants = new Color(0.97f,0.97f,0.97f), accent = new Color(0.7f,0.05f,0.1f), price = 0, armor = 0.05f },
+            new Outfit { name = "Blue Safari Suit", desc = "Light and breezy. 6% armor.", jacket = new Color(0.15f,0.3f,0.75f), pants = new Color(0.85f,0.8f,0.65f), accent = Color.white, price = 1000, armor = 0.06f },
+            new Outfit { name = "Red Party Blazer", desc = "Dress to impress. 8% armor.", jacket = new Color(0.8f,0.1f,0.15f), pants = new Color(0.95f,0.95f,0.95f), accent = Color.black, price = 10000, armor = 0.08f },
+            new Outfit { name = "Black Don Suit", desc = "Respect. 12% armor.", jacket = new Color(0.07f,0.07f,0.08f), pants = new Color(0.07f,0.07f,0.08f), accent = new Color(1f,0.8f,0.2f), price = 25000, armor = 0.12f },
+            new Outfit { name = "Pink Nawab Sherwani", desc = "Royal pink. 15% armor.", jacket = new Color(0.95f,0.5f,0.65f), pants = new Color(0.95f,0.9f,0.8f), accent = new Color(1f,0.8f,0.2f), price = 50000, armor = 0.15f },
+            new Outfit { name = "Golden Maharaja Suit", desc = "Pure gold. 20% armor.", jacket = new Color(1f,0.8f,0.2f), pants = new Color(0.98f,0.9f,0.6f), accent = new Color(0.6f,0.05f,0.1f), price = 100000, armor = 0.20f },
+        };
+    }
+
+    public enum VehicleKind { Tractor = 0, RoyalEnfield = 1, GoldCar = 2, DiamondCar = 3 }
+
+    public class VehicleDef
+    {
+        public VehicleKind kind;
+        public string name, desc;
+        public int price;
+        public float maxSpeed, accel, turn, protection; // protection: fraction of bullet damage that reaches the driver
+        public bool open;   // open vehicles keep Sheru visible
+        public Vector3 seat;
+    }
+
+    public static class VehicleDefs
+    {
+        public static readonly VehicleDef[] All =
+        {
+            new VehicleDef { kind = VehicleKind.Tractor, name = "Village Tractor", desc = "Slow but tough. Free.", price = 0, maxSpeed = 9f, accel = 5f, turn = 60f, protection = 0.7f, open = true, seat = new Vector3(0, 1.55f, -0.4f) },
+            new VehicleDef { kind = VehicleKind.RoyalEnfield, name = "Royal Enfield Bullet", desc = "Fast and stylish.", price = 5000, maxSpeed = 20f, accel = 9f, turn = 100f, protection = 1f, open = true, seat = new Vector3(0, 1.0f, -0.15f) },
+            new VehicleDef { kind = VehicleKind.GoldCar, name = "Gold Plated Car", desc = "Fast, 55% bullet resistant.", price = 50000, maxSpeed = 28f, accel = 10f, turn = 85f, protection = 0.45f, open = false, seat = new Vector3(0, 0.9f, 0) },
+            new VehicleDef { kind = VehicleKind.DiamondCar, name = "Diamond Supercar", desc = "Fastest, 65% bullet resistant.", price = 100000, maxSpeed = 34f, accel = 12f, turn = 90f, protection = 0.35f, open = false, seat = new Vector3(0, 0.9f, 0) },
+        };
+    }
+}

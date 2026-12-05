@@ -1,0 +1,339 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace SheruBhai
+{
+    /// <summary>
+    /// Builds the world, spawns Sheru + his gang + the hyenas, owns the save data
+    /// (money, clothes, weapons, vehicles) and runs the context-sensitive ACTION button.
+    /// </summary>
+    public class GameManager : MonoBehaviour
+    {
+        public static GameManager I;
+        public static PlayerController Player;
+        public static bool IsDead;
+        public static bool MenuOpen;
+
+        public static int Money;
+        public static int OutfitIndex;
+        public static int WeaponIndex;
+        public static HashSet<int> OwnedOutfits = new HashSet<int>();
+        public static HashSet<int> OwnedWeapons = new HashSet<int>();
+        public static HashSet<int> OwnedVehicles = new HashSet<int>();
+        public static int Kills;
+
+        Camera cam;
+        System.Action pendingAction;
+
+        // ------------------------------------------------------------ startup
+        void Awake()
+        {
+            I = this;
+            IsDead = false; MenuOpen = false; Kills = 0;
+            Time.timeScale = 1f;
+            Application.targetFrameRate = 60;
+            Screen.sleepTimeout = SleepTimeout.NeverSleep;
+            gameObject.AddComponent<GameInput>();
+            Load();
+        }
+
+        void Start()
+        {
+            AdService.Create();
+            SetupLighting();
+            World.Build();
+            SpawnPlayer();
+            SpawnCompanions();
+            World.SpawnHyenas();
+            SetupCamera();
+            Hud.Create(Player.transform);
+            MenuUI.Create(Hud.I.canvas.transform);
+            SetOutfit(OutfitIndex);
+            Hud.Toast("Welcome to Sheru Bhai City! Earn coins by fighting hyenas or tap FREE COINS, then shop at the Mall!", 6f);
+        }
+
+        void SetupLighting()
+        {
+            var lights = FindObjectsByType<Light>(FindObjectsSortMode.None);
+            if (!lights.Any(l => l.type == LightType.Directional))
+            {
+                var lg = new GameObject("Sun");
+                var l = lg.AddComponent<Light>();
+                l.type = LightType.Directional;
+                l.intensity = 1.1f;
+                l.shadows = LightShadows.Soft;
+                lg.transform.rotation = Quaternion.Euler(50, -30, 0);
+            }
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(0.55f, 0.58f, 0.65f);
+        }
+
+        void SetupCamera()
+        {
+            cam = Camera.main;
+            if (cam == null)
+            {
+                var g = new GameObject("Main Camera");
+                g.tag = "MainCamera";
+                cam = g.AddComponent<Camera>();
+                g.AddComponent<AudioListener>();
+            }
+            var rig = cam.gameObject.AddComponent<CameraRig>();
+            rig.Init(Player.transform);
+        }
+
+        void SpawnPlayer()
+        {
+            var go = Spawner.Create(CharType.Sheru, World.Spawn, Team.Sheru, Balance.PlayerHealth, Weapons.Player[WeaponIndex], out var rig);
+            go.name = "Sheru Bhai";
+            Player = go.AddComponent<PlayerController>();
+            Player.Setup(rig);
+            Player.health.Died += (h, src) => OnPlayerDied();
+        }
+
+        void SpawnCompanions()
+        {
+            Companion(CharType.Panther, Weapons.GuardSmg, Balance.GuardHealth, 150f, 3.2f, 6.2f, true);
+            Companion(CharType.Cheetah, Weapons.GuardPistol, Balance.GuardHealth, 210f, 3.6f, 7.5f, true);
+            Companion(CharType.Bear, Weapons.GuardShotgun, Balance.BearHealth, 180f, 4.4f, 5.0f, true);
+            Companion(CharType.ChotaSheru, null, 60f, 175f, 2.0f, 6.0f, false);
+        }
+
+        void Companion(CharType t, WeaponDef w, float hp, float angle, float dist, float speed, bool fights)
+        {
+            Vector3 pos = Player.transform.position + Quaternion.Euler(0, angle, 0) * Vector3.back * dist;
+            var go = Spawner.Create(t, pos, Team.Sheru, hp, w, out _);
+            go.name = t == CharType.ChotaSheru ? "Chota Sheru" : t.ToString();
+            var ai = go.AddComponent<CompanionAI>();
+            ai.fights = fights; ai.slotAngle = angle; ai.slotDist = dist; ai.runSpeed = speed;
+            ai.Setup();
+        }
+
+        // ------------------------------------------------------------ save / load
+        static string Join(HashSet<int> s) => string.Join(",", s.OrderBy(x => x));
+        static HashSet<int> Parse(string s, params int[] defaults)
+        {
+            var h = new HashSet<int>(defaults);
+            foreach (var p in (s ?? "").Split(',')) if (int.TryParse(p, out int v)) h.Add(v);
+            return h;
+        }
+
+        public static void Load()
+        {
+            Money = PlayerPrefs.GetInt("sb_money", Balance.StartMoney);
+            OutfitIndex = Mathf.Clamp(PlayerPrefs.GetInt("sb_outfit", 0), 0, Outfits.All.Length - 1);
+            WeaponIndex = Mathf.Clamp(PlayerPrefs.GetInt("sb_weapon", 0), 0, Weapons.Player.Length - 1);
+            OwnedOutfits = Parse(PlayerPrefs.GetString("sb_outfits"), 0);
+            OwnedWeapons = Parse(PlayerPrefs.GetString("sb_weapons"), 0);
+            OwnedVehicles = Parse(PlayerPrefs.GetString("sb_vehicles"), (int)VehicleKind.Tractor);
+            if (!OwnedWeapons.Contains(WeaponIndex)) WeaponIndex = 0;
+        }
+
+        public static void Save()
+        {
+            PlayerPrefs.SetInt("sb_money", Money);
+            PlayerPrefs.SetInt("sb_outfit", OutfitIndex);
+            PlayerPrefs.SetInt("sb_weapon", WeaponIndex);
+            PlayerPrefs.SetString("sb_outfits", Join(OwnedOutfits));
+            PlayerPrefs.SetString("sb_weapons", Join(OwnedWeapons));
+            PlayerPrefs.SetString("sb_vehicles", Join(OwnedVehicles));
+            PlayerPrefs.Save();
+        }
+
+        // ------------------------------------------------------------ economy / inventory
+        public static void AddMoney(int amount) { Money += amount; }
+
+        public static bool SpendMoney(int amount)
+        {
+            if (Money < amount) return false;
+            Money -= amount;
+            Save();
+            return true;
+        }
+
+        public static void SetOutfit(int idx)
+        {
+            OutfitIndex = idx;
+            var o = Outfits.All[idx];
+            if (Player == null) return;
+            Player.rig.SetOutfit(o.jacket, o.pants, o.accent);
+            Player.health.damageMultiplier = 1f - o.armor;
+            Save();
+        }
+
+        public static void EquipWeapon(int idx)
+        {
+            WeaponIndex = idx;
+            Player.shooter.SetWeapon(Weapons.Player[idx]);
+            Save();
+        }
+
+        public static void CycleWeapon()
+        {
+            var owned = OwnedWeapons.OrderBy(x => x).ToList();
+            if (owned.Count < 2) { Hud.Toast("Buy more weapons at Sheru Mall!"); return; }
+            int next = owned[(owned.IndexOf(WeaponIndex) + 1) % owned.Count];
+            EquipWeapon(next);
+            Hud.Toast(Weapons.Player[next].name);
+        }
+
+        public static void SetMenuOpen(bool open)
+        {
+            MenuOpen = open;
+            GameInput.Blocked = open;
+            Time.timeScale = open ? 0f : 1f;
+        }
+
+        public static void Rest()
+        {
+            Player.health.Revive();
+            Save();
+            Hud.Toast("Rested at the mansion. Health restored & game saved.");
+        }
+
+        public static void OnHyenaKilled(bool boss)
+        {
+            Kills++;
+            if (boss)
+            {
+                Hud.Toast("You defeated the Hyena Boss! +" + Hud.Coins(Balance.BossBounty) + " coins", 4f);
+                Hud.Offer("Hyena Boss down! Double the bounty?", "WATCH AD  +" + Hud.Coins(Balance.BossBounty), () =>
+                {
+                    AddMoney(Balance.BossBounty); Save();
+                    Hud.Toast("Bounty doubled! +" + Hud.Coins(Balance.BossBounty) + " coins");
+                });
+            }
+            else if (Kills % 5 == 0)
+            {
+                Hud.Offer(Kills + " hyenas defeated! Claim a bonus?", "WATCH AD  +" + Hud.Coins(Balance.AdRewardCoins), AdService.GrantCoins);
+            }
+        }
+
+        // ------------------------------------------------------------ ad offers during play
+        float nextLowHpOffer;
+
+        void CheckLowHealthOffer()
+        {
+            var h = Player.health;
+            if (IsDead || MenuOpen || h.current > h.max * 0.25f || Time.time - h.LastDamageTime > 3f || Time.time < nextLowHpOffer) return;
+            nextLowHpOffer = Time.time + 60f;
+            Hud.Offer("Low health! Heal fully?", "WATCH AD  FULL HEALTH", () =>
+            {
+                if (!IsDead) { Player.health.Heal(Player.health.max); Hud.Toast("Fully healed!"); }
+            });
+        }
+
+        // ------------------------------------------------------------ death & respawn
+        static int respawnChoice;   // 0 = waiting, 1 = revived by watching an ad, 2 = hospital
+
+        public static void ChooseRespawn(int choice) { if (IsDead && respawnChoice == 0) respawnChoice = choice; }
+
+        void OnPlayerDied()
+        {
+            IsDead = true;
+            GameInput.UiFire = false;
+            Player.OnDeath();
+            Hud.ShowDown(true);
+            Sfx.Ouch(Player.transform.position);
+            StartCoroutine(RespawnRoutine());
+        }
+
+        IEnumerator RespawnRoutine()
+        {
+            respawnChoice = 0;
+            Vector3 deathPos = Player.transform.position;
+            float waited = 0f;
+            // the player picks: watch an ad to revive on the spot, or go to the hospital (auto after 10 s)
+            while (respawnChoice == 0 && waited < 10f)
+            {
+                if (!AdService.Showing) waited += Time.unscaledDeltaTime;
+                yield return null;
+            }
+            if (respawnChoice == 1)
+            {
+                Player.Respawn(new Vector3(deathPos.x, 0.1f, deathPos.z), 3f);
+                Hud.Toast("Back on your feet! Protected for 3 seconds.", 3f);
+            }
+            else
+            {
+                int loss = Mathf.RoundToInt(Money * Balance.DeathMoneyLossPct);
+                Money -= loss;
+                Save();
+                Player.Respawn(World.Spawn, 2f);
+                Hud.Toast("The doctors fixed you up. Hospital bill: " + Hud.Coins(loss) + " coins", 4f);
+            }
+            IsDead = false;
+            Hud.ShowDown(false);
+        }
+
+        // ------------------------------------------------------------ context action button
+        void Update()
+        {
+            if (Player == null) return;
+            UpdateInteraction();
+            CheckLowHealthOffer();
+        }
+
+        void UpdateInteraction()
+        {
+            pendingAction = null;
+            string prompt = null;
+
+            if (!IsDead && !MenuOpen)
+            {
+                if (Player.vehicle != null)
+                {
+                    prompt = "EXIT";
+                    pendingAction = () => Player.ExitVehicle();
+                }
+                else
+                {
+                    Vector3 p = Player.transform.position;
+                    Vehicle nearest = null;
+                    float bd = 3.8f;
+                    foreach (var v in Vehicle.All)
+                    {
+                        float d = Vector3.Distance(p, v.transform.position);
+                        if (d < bd) { bd = d; nearest = v; }
+                    }
+                    if (nearest != null)
+                    {
+                        var v = nearest;
+                        prompt = v.def.open ? "RIDE" : "DRIVE";
+                        pendingAction = () =>
+                        {
+                            if (!OwnedVehicles.Contains((int)v.def.kind))
+                                Hud.Toast("Locked! Buy the " + v.def.name + " at the Garage (" + Hud.Coins(v.def.price) + " coins)");
+                            else if (v.driver != null) { }
+                            else Player.EnterVehicle(v);
+                        };
+                    }
+                    else
+                    {
+                        foreach (var z in World.Zones)
+                            if (Util.FlatDist(p, z.pos) < z.radius) { prompt = z.prompt; pendingAction = z.action; break; }
+                    }
+                }
+            }
+
+            Hud.SetPrompt(prompt);
+            if (GameInput.InteractPressed && pendingAction != null) pendingAction();
+        }
+
+        void OnApplicationPause(bool paused) { if (paused) Save(); }
+        void OnApplicationQuit() { Save(); }
+    }
+
+    public static class GameBootstrap
+    {
+        /// <summary>Runs automatically when any scene starts, so no scene setup is required.</summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Init()
+        {
+            if (Object.FindFirstObjectByType<GameManager>() != null) return;
+            new GameObject("GameManager").AddComponent<GameManager>();
+        }
+    }
+}

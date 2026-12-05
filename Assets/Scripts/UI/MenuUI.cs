@@ -1,0 +1,251 @@
+using System;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace SheruBhai
+{
+    /// <summary>
+    /// Full-screen shop (Sheru Mall) and garage menus. The game is paused while a menu is open.
+    /// Anything the player cannot afford gets a "WATCH AD +1,000" button right on that row.
+    /// </summary>
+    public class MenuUI : MonoBehaviour
+    {
+        enum Mode { None, Shop, Garage }
+        enum Tab { Clothes, Weapons, Supplies }
+
+        static MenuUI I;
+        static readonly Color AdOrange = new Color(0.95f, 0.55f, 0.05f);
+
+        GameObject overlay;
+        Text title, moneyLabel;
+        RectTransform rows;
+        GameObject tabBar;
+        Button[] tabButtons;
+        Mode mode;
+        Tab tab;
+
+        public static void Create(Transform canvas)
+        {
+            var go = new GameObject("MenuUI");
+            go.transform.SetParent(canvas, false);
+            I = go.AddComponent<MenuUI>();
+            I.Build(canvas);
+        }
+
+        public static void OpenShop() { I.Open(Mode.Shop); }
+        public static void OpenGarage() { I.Open(Mode.Garage); }
+
+        void Build(Transform canvas)
+        {
+            var dim = UIKit.Box(canvas, "MenuOverlay", new Color(0, 0, 0, 0.75f));
+            UIKit.Stretch(dim.rectTransform);
+            overlay = dim.gameObject;
+
+            var win = UIKit.Box(overlay.transform, "Window", new Color(0.09f, 0.09f, 0.13f, 0.98f));
+            UIKit.Place(win.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1200, 880));
+
+            title = UIKit.Txt(win.transform, "", 52, new Color(1f, 0.85f, 0.25f), TextAnchor.MiddleLeft);
+            UIKit.Place(title.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(40, -20), new Vector2(600, 70));
+
+            moneyLabel = UIKit.Txt(win.transform, "", 36, new Color(1f, 0.85f, 0.2f), TextAnchor.MiddleLeft);
+            UIKit.Place(moneyLabel.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(40, -92), new Vector2(500, 50));
+
+            var close = UIKit.Btn(win.transform, "CLOSE", 34, new Color(0.7f, 0.15f, 0.15f), new Vector2(190, 70), Close);
+            UIKit.Place((RectTransform)close.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-30, -30), new Vector2(190, 70));
+
+            // always-visible earn button
+            var ad = UIKit.Btn(win.transform, "WATCH AD  +" + Balance.AdRewardCoins.ToString("N0") + " COINS", 30, AdOrange, new Vector2(470, 90), WatchAd);
+            UIKit.Place((RectTransform)ad.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-240, -20), new Vector2(470, 90));
+
+            // tabs (shop only)
+            var tb = UIKit.NewRect("Tabs", win.transform);
+            UIKit.Place(tb, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -150), new Vector2(1120, 70));
+            tabBar = tb.gameObject;
+            string[] names = { "DRESSES", "WEAPONS", "MEDICINE" };
+            tabButtons = new Button[3];
+            for (int i = 0; i < 3; i++)
+            {
+                int idx = i;
+                var b = UIKit.Btn(tb, names[i], 32, new Color(0.25f, 0.25f, 0.35f), new Vector2(360, 66), () => { tab = (Tab)idx; Refresh(); });
+                UIKit.Place((RectTransform)b.transform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(i * 380, 0), new Vector2(360, 66));
+                tabButtons[i] = b;
+            }
+
+            rows = UIKit.NewRect("Rows", win.transform);
+            UIKit.Place(rows, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -235), new Vector2(1120, 620));
+            var vl = rows.gameObject.AddComponent<VerticalLayoutGroup>();
+            vl.spacing = 10;
+            vl.childControlWidth = true; vl.childControlHeight = true;
+            vl.childForceExpandWidth = true; vl.childForceExpandHeight = false;
+
+            overlay.SetActive(false);
+        }
+
+        void Open(Mode m)
+        {
+            mode = m;
+            tab = Tab.Clothes;
+            overlay.SetActive(true);
+            GameManager.SetMenuOpen(true);
+            Refresh();
+        }
+
+        void Close()
+        {
+            overlay.SetActive(false);
+            GameManager.SetMenuOpen(false);
+            GameManager.Save();
+        }
+
+        void WatchAd()
+        {
+            AdService.WatchForCoins(Refresh);
+        }
+
+        void Refresh()
+        {
+            foreach (Transform c in rows) { c.gameObject.SetActive(false); Destroy(c.gameObject); }
+            moneyLabel.text = "COINS  " + Hud.Coins(GameManager.Money);
+            tabBar.SetActive(mode == Mode.Shop);
+            if (mode == Mode.Shop)
+            {
+                title.text = "SHERU MALL";
+                for (int i = 0; i < 3; i++) tabButtons[i].image.color = i == (int)tab ? new Color(0.8f, 0.55f, 0.1f) : new Color(0.25f, 0.25f, 0.35f);
+                if (tab == Tab.Clothes) BuildClothes();
+                else if (tab == Tab.Weapons) BuildWeapons();
+                else BuildSupplies();
+            }
+            else BuildGarage();
+        }
+
+        void Row(string name, string desc, string btnLabel, bool enabled, Action click, Color? btnColor = null)
+        {
+            var row = UIKit.Box(rows, "Row", new Color(1, 1, 1, 0.07f));
+            var le = row.gameObject.AddComponent<LayoutElement>();
+            le.preferredHeight = 88;
+            var t = UIKit.Txt(row.transform, name + "\n<size=24><color=#AAAAAA>" + desc + "</color></size>", 32, Color.white, TextAnchor.MiddleLeft);
+            t.supportRichText = true;
+            UIKit.Stretch(t.rectTransform, 22, 0, 340, 0);
+            var b = UIKit.Btn(row.transform, btnLabel, 26, btnColor ?? (enabled ? new Color(0.15f, 0.6f, 0.3f) : new Color(0.3f, 0.3f, 0.3f)), new Vector2(310, 66), enabled ? click : null);
+            UIKit.Place((RectTransform)b.transform, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-14, 0), new Vector2(310, 66));
+            b.interactable = enabled;
+        }
+
+        /// <summary>Row for something that costs coins: BUY if affordable, otherwise an in-row WATCH AD button.</summary>
+        void PriceRow(string name, string desc, int price, Action onBuy)
+        {
+            if (GameManager.Money >= price)
+            {
+                Row(name, desc, "BUY  " + Hud.Coins(price), true, onBuy);
+            }
+            else
+            {
+                int missing = price - GameManager.Money;
+                string need = "  <color=#FF9999>Costs " + Hud.Coins(price) + " - need " + Hud.Coins(missing) + " more</color>";
+                Row(name, desc + need, "WATCH AD  +" + Hud.Coins(Balance.AdRewardCoins), true, WatchAd, AdOrange);
+            }
+        }
+
+        // ---------------------------------------------------------------- shop
+        void BuildClothes()
+        {
+            for (int i = 0; i < Outfits.All.Length; i++)
+            {
+                int idx = i;
+                var o = Outfits.All[i];
+                bool owned = GameManager.OwnedOutfits.Contains(i);
+                bool wearing = GameManager.OutfitIndex == i;
+                if (wearing) { Row(o.name, o.desc, "WEARING", false, null); continue; }
+                if (owned) { Row(o.name, o.desc, "WEAR", true, () => { GameManager.SetOutfit(idx); Refresh(); }); continue; }
+                PriceRow(o.name, o.desc, o.price, () =>
+                {
+                    if (!GameManager.SpendMoney(o.price)) return;
+                    GameManager.OwnedOutfits.Add(idx);
+                    GameManager.SetOutfit(idx);
+                    Sfx.Cash(Camera.main.transform.position);
+                    Hud.Toast("You bought " + o.name + "!");
+                    Refresh();
+                });
+            }
+        }
+
+        void BuildWeapons()
+        {
+            for (int i = 0; i < Weapons.Player.Length; i++)
+            {
+                int idx = i;
+                var w = Weapons.Player[i];
+                bool owned = GameManager.OwnedWeapons.Contains(i);
+                bool current = GameManager.WeaponIndex == i;
+                string stats = w.desc + "  Dmg " + w.damage + (w.pellets > 1 ? "x" + w.pellets : "") + "  Mag " + w.mag;
+                if (current) { Row(w.name, stats, "EQUIPPED", false, null); continue; }
+                if (owned) { Row(w.name, stats, "EQUIP", true, () => { GameManager.EquipWeapon(idx); Refresh(); }); continue; }
+                PriceRow(w.name, stats, w.price, () =>
+                {
+                    if (!GameManager.SpendMoney(w.price)) return;
+                    GameManager.OwnedWeapons.Add(idx);
+                    GameManager.EquipWeapon(idx);
+                    Sfx.Cash(Camera.main.transform.position);
+                    Hud.Toast("You bought the " + w.name + "!");
+                    Refresh();
+                });
+            }
+        }
+
+        void BuildSupplies()
+        {
+            var p = GameManager.Player;
+            bool hurt = p.health.current < p.health.max;
+            if (!hurt) Row("You are at full health", "Nothing to heal right now.", "OK", false, null);
+            else
+            {
+                PriceRow("Chai & Samosa", "Restore 40 health.", 100, () =>
+                {
+                    if (!GameManager.SpendMoney(100)) return;
+                    p.health.Heal(40f); Sfx.Cash(Camera.main.transform.position); Hud.Toast("Yum! +40 health"); Refresh();
+                });
+                PriceRow("First Aid Kit", "Restore full health.", 300, () =>
+                {
+                    if (!GameManager.SpendMoney(300)) return;
+                    p.health.Heal(p.health.max); Sfx.Cash(Camera.main.transform.position); Hud.Toast("Fully healed!"); Refresh();
+                });
+            }
+        }
+
+        // ---------------------------------------------------------------- garage
+        void BuildGarage()
+        {
+            title.text = "SHERU GARAGE";
+            foreach (var d in VehicleDefs.All)
+            {
+                var def = d;
+                bool owned = GameManager.OwnedVehicles.Contains((int)def.kind);
+                string stats = def.desc + "  Top speed " + Mathf.RoundToInt(def.maxSpeed * 3.6f) + " km/h";
+                if (owned)
+                {
+                    Row(def.name, stats, "BRING OUT", true, () =>
+                    {
+                        if (!World.GarageVehicles.TryGetValue(def.kind, out var v)) return;
+                        if (v.driver != null) { Hud.Toast("You are already driving it."); return; }
+                        // lay the vehicles out in a row on the forecourt
+                        float x = World.Garage.x - 7.5f + (int)def.kind * 5f;
+                        v.ResetTo(new Vector3(x, 0.3f, World.Garage.z - 14f), 180f);
+                        Hud.Toast(def.name + " is waiting outside!");
+                        Close();
+                    });
+                }
+                else
+                {
+                    PriceRow(def.name, stats, def.price, () =>
+                    {
+                        if (!GameManager.SpendMoney(def.price)) return;
+                        GameManager.OwnedVehicles.Add((int)def.kind);
+                        Hud.Toast(def.name + " is yours! Press BRING OUT to take it for a spin.");
+                        Sfx.Cash(Camera.main.transform.position);
+                        Refresh();
+                    });
+                }
+            }
+        }
+    }
+}
