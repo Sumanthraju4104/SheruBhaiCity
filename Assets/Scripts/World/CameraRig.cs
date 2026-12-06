@@ -7,6 +7,8 @@ namespace SheruBhai
     {
         public static float Yaw;
         public static float Pitch = 18f;
+        /// <summary>Camera swings round to where Sheru is heading, so the view turns with him.</summary>
+        public static bool AutoFollow = true;
 
         public Transform followPlayer;
         float lastLookTime;
@@ -15,6 +17,7 @@ namespace SheruBhai
         public void Init(Transform player)
         {
             followPlayer = player;
+            AutoFollow = PlayerPrefs.GetInt("sb_autoview", 1) == 1;
             Yaw = player.eulerAngles.y;
             var cam = GetComponent<Camera>();
             cam.cullingMask &= ~(1 << Layers.Minimap);
@@ -35,6 +38,9 @@ namespace SheruBhai
                 Pitch = Mathf.Clamp(Pitch - look.y * 0.12f, -8f, 60f);
                 lastLookTime = Time.unscaledTime;
             }
+            if (veh == null && AutoFollow && pc != null && !GameManager.MenuOpen && !GameManager.IsDead
+                && !GameInput.Fire && Time.unscaledTime - lastLookTime > 0.8f && GameInput.Move.y > 0.25f)
+                Yaw = Mathf.LerpAngle(Yaw, pc.transform.eulerAngles.y, 1f - Mathf.Exp(-2.5f * Time.deltaTime));
             if (veh != null && Time.unscaledTime - lastLookTime > 1.2f)
                 Yaw = Mathf.LerpAngle(Yaw, veh.transform.eulerAngles.y, 1f - Mathf.Exp(-2f * Time.deltaTime));
 

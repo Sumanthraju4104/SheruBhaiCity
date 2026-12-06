@@ -124,6 +124,7 @@ namespace SheruBhai
             dangerText.gameObject.SetActive(false);
 
             BuildDownPanel(ct);
+            BuildMap(ct);
         }
 
         void BuildStatus(Transform ct)
@@ -205,6 +206,64 @@ namespace SheruBhai
             }
         }
 
+        // ---- full-screen map ----
+        GameObject mapPanel;
+        Text autoViewText;
+
+        void OpenMap()
+        {
+            if (GameManager.MenuOpen || GameManager.IsDead) return;
+            minimap.SetBig(true);
+            mapPanel.SetActive(true);
+            GameManager.SetMenuOpen(true);
+        }
+
+        void CloseMap()
+        {
+            minimap.SetBig(false);
+            mapPanel.SetActive(false);
+            GameManager.SetMenuOpen(false);
+        }
+
+        void BuildMap(Transform ct)
+        {
+            var dim = UIKit.Box(ct, "MapOverlay", new Color(0, 0, 0, 0.9f));
+            UIKit.Stretch(dim.rectTransform);
+            var closeBtn = dim.gameObject.AddComponent<Button>();
+            closeBtn.targetGraphic = dim;
+            closeBtn.onClick.AddListener(CloseMap);
+            mapPanel = dim.gameObject;
+
+            var frame = UIKit.Box(dim.transform, "MapFrame", new Color(0.9f, 0.78f, 0.35f));
+            UIKit.Place(frame.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -20), new Vector2(940, 940));
+            frame.raycastTarget = false;
+            var raw = UIKit.NewRect("Map", frame.transform);
+            UIKit.Stretch(raw, 20, 20, 20, 20);
+            var ri = raw.gameObject.AddComponent<RawImage>();
+            ri.texture = minimap.BigTexture;
+            ri.raycastTarget = false;
+
+            float k = 900f / 320f;   // pixels per world unit
+            (string, Vector3, Color)[] places =
+            {
+                ("SHERU MALL", World.Mall, new Color(1f, 0.6f, 0.85f)),
+                ("SHERU GARAGE", World.Garage, new Color(0.7f, 0.85f, 1f)),
+                ("MANSION", World.Mansion, new Color(1f, 0.9f, 0.4f)),
+                ("PRIVATE GARAGE", World.HomeGaragePos + new Vector3(0, 0, -9f), new Color(1f, 0.9f, 0.4f)),
+                ("HYENA DEN", World.Den, new Color(1f, 0.3f, 0.25f)),
+                ("PLAZA", new Vector3(0, 0, 0), Color.white),
+                ("POND", new Vector3(70, 0, -55), new Color(0.6f, 0.85f, 1f)),
+            };
+            foreach (var pl in places)
+            {
+                var t = UIKit.Txt(raw, pl.Item1, 24, pl.Item3);
+                UIKit.Place(t.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(pl.Item2.x * k, pl.Item2.z * k), new Vector2(320, 40));
+            }
+            var title = UIKit.Txt(dim.transform, "VILLAGE MAP   -   yellow dot = Sheru, red = hyenas   -   tap anywhere to close", 30, Color.white);
+            UIKit.Place(title.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -30), new Vector2(1600, 50));
+            mapPanel.SetActive(false);
+        }
+
         void BuildOffer(Transform ct)
         {
             var panel = UIKit.Box(ct, "OfferPanel", new Color(0.05f, 0.05f, 0.1f, 0.92f));
@@ -249,7 +308,17 @@ namespace SheruBhai
             minimap = Minimap.Create(player);
             var frame = UIKit.Box(ct, "MinimapFrame", new Color(0, 0, 0, 0.7f), true);
             UIKit.Place(frame.rectTransform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-24, -24), new Vector2(290, 290));
-            frame.raycastTarget = false;
+            var mapBtn = frame.gameObject.AddComponent<Button>();   // tap the mini map to open the big map
+            mapBtn.targetGraphic = frame;
+            mapBtn.onClick.AddListener(OpenMap);
+            var viewBtn = UIKit.Btn(ct, "", 24, new Color(0.2f, 0.2f, 0.25f, 0.85f), new Vector2(290, 56), () =>
+            {
+                CameraRig.AutoFollow = !CameraRig.AutoFollow;
+                PlayerPrefs.SetInt("sb_autoview", CameraRig.AutoFollow ? 1 : 0);
+                Toast(CameraRig.AutoFollow ? "Auto view ON: the camera turns with Sheru" : "Auto view OFF: drag to look around");
+            });
+            UIKit.Place((RectTransform)viewBtn.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-24, -322), new Vector2(290, 56));
+            autoViewText = viewBtn.GetComponentInChildren<Text>();
             var mask = frame.gameObject.AddComponent<Mask>();   // circular crop of the map
             mask.showMaskGraphic = true;
             var raw = UIKit.NewRect("Minimap", frame.transform);
@@ -299,6 +368,7 @@ namespace SheruBhai
             if (offerPanel.activeSelf && (Time.unscaledTime > offerUntil || GameManager.IsDead || GameManager.MenuOpen))
                 offerPanel.SetActive(false);
 
+            if (autoViewText != null) autoViewText.text = CameraRig.AutoFollow ? "VIEW: AUTO TURN" : "VIEW: MANUAL";
             var p = GameManager.Player;
             if (p == null) return;
             var hp = p.health;

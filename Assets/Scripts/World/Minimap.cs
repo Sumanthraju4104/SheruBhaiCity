@@ -9,6 +9,25 @@ namespace SheruBhai
         public RenderTexture texture;
         Camera cam;
         Transform target;
+        RenderTexture bigTexture;
+        bool big;
+
+        public RenderTexture BigTexture
+        {
+            get
+            {
+                if (bigTexture == null) bigTexture = new RenderTexture(1024, 1024, 16);
+                return bigTexture;
+            }
+        }
+
+        /// <summary>Full-screen map: whole village, north up. Normal mode: small map that rotates with the camera.</summary>
+        public void SetBig(bool on)
+        {
+            big = on;
+            cam.targetTexture = on ? BigTexture : texture;
+            cam.orthographicSize = on ? 160f : 45f;
+        }
 
         public static Minimap Create(Transform target)
         {
@@ -36,6 +55,12 @@ namespace SheruBhai
         void LateUpdate()
         {
             if (target == null) return;
+            if (big)
+            {
+                transform.position = new Vector3(0, 70f, 0);
+                transform.rotation = Quaternion.Euler(90, 0, 0);
+                return;
+            }
             Vector3 p = target.position;
             transform.position = new Vector3(p.x, 70f, p.z);
             transform.rotation = Quaternion.Euler(90, CameraRig.Yaw, 0); // rotates with the camera, forward is up
