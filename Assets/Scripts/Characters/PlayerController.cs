@@ -25,6 +25,9 @@ namespace SheruBhai
             anim = GetComponent<ProcAnimator>();
         }
 
+        float latchedYaw;
+        bool stickWasActive;
+
         void Update()
         {
             if (GameManager.IsDead) return;
@@ -43,7 +46,13 @@ namespace SheruBhai
 
             Vector2 mv = GameInput.Move;
             Quaternion camRot = Quaternion.Euler(0, CameraRig.Yaw, 0);
-            Vector3 dir = camRot * new Vector3(mv.x, 0, mv.y);
+            // the joystick direction is fixed relative to the view at the moment you start pushing it, so the
+            // camera can swing round to follow Sheru without the controls flipping back and forth
+            bool stickActive = mv.sqrMagnitude > 0.04f;
+            if (stickActive && !stickWasActive) latchedYaw = CameraRig.Yaw;
+            stickWasActive = stickActive;
+            Quaternion moveRot = Quaternion.Euler(0, stickActive ? latchedYaw : CameraRig.Yaw, 0);
+            Vector3 dir = moveRot * new Vector3(mv.x, 0, mv.y);
             cc.SimpleMove(dir * Balance.PlayerSpeed);
             anim.speed = mv.magnitude;
 

@@ -11,7 +11,8 @@ namespace SheruBhai
         public static bool AutoFollow = true;
 
         public Transform followPlayer;
-        float lastLookTime;
+        float lastLookTime, moveTime;
+        static float Exp3(float dt) { return Mathf.Exp(-3.5f * dt); }
         float dist = 6f;
 
         public void Init(Transform player)
@@ -38,9 +39,12 @@ namespace SheruBhai
                 Pitch = Mathf.Clamp(Pitch - look.y * 0.12f, -8f, 60f);
                 lastLookTime = Time.unscaledTime;
             }
+            bool walking = GameInput.Move.sqrMagnitude > 0.06f && !GameInput.Fire;
+            moveTime = walking ? moveTime + Time.unscaledDeltaTime : 0f;
+            // swing the view round to wherever Sheru is heading (any direction, including back towards the camera)
             if (veh == null && AutoFollow && pc != null && !GameManager.MenuOpen && !GameManager.IsDead
-                && !GameInput.Fire && Time.unscaledTime - lastLookTime > 0.8f && GameInput.Move.y > 0.25f)
-                Yaw = Mathf.LerpAngle(Yaw, pc.transform.eulerAngles.y, 1f - Mathf.Exp(-2.5f * Time.deltaTime));
+                && moveTime > 0.25f && Time.unscaledTime - lastLookTime > 0.8f)
+                Yaw = Mathf.LerpAngle(Yaw, pc.transform.eulerAngles.y, 1f - Exp3(Time.deltaTime));
             if (veh != null && Time.unscaledTime - lastLookTime > 1.2f)
                 Yaw = Mathf.LerpAngle(Yaw, veh.transform.eulerAngles.y, 1f - Mathf.Exp(-2f * Time.deltaTime));
 
