@@ -41,12 +41,16 @@ namespace SheruBhai
                 if (t.name.ToLowerInvariant().EndsWith("righthand")) { hand = t; break; }
 
             // scale to the wanted height and put the feet on the ground
-            var b = Bounds(model);
-            float h = Mathf.Max(0.01f, b.size.y);
-            Debug.Log("ModelLoader: imported model measured " + h.ToString("F2") + " m tall before scaling to " + targetHeight + " m");
+            float minY, maxY;
+            BoneRange(model, out minY, out maxY);
+            float h = Mathf.Max(0.01f, (maxY - minY) * 1.04f);
+            Debug.Log("ModelLoader: imported model measured " + h.ToString("F3") + " m tall (from bones) before scaling to " + targetHeight + " m");
             model.transform.localScale *= targetHeight / h;
-            b = Bounds(model);
-            model.transform.position += Vector3.up * (rig.root.parent.position.y - b.min.y);
+            BoneRange(model, out minY, out maxY);
+            float feet = minY - 0.02f * targetHeight;
+            model.transform.position += Vector3.up * (rig.root.parent.position.y - feet);
+            BoneRange(model, out minY, out maxY);
+            Debug.Log("ModelLoader: final bone height " + (maxY - minY).ToString("F2") + " m, feet y " + minY.ToString("F2"));
 
             // pick the walk clip
             AnimationClip clip = null;
@@ -59,6 +63,21 @@ namespace SheruBhai
             var driver = model.AddComponent<ModelAnimator>();
             driver.Init(rig, model.transform, hips, hand, clip);
             return true;
+        }
+
+        /// <summary>Lowest and highest world Y of the skeleton bones (reliable even when mesh bounds are not).</summary>
+        static void BoneRange(GameObject go, out float minY, out float maxY)
+        {
+            minY = float.MaxValue; maxY = float.MinValue;
+            foreach (var smr in go.GetComponentsInChildren<SkinnedMeshRenderer>())
+                foreach (var bone in smr.bones)
+                {
+                    if (bone == null) continue;
+                    float y = bone.position.y;
+                    if (y < minY) minY = y;
+                    if (y > maxY) maxY = y;
+                }
+            if (minY > maxY) { var b = Bounds(go); minY = b.min.y; maxY = b.max.y; }
         }
 
         static Bounds Bounds(GameObject go)
