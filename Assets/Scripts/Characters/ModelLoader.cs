@@ -193,6 +193,27 @@ namespace SheruBhai
             }
         }
 
+        // on-screen diagnostics for the first 25 seconds (so no Console is needed)
+        void OnGUI()
+        {
+            if (Time.timeSinceLevelLoad > 25f) return;
+            var smrs = GetComponentsInChildren<SkinnedMeshRenderer>();
+            Bounds b = new Bounds(); bool any = false;
+            foreach (var s in smrs) { if (!any) { b = s.bounds; any = true; } else b.Encapsulate(s.bounds); }
+            var cam = Camera.main;
+            float camDist = cam != null ? Vector3.Distance(cam.transform.position, transform.position) : -1f;
+            string txt = "MODEL DEBUG v3\n" +
+                "skinned meshes: " + smrs.Length + "  clip: " + (clip != null ? clip.name + " " + clip.length.ToString("F2") + "s" : "NONE") + "\n" +
+                "model scale: " + modelRoot.localScale.x.ToString("F4") + "  lossy: " + modelRoot.lossyScale.x.ToString("F4") + "\n" +
+                "mesh size (m): " + b.size.x.ToString("F2") + " x " + b.size.y.ToString("F2") + " x " + b.size.z.ToString("F2") + "\n" +
+                "mesh centre y: " + b.center.y.ToString("F2") + "  camera distance: " + camDist.ToString("F2") + "\n" +
+                "refit frames: " + frames + "  layer: " + gameObject.layer;
+            GUI.color = Color.black;
+            GUI.Label(new Rect(11, 101, 900, 160), txt);
+            GUI.color = Color.yellow;
+            GUI.Label(new Rect(10, 100, 900, 160), txt);
+        }
+
         void Update()
         {
             if (frames >= 0 && ++frames == 4) Refit();
