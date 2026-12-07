@@ -62,6 +62,7 @@ namespace SheruBhai
 
             var driver = model.AddComponent<ModelAnimator>();
             driver.Init(rig, model.transform, hips, hand, clip);
+            driver.targetHeight = targetHeight;
             return true;
         }
 
@@ -164,8 +165,37 @@ namespace SheruBhai
 
         void OnDestroy() { if (hasGraph && graph.IsValid()) graph.Destroy(); }
 
+        public float targetHeight = 1.75f;
+        int frames;
+
+        /// <summary>After the animation has run a few frames, measure the real skinned mesh and correct the size if it is off.</summary>
+        void Refit()
+        {
+            bool any = false; Bounds b = new Bounds();
+            foreach (var s in GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                if (!any) { b = s.bounds; any = true; } else b.Encapsulate(s.bounds);
+            }
+            if (!any) return;
+            float h = b.size.y;
+            Debug.Log("ModelAnimator: skinned mesh height now " + h.ToString("F2") + " m, width " + b.size.x.ToString("F2") + ", scale " + modelRoot.localScale.x.ToString("F4"));
+            if (h > 0.05f && Mathf.Abs(h - targetHeight) / targetHeight > 0.12f)
+            {
+                modelRoot.localScale *= targetHeight / h;
+                Debug.Log("ModelAnimator: corrected scale to " + modelRoot.localScale.x.ToString("F4"));
+                frames = 0; // measure again
+            }
+            else
+            {
+                float groundY = rig.root.parent.position.y;
+                modelRoot.position += Vector3.up * (groundY - b.min.y);
+                frames = -1000000; // done
+            }
+        }
+
         void Update()
         {
+            if (frames >= 0 && ++frames == 4) Refit();
             if (proc == null) proc = GetComponentInParent<ProcAnimator>();
             if (!hasGraph) return;
             float sp = proc != null ? proc.speed : 0f;
