@@ -30,6 +30,10 @@ namespace SheruBhai
             int layer = rig.root.gameObject.layer;
             foreach (var t in model.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = layer;
             foreach (var c in model.GetComponentsInChildren<Collider>(true)) Object.Destroy(c);
+            // the FBX can carry a camera / lights from Blender (huge intensity = whole screen white). Remove them.
+            foreach (var l in model.GetComponentsInChildren<Light>(true)) { Debug.Log("ModelLoader: removed light '" + l.name + "' intensity " + l.intensity); Object.Destroy(l.gameObject); }
+            foreach (var cam in model.GetComponentsInChildren<Camera>(true)) { Debug.Log("ModelLoader: removed camera '" + cam.name + "'"); Object.Destroy(cam.gameObject); }
+            foreach (var al in model.GetComponentsInChildren<AudioListener>(true)) Object.Destroy(al);
             foreach (var s in model.GetComponentsInChildren<SkinnedMeshRenderer>(true)) s.updateWhenOffscreen = true;
 
             // find hips before anything moves (bind pose)
@@ -256,7 +260,7 @@ namespace SheruBhai
             // ignore any scale animation in the clip (keeps the bind-pose bone scales; the model root itself is not touched)
             if (bones != null && scaleLock)
                 for (int i = 1; i < bones.Length; i++) // index 0 is the model root
-                    bones[i].localScale = bindScales[i];
+                    if (bones[i] != null) bones[i].localScale = bindScales[i];
 
             // cancel the forward travel baked into the clip: keep the hips over the character
             if (hips != null && hipsFix)
