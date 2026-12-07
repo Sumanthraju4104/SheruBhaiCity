@@ -47,10 +47,12 @@ namespace SheruBhai
             foreach (var s in model.GetComponentsInChildren<SkinnedMeshRenderer>(true)) s.updateWhenOffscreen = true;
 
             // find hips and right hand before anything moves (bind pose)
-            Transform hips = null, hand = null;
+            Transform hips = null, hand = null, headBone = null, chestBone = null;
             foreach (var t in model.GetComponentsInChildren<Transform>(true))
             {
                 string n = t.name.ToLowerInvariant();
+                if (headBone == null && n.EndsWith("head")) headBone = t;
+                if (n.EndsWith("spine2")) chestBone = t;
                 if (hips == null && n.Contains("hips")) hips = t;
                 if (hand == null && n.EndsWith("righthand")) hand = t;
             }
@@ -63,6 +65,9 @@ namespace SheruBhai
             BoneRange(model, out minY, out maxY);
             float feet = minY - 0.02f * targetHeight;
             model.transform.position += Vector3.up * (rig.root.parent.position.y - feet);
+
+            // bling: gold chain and gold sunglasses (Sheru only), fixed to the skeleton so they follow every animation
+            if (fullAnims) AddBling(rig.root, model.transform, headBone, chestBone, targetHeight, rig.root.parent.position.y);
 
             // Mixamo strips textures from the FBX: put the original colour map next to it as Models/{name}_basecolor.jpg
             var tex = Resources.Load<Texture2D>("Models/" + modelName + "_basecolor");
@@ -103,6 +108,63 @@ namespace SheruBhai
             driver.Init(rig, model.transform, hips, hand, idle, walk, jog, shoot, sleep);
             rig.modelAnim = driver;
             return true;
+        }
+
+        // Positions below are percent of body height measured from Sheru.fbx (eyes y~91, chest front z~5). Tune here if needed.
+        static void AddBling(Transform rootT, Transform model, Transform head, Transform chest, float T, float groundY)
+        {
+            if (head == null) return;
+            if (chest == null) chest = head.parent != null ? head.parent : head;
+            Vector3 org = model.position;
+            Vector3 fw = rootT.forward, rt = rootT.right;
+            float u = T / 100f;
+            int layer = rootT.gameObject.layer;
+            Color gold = new Color(1f, 0.78f, 0.2f);
+            var goldMat = Mat.Get(gold, 0.92f, 1f);
+            var lensMat = Mat.Get(new Color(0.95f, 0.62f, 0.12f), 0.98f, 0.95f);
+
+            System.Func<float, float, float, Vector3> W = (x, y, z) => org + rt * (x * u) + fw * (z * u) + new Vector3(0f, groundY - org.y + y * u, 0f);
+
+            System.Action<PrimitiveType, Vector3, Vector3, Quaternion, Material, Transform, string> Part = (type, pos, size, rot, mat, bone, nm) =>
+            {
+                var g = GameObject.CreatePrimitive(type);
+                g.name = nm;
+                var c = g.GetComponent<Collider>(); if (c != null) Object.Destroy(c);
+                g.GetComponent<Renderer>().sharedMaterial = mat;
+                g.transform.position = pos;
+                g.transform.rotation = rot;
+                g.transform.localScale = size * u;
+                g.layer = layer;
+                g.transform.SetParent(bone, true);
+            };
+
+            // ---- gold chain: a U of links on the chest with a big pendant ----
+            const int links = 19;
+            for (int i = 0; i < links; i++)
+            {
+                float t = (i / (float)(links - 1)) * 2f - 1f;        // -1..1
+                float x = -0.4f + 7.4f * t;
+                float y = 69.5f + 9.5f * t * t;
+                float surf = y > 77f ? 3.5f : (y > 74f ? 4.6f : (y > 70f ? 5.4f : 5.8f));
+                Part(PrimitiveType.Sphere, W(x, y, surf + 0.7f), new Vector3(1.05f, 1.05f, 0.9f), rootT.rotation, goldMat, chest, "ChainLink");
+            }
+            Part(PrimitiveType.Cube, W(-0.4f, 68.2f, 6.4f), new Vector3(2.0f, 2.0f, 0.7f), rootT.rotation * Quaternion.Euler(0, 0, 45), goldMat, chest, "ChainPendant");
+            Part(PrimitiveType.Sphere, W(-0.4f, 68.2f, 6.9f), new Vector3(0.9f, 0.9f, 0.6f), rootT.rotation, lensMat, chest, "ChainGem");
+
+            // ---- sunglasses ----
+            float ey = 91.2f, front = 5.9f;
+            foreach (float sd in new[] { -1f, 1f })
+            {
+                float ex = -0.4f + sd * 3.5f;
+                Part(PrimitiveType.Sphere, W(ex, ey, front), new Vector3(5.0f, 3.5f, 0.9f), rootT.rotation, lensMat, head, "Lens");
+                // frame rim
+                Part(PrimitiveType.Cube, W(ex, ey + 1.85f, front - 0.05f), new Vector3(5.4f, 0.4f, 0.8f), rootT.rotation, goldMat, head, "RimTop");
+                Part(PrimitiveType.Cube, W(ex, ey - 1.85f, front - 0.05f), new Vector3(5.0f, 0.3f, 0.8f), rootT.rotation, goldMat, head, "RimBottom");
+                Part(PrimitiveType.Cube, W(ex + sd * 2.65f, ey, front - 0.1f), new Vector3(0.35f, 3.6f, 0.8f), rootT.rotation, goldMat, head, "RimSide");
+                // temple arm back to the ear
+                Part(PrimitiveType.Cube, W(-0.4f + sd * 8.0f, ey + 0.8f, front - 3.2f), new Vector3(0.4f, 0.5f, 6.4f), rootT.rotation * Quaternion.Euler(0, sd * 18f, 0), goldMat, head, "Temple");
+            }
+            Part(PrimitiveType.Cube, W(-0.4f, ey + 0.6f, front), new Vector3(2.2f, 0.45f, 0.8f), rootT.rotation, goldMat, head, "Bridge");
         }
 
         /// <summary>Longest real clip inside Resources/Models/{file} (Unity also adds a '__preview__' clip in the editor).</summary>
