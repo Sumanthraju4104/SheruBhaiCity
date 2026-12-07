@@ -11,6 +11,7 @@ namespace SheruBhai
         public Renderer torso, tie;
         public Renderer[] arms, legs;
         public GameObject gun;
+        public ModelAnimator modelAnim;   // set when an imported model replaces the primitive body
 
         public void SetOutfit(Color jacket, Color pants, Color accent)
         {
@@ -135,6 +136,8 @@ namespace SheruBhai
             // optional imported model (Assets/Resources/Models/Sheru.fbx) replaces the primitive body
             if (type == CharType.Sheru && parent != null)
                 ModelLoader.TryReplace(r, "Sheru", ModelLoader.SheruHeight);
+            if (type == CharType.ChotaSheru && parent != null)
+                ModelLoader.TryReplace(r, "Sheru", ModelLoader.ChotaHeight);
 
             return r;
         }

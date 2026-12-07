@@ -30,6 +30,9 @@ namespace SheruBhai
         public class Stall { public Vector3 pos; public float yaw; }
         public static readonly List<Stall> Stalls = new List<Stall>();
         public static Vector3 ShopkeeperPos;
+        /// <summary>Top of Sheru's mattress (where he lies down) and which way he faces there (degrees).</summary>
+        public static Vector3 BedPos;
+        public const float BedYaw = 0f;
         public static readonly Vector3 HomeGaragePos = new Vector3(46, 0, -24);
         public static readonly Dictionary<VehicleKind, Vehicle> HomeVehicles = new Dictionary<VehicleKind, Vehicle>();
         public static Vector3 GarageForecourt => new Vector3(Garage.x, 0.3f, Garage.z - 14f);
@@ -350,6 +353,7 @@ namespace SheruBhai
             Deco(c + new Vector3(0.9f, 1.04f, -4.8f), new Vector3(1.3f, 0.28f, 0.8f), new Color(1f, 0.85f, 0.85f), 0.2f);
             Deco(c + new Vector3(0, 1.3f, -5.55f), new Vector3(4.2f, 2f, 0.3f), wood, 0.5f);
             Prim.Label(root, "BED - SLEEP & SAVE", c + new Vector3(0, 4.3f, -5.6f), 0.6f, gold);
+            BedPos = c + new Vector3(0, 1.08f, -3.4f);
             // sofa, armchairs, coffee table (left)
             var blue = new Color(0.15f, 0.25f, 0.55f);
             Prim.Box(root, c + new Vector3(-8.3f, 0.3f, 0f), new Vector3(1.2f, 0.6f, 3.4f), blue, true, 0.3f);

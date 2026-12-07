@@ -32,6 +32,7 @@ namespace SheruBhai
         {
             if (GameManager.IsDead) return;
             if (GameManager.MenuOpen) { anim.speed = 0; return; }
+            if (sleeping) { anim.speed = 0; anim.aiming = false; return; }
 
             // slow health regeneration when out of combat
             if (Time.time - health.LastDamageTime > Balance.RegenDelay && health.current < health.max)
@@ -144,6 +145,27 @@ namespace SheruBhai
             anim.seated = false;
             cc.enabled = true;
             Convoy.OnPlayerExit(v);
+        }
+
+        public bool sleeping;
+
+        /// <summary>Put Sheru on the bed (input and physics off) while the sleep animation plays.</summary>
+        public void BeginSleep(Vector3 pos, float yaw)
+        {
+            sleeping = true;
+            cc.enabled = false;
+            transform.position = pos;
+            transform.rotation = Quaternion.Euler(0, yaw, 0);
+            anim.speed = 0; anim.aiming = false;
+        }
+
+        /// <summary>He has got up: stand him next to the bed again.</summary>
+        public void EndSleep(Vector3 pos)
+        {
+            transform.position = pos;
+            transform.rotation = Quaternion.Euler(0, 90f, 0);
+            cc.enabled = true;
+            sleeping = false;
         }
 
         public void OnDeath()

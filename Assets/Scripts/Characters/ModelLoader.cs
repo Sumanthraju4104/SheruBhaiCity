@@ -7,12 +7,21 @@ namespace SheruBhai
     /// <summary>
     /// Swaps the primitive body of a character for an imported (e.g. Mixamo-rigged) model stored in
     /// Assets/Resources/Models/{name}.fbx. If the file is missing nothing changes (primitives stay).
-    /// The embedded animation clip in the FBX is used as the walk cycle.
+    ///
+    /// Animations (all optional, each is a Mixamo FBX of the SAME character/skeleton, put in Assets/Resources/Models):
+    ///   {name}_Idle.fbx   standing still
+    ///   {name}_Walk.fbx   walking   (falls back to the clip inside {name}.fbx)
+    ///   {name}_Jog.fbx    jogging / running (used when the stick is pushed far)
+    ///   {name}_Shoot.fbx  aiming / shooting while standing
+    ///   {name}_Sleep.fbx  sleeping in bed
     /// </summary>
     public static class ModelLoader
     {
-        /// <summary>Sheru's total height in metres (doors are ~2.4 m, a normal person ~1.75 m). Change this one number to resize him.</summary>
-        public const float SheruHeight = 1.75f;
+        /// <summary>Sheru's total height in metres (Panther/Cheetah bodyguards are ~2.0 m, Bear ~2.3 m, doors ~2.4 m). Change this one number to resize him.</summary>
+        public const float SheruHeight = 2.2f;
+
+        /// <summary>Chota Sheru (the son) uses the same model, just smaller.</summary>
+        public const float ChotaHeight = 1.4f;
 
         public static bool TryReplace(CharRig rig, string modelName, float targetHeight)
         {
@@ -31,38 +40,28 @@ namespace SheruBhai
             foreach (var t in model.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = layer;
             foreach (var c in model.GetComponentsInChildren<Collider>(true)) Object.Destroy(c);
             // the FBX can carry a camera / lights from Blender (huge intensity = whole screen white). Remove them.
-            foreach (var l in model.GetComponentsInChildren<Light>(true)) { Debug.Log("ModelLoader: removed light '" + l.name + "' intensity " + l.intensity); Object.Destroy(l.gameObject); }
-            foreach (var cam in model.GetComponentsInChildren<Camera>(true)) { Debug.Log("ModelLoader: removed camera '" + cam.name + "'"); Object.Destroy(cam.gameObject); }
-            foreach (var al in model.GetComponentsInChildren<AudioListener>(true)) Object.Destroy(al);
+            foreach (var l in model.GetComponentsInChildren<Light>(true)) Object.DestroyImmediate(l.gameObject);
+            foreach (var cam in model.GetComponentsInChildren<Camera>(true)) Object.DestroyImmediate(cam.gameObject);
+            foreach (var al in model.GetComponentsInChildren<AudioListener>(true)) Object.DestroyImmediate(al);
             foreach (var s in model.GetComponentsInChildren<SkinnedMeshRenderer>(true)) s.updateWhenOffscreen = true;
 
-            // find hips before anything moves (bind pose)
-            Transform hips = null;
+            // find hips and right hand before anything moves (bind pose)
+            Transform hips = null, hand = null;
             foreach (var t in model.GetComponentsInChildren<Transform>(true))
-                if (t.name.ToLowerInvariant().Contains("hips")) { hips = t; break; }
-            Transform hand = null;
-            foreach (var t in model.GetComponentsInChildren<Transform>(true))
-                if (t.name.ToLowerInvariant().EndsWith("righthand")) { hand = t; break; }
+            {
+                string n = t.name.ToLowerInvariant();
+                if (hips == null && n.Contains("hips")) hips = t;
+                if (hand == null && n.EndsWith("righthand")) hand = t;
+            }
 
             // scale to the wanted height and put the feet on the ground
             float minY, maxY;
             BoneRange(model, out minY, out maxY);
             float h = Mathf.Max(0.01f, (maxY - minY) * 1.04f);
-            Debug.Log("ModelLoader: imported model measured " + h.ToString("F3") + " m tall (from bones) before scaling to " + targetHeight + " m");
             model.transform.localScale *= targetHeight / h;
             BoneRange(model, out minY, out maxY);
             float feet = minY - 0.02f * targetHeight;
             model.transform.position += Vector3.up * (rig.root.parent.position.y - feet);
-            BoneRange(model, out minY, out maxY);
-            Debug.Log("ModelLoader: final bone height " + (maxY - minY).ToString("F2") + " m, feet y " + minY.ToString("F2"));
-
-            // pick the walk clip
-            AnimationClip clip = null;
-            foreach (var c in Resources.LoadAll<AnimationClip>("Models/" + modelName))
-            {
-                if (c.name.StartsWith("__preview")) continue;
-                if (clip == null || c.length > clip.length) clip = c;
-            }
 
             // Mixamo strips textures from the FBX: put the original colour map next to it as Models/{name}_basecolor.jpg
             var tex = Resources.Load<Texture2D>("Models/" + modelName + "_basecolor");
@@ -79,12 +78,31 @@ namespace SheruBhai
                         if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", 0f);
                     }
             }
-            else Debug.LogWarning("ModelLoader: no Resources/Models/" + modelName + "_basecolor texture found, the model will be plain white.");
+
+            // animation clips
+            var idle = FindClip(modelName + "_Idle");
+            var walk = FindClip(modelName + "_Walk") ?? FindClip(modelName);
+            var jog = FindClip(modelName + "_Jog");
+            var shoot = FindClip(modelName + "_Shoot");
+            var sleep = FindClip(modelName + "_Sleep");
 
             var driver = model.AddComponent<ModelAnimator>();
-            driver.Init(rig, model.transform, hips, hand, clip);
             driver.targetHeight = targetHeight;
+            driver.Init(rig, model.transform, hips, hand, idle, walk, jog, shoot, sleep);
+            rig.modelAnim = driver;
             return true;
+        }
+
+        /// <summary>Longest real clip inside Resources/Models/{file} (Unity also adds a '__preview__' clip in the editor).</summary>
+        static AnimationClip FindClip(string file)
+        {
+            AnimationClip best = null;
+            foreach (var c in Resources.LoadAll<AnimationClip>("Models/" + file))
+            {
+                if (c.name.StartsWith("__preview")) continue;
+                if (best == null || c.length > best.length) best = c;
+            }
+            return best;
         }
 
         /// <summary>Lowest and highest world Y of the skeleton bones (reliable even when mesh bounds are not).</summary>
@@ -99,64 +117,59 @@ namespace SheruBhai
                     if (y < minY) minY = y;
                     if (y > maxY) maxY = y;
                 }
-            if (minY > maxY) { var b = Bounds(go); minY = b.min.y; maxY = b.max.y; }
-        }
-
-        static Bounds Bounds(GameObject go)
-        {
-            // measure the real vertices (Renderer.bounds of a skinned mesh is unreliable before the first render)
-            bool any = false;
-            var b = new Bounds(go.transform.position, Vector3.zero);
-            foreach (var r in go.GetComponentsInChildren<Renderer>())
-            {
-                Mesh m = null;
-                if (r is SkinnedMeshRenderer smr)
-                {
-                    m = new Mesh();
-                    smr.BakeMesh(m, true);
-                }
-                else if (r is MeshRenderer)
-                {
-                    var mf = r.GetComponent<MeshFilter>();
-                    if (mf != null) m = mf.sharedMesh;
-                }
-                if (m == null) continue;
-                var lb = m.bounds;
-                var mat = r.transform.localToWorldMatrix;
-                for (int i = 0; i < 8; i++)
-                {
-                    var corner = lb.center + Vector3.Scale(lb.extents,
-                        new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
-                    var w = mat.MultiplyPoint3x4(corner);
-                    if (!any) { b = new Bounds(w, Vector3.zero); any = true; }
-                    else b.Encapsulate(w);
-                }
-                if (r is SkinnedMeshRenderer) Object.Destroy(m);
-            }
-            if (!any) b = new Bounds(go.transform.position, Vector3.one * 1.75f);
-            return b;
+            if (minY > maxY) { minY = go.transform.position.y; maxY = minY + 1.75f; }
         }
     }
 
-    /// <summary>Plays the model's clip as a walk cycle (speed driven by ProcAnimator) and holds the gun in the right hand.</summary>
+    /// <summary>
+    /// Blends the model's animation clips by what the character is doing (stand / walk / jog / shoot / sleep)
+    /// and holds the gun in the right hand.
+    /// </summary>
     public class ModelAnimator : MonoBehaviour
     {
+        enum S { Idle, Walk, Jog, Shoot, Sleep }
+
+        class Slot
+        {
+            public AnimationClip clip;
+            public bool frozen;   // used as a still pose (idle fallback)
+            public float time, weight;
+            public int input = -1;
+            public AnimationClipPlayable playable;
+        }
+
+        public float targetHeight = 1.75f;
+
         CharRig rig;
         Transform modelRoot, hips, hand, holder;
         Vector3 hipsBindLocal;
+        Transform[] bones;
+        Vector3[] bindScales;
         PlayableGraph graph;
-        AnimationClipPlayable playable;
-        AnimationClip clip;
-        ProcAnimator proc;
-        float time;
+        AnimationMixerPlayable mixer;
+        Slot[] slots = new Slot[5];
         bool hasGraph;
+        ProcAnimator proc;
+        bool sleepMode;
+        S prev = S.Idle;
+        int frames;
 
-        public void Init(CharRig r, Transform root, Transform hipsBone, Transform handBone, AnimationClip walk)
+        /// <summary>True when a sleeping clip is available.</summary>
+        public bool CanSleep { get { return slots[(int)S.Sleep] != null; } }
+        /// <summary>Length of the sleep clip (0 if none).</summary>
+        public float SleepClipLength { get { return CanSleep ? slots[(int)S.Sleep].clip.length : 0f; } }
+        /// <summary>A long sleep clip (lie down + sleep + get up in one) plays once; a short one loops while he sleeps.</summary>
+        public bool SleepIsSequence { get { return SleepClipLength > 8f; } }
+
+        public void SetSleeping(bool on) { sleepMode = on; }
+
+        public void Init(CharRig r, Transform root, Transform hipsBone, Transform handBone,
+                         AnimationClip idle, AnimationClip walk, AnimationClip jog, AnimationClip shoot, AnimationClip sleep)
         {
-            rig = r; modelRoot = root; hips = hipsBone; hand = handBone; clip = walk;
+            rig = r; modelRoot = root; hips = hipsBone; hand = handBone;
             if (hips != null) hipsBindLocal = modelRoot.InverseTransformPoint(hips.position);
 
-            // remember every bone's bind scale: some Mixamo/Blender clips carry scale curves (100x) that blow the mesh up
+            // remember every bone's bind scale: some Mixamo/Blender clips carry scale curves that blow the mesh up
             bones = modelRoot.GetComponentsInChildren<Transform>(true);
             bindScales = new Vector3[bones.Length];
             for (int i = 0; i < bones.Length; i++) bindScales[i] = bones[i].localScale;
@@ -175,26 +188,45 @@ namespace SheruBhai
             if (anim == null) anim = gameObject.AddComponent<Animator>();
             anim.applyRootMotion = false;
             anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-            if (clip != null)
+
+            if (walk == null && idle == null) { Debug.LogWarning("ModelLoader: no animation clips found, the model stays in its bind pose."); return; }
+
+            graph = PlayableGraph.Create("SheruModel");
+            graph.SetTimeUpdateMode(DirectorUpdateMode.GameTime);
+            var output = AnimationPlayableOutput.Create(graph, "anim", anim);
+
+            AnimationClip still = idle ?? walk;
+            Make(S.Idle, still, idle == null);
+            if (walk != null) Make(S.Walk, walk, false);
+            if (jog != null) Make(S.Jog, jog, false);
+            if (shoot != null) Make(S.Shoot, shoot, false);
+            if (sleep != null) Make(S.Sleep, sleep, false);
+
+            int count = 0;
+            foreach (var s in slots) if (s != null) count++;
+            mixer = AnimationMixerPlayable.Create(graph, count);
+            int idx = 0;
+            foreach (var s in slots)
             {
-                graph = PlayableGraph.Create("SheruModel");
-                graph.SetTimeUpdateMode(DirectorUpdateMode.GameTime);
-                var output = AnimationPlayableOutput.Create(graph, "anim", anim);
-                playable = AnimationClipPlayable.Create(graph, clip);
-                playable.SetSpeed(0);
-                output.SetSourcePlayable(playable);
-                graph.Play();
-                hasGraph = true;
+                if (s == null) continue;
+                s.input = idx++;
+                s.playable = AnimationClipPlayable.Create(graph, s.clip);
+                s.playable.SetSpeed(0);
+                graph.Connect(s.playable, 0, mixer, s.input);
+                mixer.SetInputWeight(s.input, s == slots[(int)S.Idle] ? 1f : 0f);
             }
-            else Debug.LogWarning("ModelLoader: no animation clip found inside the FBX; the model will stay in its bind pose.");
+            slots[(int)S.Idle].weight = 1f;
+            output.SetSourcePlayable(mixer);
+            graph.Play();
+            hasGraph = true;
+        }
+
+        void Make(S state, AnimationClip clip, bool frozen)
+        {
+            slots[(int)state] = new Slot { clip = clip, frozen = frozen };
         }
 
         void OnDestroy() { if (hasGraph && graph.IsValid()) graph.Destroy(); }
-
-        public float targetHeight = 1.75f;
-        int frames;
-        Transform[] bones;
-        Vector3[] bindScales;
 
         /// <summary>After the animation has run a few frames, measure the real skinned mesh and correct the size if it is off.</summary>
         void Refit()
@@ -206,81 +238,78 @@ namespace SheruBhai
             }
             if (!any) return;
             float h = b.size.y;
-            Debug.Log("ModelAnimator: skinned mesh height now " + h.ToString("F2") + " m, width " + b.size.x.ToString("F2") + ", scale " + modelRoot.localScale.x.ToString("F4"));
             if (h > 0.05f && Mathf.Abs(h - targetHeight) / targetHeight > 0.12f)
             {
                 modelRoot.localScale *= targetHeight / h;
-                Debug.Log("ModelAnimator: corrected scale to " + modelRoot.localScale.x.ToString("F4"));
                 frames = 0; // measure again
             }
             else
             {
-                float groundY = rig.root.parent.position.y;
-                modelRoot.position += Vector3.up * (groundY - b.min.y);
+                modelRoot.position += Vector3.up * (rig.root.parent.position.y - b.min.y);
                 frames = -1000000; // done
             }
         }
 
-        // on-screen diagnostics for the first 25 seconds (so no Console is needed)
-        void OnGUI()
+        S Wanted(float sp, bool aiming)
         {
-            if (Time.timeSinceLevelLoad > 300f) return;
-            var smrs = GetComponentsInChildren<SkinnedMeshRenderer>();
-            Bounds b = new Bounds(); bool any = false;
-            foreach (var s in smrs) { if (!any) { b = s.bounds; any = true; } else b.Encapsulate(s.bounds); }
-            var cam = Camera.main;
-            float camDist = cam != null ? Vector3.Distance(cam.transform.position, transform.position) : -1f;
-            string txt = "MODEL DEBUG v3\n" +
-                "skinned meshes: " + smrs.Length + "  clip: " + (clip != null ? clip.name + " " + clip.length.ToString("F2") + "s" : "NONE") + "\n" +
-                "model scale: " + modelRoot.localScale.x.ToString("F4") + "  lossy: " + modelRoot.lossyScale.x.ToString("F4") + "\n" +
-                "mesh size (m): " + b.size.x.ToString("F2") + " x " + b.size.y.ToString("F2") + " x " + b.size.z.ToString("F2") + "\n" +
-                "mesh centre y: " + b.center.y.ToString("F2") + "  camera distance: " + camDist.ToString("F2") + "\n" +
-                "refit frames: " + frames + "  layer: " + gameObject.layer;
-            GUI.color = Color.black;
-            GUI.Label(new Rect(11, 101, 900, 160), txt);
-            GUI.color = Color.yellow;
-            GUI.Label(new Rect(10, 100, 900, 160), txt);
-            GUI.color = Color.white;
-            // test switches: click them to find what breaks the view
-            float y = 190;
-            if (GUI.Button(new Rect(10, y, 220, 28), "ANIMATION: " + (animOn ? "ON" : "OFF"))) { animOn = !animOn; if (hasGraph) { if (animOn) graph.Play(); else graph.Stop(); } }
-            if (GUI.Button(new Rect(10, y + 32, 220, 28), "SCALE LOCK: " + (scaleLock ? "ON" : "OFF"))) scaleLock = !scaleLock;
-            if (GUI.Button(new Rect(10, y + 64, 220, 28), "HIPS FIX: " + (hipsFix ? "ON" : "OFF"))) hipsFix = !hipsFix;
-            if (GUI.Button(new Rect(10, y + 96, 220, 28), "SKINNED MESH: " + (meshOn ? "SHOWN" : "HIDDEN")))
-            {
-                meshOn = !meshOn;
-                foreach (var s in smrs) s.enabled = meshOn;
-            }
-            if (GUI.Button(new Rect(10, y + 128, 220, 28), "GUN: " + (gunOn ? "SHOWN" : "HIDDEN")))
-            {
-                gunOn = !gunOn;
-                if (rig.gun != null) rig.gun.SetActive(gunOn);
-            }
+            if (sleepMode && slots[(int)S.Sleep] != null) return S.Sleep;
+            if (aiming && sp < 0.1f && slots[(int)S.Shoot] != null) return S.Shoot;
+            if (sp > 0.65f && slots[(int)S.Jog] != null) return S.Jog;
+            if (sp > 0.05f && slots[(int)S.Walk] != null) return S.Walk;
+            return S.Idle;
         }
-        bool animOn = true, scaleLock = true, hipsFix = true, meshOn = true, gunOn = true;
 
         void Update()
         {
             if (frames >= 0 && ++frames == 4) Refit();
-            if (proc == null) proc = GetComponentInParent<ProcAnimator>();
             if (!hasGraph) return;
+            if (proc == null) proc = GetComponentInParent<ProcAnimator>();
             float sp = proc != null ? proc.speed : 0f;
-            if (sp > 0.05f && clip.length > 0.01f)
-                time = (time + Time.deltaTime * Mathf.Lerp(0.6f, 1.15f, Mathf.Clamp01(sp))) % clip.length;
-            else
-                time = Mathf.MoveTowards(time, 0f, Time.deltaTime * 4f);
-            playable.SetTime(time);
+            bool aiming = proc != null && proc.aiming;
+            float dt = Time.deltaTime;
+
+            S want = Wanted(sp, aiming);
+            if (want == S.Sleep && prev != S.Sleep) slots[(int)S.Sleep].time = 0f;
+            prev = want;
+
+            float total = 0f;
+            for (int i = 0; i < slots.Length; i++)
+            {
+                var s = slots[i];
+                if (s == null) continue;
+                s.weight = Mathf.MoveTowards(s.weight, i == (int)want ? 1f : 0f, dt * 4f);
+                total += s.weight;
+            }
+            if (total < 0.001f) { slots[(int)S.Idle].weight = 1f; total = 1f; }
+
+            for (int i = 0; i < slots.Length; i++)
+            {
+                var s = slots[i];
+                if (s == null) continue;
+                float len = Mathf.Max(0.01f, s.clip.length);
+                if (!s.frozen && (s.weight > 0.001f || i == (int)want))
+                {
+                    float rate = 1f;
+                    if (i == (int)S.Walk) rate = Mathf.Lerp(0.8f, 1.15f, Mathf.Clamp01(sp));
+                    s.time += dt * rate;
+                    bool sequence = i == (int)S.Sleep && SleepIsSequence;
+                    if (sequence) s.time = Mathf.Min(s.time, len - 0.02f);
+                    else s.time %= len;
+                }
+                s.playable.SetTime(s.frozen ? 0f : s.time);
+                mixer.SetInputWeight(s.input, s.weight / total);
+            }
         }
 
         void LateUpdate()
         {
             // ignore any scale animation in the clip (keeps the bind-pose bone scales; the model root itself is not touched)
-            if (bones != null && scaleLock)
+            if (bones != null)
                 for (int i = 1; i < bones.Length; i++) // index 0 is the model root
                     if (bones[i] != null) bones[i].localScale = bindScales[i];
 
             // cancel the forward travel baked into the clip: keep the hips over the character
-            if (hips != null && hipsFix)
+            if (hips != null)
             {
                 Vector3 p = modelRoot.InverseTransformPoint(hips.position);
                 p.x = hipsBindLocal.x; p.z = hipsBindLocal.z;

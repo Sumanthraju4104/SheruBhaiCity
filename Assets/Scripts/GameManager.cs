@@ -238,11 +238,55 @@ namespace SheruBhai
             Time.timeScale = open ? 0f : 1f;
         }
 
+        static bool resting;
+
         public static void Rest()
         {
-            Player.health.Revive();
+            if (resting || Player == null || Player.sleeping) return;
+            var ma = Player.rig != null ? Player.rig.modelAnim : null;
+            if (ma == null || !ma.CanSleep || I == null)
+            {
+                // no sleeping animation available: heal straight away
+                Player.health.Revive();
+                Save();
+                Hud.Toast("Zzz... You slept well in your own bed. Health restored & game saved.");
+                return;
+            }
+            I.StartCoroutine(RestRoutine(ma));
+        }
+
+        /// <summary>Lie down on the bed, sleep, get up; then health is restored and the game saved.</summary>
+        static System.Collections.IEnumerator RestRoutine(ModelAnimator ma)
+        {
+            resting = true;
+            var p = Player;
+            p.health.invulnerableUntil = Time.time + 60f;
+            p.BeginSleep(WorldBuilder.BedPos, WorldBuilder.BedYaw);
+            ma.SetSleeping(true);
+
+            if (ma.SleepIsSequence)
+            {
+                // one long clip: lie down, sleep, get up
+                Hud.Toast("Zzz...");
+                yield return new WaitForSeconds(Mathf.Max(3f, ma.SleepClipLength - 0.3f));
+            }
+            else
+            {
+                yield return new WaitForSeconds(1.2f);   // lying down
+                Hud.Toast("Zzz...");
+                yield return new WaitForSeconds(4f);     // sleeping
+            }
+            p.health.Revive();
             Save();
-            Hud.Toast("Zzz... You slept well in your own bed. Health restored & game saved.");
+            ma.SetSleeping(false);                       // getting up
+            yield return new WaitForSeconds(1.2f);
+
+            Vector3 side = WorldBuilder.BedPos + new Vector3(3.2f, 0, 0);
+            side.y = 0.05f;
+            p.EndSleep(side);
+            p.health.invulnerableUntil = Time.time + 1.5f;
+            Hud.Toast("You slept well. Health restored & game saved.");
+            resting = false;
         }
 
         public static void OnCivilianKilledByPlayer()
