@@ -11,6 +11,9 @@ namespace SheruBhai
     /// </summary>
     public static class ModelLoader
     {
+        /// <summary>Sheru's total height in metres (doors are ~2.4 m, a normal person ~1.75 m). Change this one number to resize him.</summary>
+        public const float SheruHeight = 1.75f;
+
         public static bool TryReplace(CharRig rig, string modelName, float targetHeight)
         {
             var prefab = Resources.Load<GameObject>("Models/" + modelName);
@@ -40,6 +43,7 @@ namespace SheruBhai
             // scale to the wanted height and put the feet on the ground
             var b = Bounds(model);
             float h = Mathf.Max(0.01f, b.size.y);
+            Debug.Log("ModelLoader: imported model measured " + h.ToString("F2") + " m tall before scaling to " + targetHeight + " m");
             model.transform.localScale *= targetHeight / h;
             b = Bounds(model);
             model.transform.position += Vector3.up * (rig.root.parent.position.y - b.min.y);
@@ -59,10 +63,36 @@ namespace SheruBhai
 
         static Bounds Bounds(GameObject go)
         {
-            var rs = go.GetComponentsInChildren<Renderer>();
-            if (rs.Length == 0) return new Bounds(go.transform.position, Vector3.one);
-            var b = rs[0].bounds;
-            for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
+            // measure the real vertices (Renderer.bounds of a skinned mesh is unreliable before the first render)
+            bool any = false;
+            var b = new Bounds(go.transform.position, Vector3.zero);
+            foreach (var r in go.GetComponentsInChildren<Renderer>())
+            {
+                Mesh m = null;
+                if (r is SkinnedMeshRenderer smr)
+                {
+                    m = new Mesh();
+                    smr.BakeMesh(m, true);
+                }
+                else if (r is MeshRenderer)
+                {
+                    var mf = r.GetComponent<MeshFilter>();
+                    if (mf != null) m = mf.sharedMesh;
+                }
+                if (m == null) continue;
+                var lb = m.bounds;
+                var mat = r.transform.localToWorldMatrix;
+                for (int i = 0; i < 8; i++)
+                {
+                    var corner = lb.center + Vector3.Scale(lb.extents,
+                        new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+                    var w = mat.MultiplyPoint3x4(corner);
+                    if (!any) { b = new Bounds(w, Vector3.zero); any = true; }
+                    else b.Encapsulate(w);
+                }
+                if (r is SkinnedMeshRenderer) Object.Destroy(m);
+            }
+            if (!any) b = new Bounds(go.transform.position, Vector3.one * 1.75f);
             return b;
         }
     }

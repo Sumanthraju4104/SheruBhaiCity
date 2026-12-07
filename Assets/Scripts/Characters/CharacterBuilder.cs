@@ -134,7 +134,7 @@ namespace SheruBhai
 
             // optional imported model (Assets/Resources/Models/Sheru.fbx) replaces the primitive body
             if (type == CharType.Sheru && parent != null)
-                ModelLoader.TryReplace(r, "Sheru", 1.95f);
+                ModelLoader.TryReplace(r, "Sheru", ModelLoader.SheruHeight);
 
             return r;
         }
