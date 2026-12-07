@@ -22,6 +22,13 @@ namespace SheruBhai
         public Rigidbody Body => rb;
 
         Rigidbody rb;
+        // stunt jumps: when a ramp's lip is left at speed the vehicle flies on a ballistic arc
+        bool airborne;
+        float vy, lastSlopeVy, pitchVis, boostUntil;
+        const float Gravity = 26f;
+        public bool Airborne => airborne;
+        /// <summary>Speed boost (stunt park boost pads).</summary>
+        public void Boost(float seconds) { boostUntil = Mathf.Max(boostUntil, Time.time + seconds); }
         float spin;
         float steerVis;
 
@@ -91,12 +98,18 @@ namespace SheruBhai
 
             float target = throttle * (throttle > 0f ? def.maxSpeed : def.maxSpeed * 0.4f);
             float rate = Mathf.Abs(throttle) > 0.05f ? def.accel : def.accel * 1.5f;
-            curSpeed = Mathf.MoveTowards(curSpeed, target, rate * dt);
+            if (Time.time < boostUntil)
+            {
+                target = Mathf.Max(target, Mathf.Min(def.maxSpeed * 1.3f, 38f));
+                rate *= 3f;
+            }
+            if (!airborne) curSpeed = Mathf.MoveTowards(curSpeed, target, rate * dt);
 
-            float yawRate = steer * def.turn * Mathf.Clamp(curSpeed / 4f, -1f, 1f);
-            Quaternion rot = Quaternion.Euler(0, rb.rotation.eulerAngles.y + yawRate * dt, 0);
+            float yawRate = airborne ? 0f : steer * def.turn * Mathf.Clamp(curSpeed / 4f, -1f, 1f);
+            float yaw = rb.rotation.eulerAngles.y + yawRate * dt;
+            Quaternion yawRot = Quaternion.Euler(0, yaw, 0);
             Vector3 pos = rb.position;
-            Vector3 move = rot * Vector3.forward * (curSpeed * dt);
+            Vector3 move = yawRot * Vector3.forward * (curSpeed * dt);
 
             // stop against solid obstacles (walls, trees, people, other vehicles) but roll over kerbs and floor lips
             if (Mathf.Abs(curSpeed) > 0.01f)
@@ -110,12 +123,40 @@ namespace SheruBhai
                 }
             }
 
-            float gy = pos.y;
-            if (Physics.Raycast(pos + move + Vector3.up * 2f, Vector3.down, out var gh, 8f, Util.WorldMask, QueryTriggerInteraction.Ignore))
+            Vector3 np = pos + move;
+            float gy = 0f;
+            if (Physics.Raycast(new Vector3(np.x, pos.y + 2f, np.z), Vector3.down, out var gh, 60f, Util.WorldMask, QueryTriggerInteraction.Ignore))
                 gy = gh.point.y;
-            else gy = 0f;
 
-            rb.MovePosition(new Vector3(pos.x + move.x, gy, pos.z + move.z));
+            float y;
+            if (!airborne)
+            {
+                float slopeVy = (gy - pos.y) / dt;
+                // drove off the lip of a ramp: take off with the speed the ramp was lifting us at
+                if (gy < pos.y - 0.15f && lastSlopeVy > 2f && Mathf.Abs(curSpeed) > 6f)
+                {
+                    airborne = true; vy = lastSlopeVy;
+                    y = pos.y;
+                }
+                else
+                {
+                    y = gy;
+                    lastSlopeVy = Mathf.Lerp(lastSlopeVy, Mathf.Max(0f, slopeVy), 0.5f);
+                }
+            }
+            else y = pos.y;
+            if (airborne)
+            {
+                vy -= Gravity * dt;
+                y = pos.y + vy * dt;
+                if (y <= gy) { y = gy; airborne = false; vy = 0f; lastSlopeVy = 0f; }
+            }
+            float wantPitch = airborne ? -Mathf.Atan2(vy, Mathf.Max(1f, Mathf.Abs(curSpeed))) * Mathf.Rad2Deg
+                                       : -Mathf.Atan2(lastSlopeVy, Mathf.Max(1f, Mathf.Abs(curSpeed))) * Mathf.Rad2Deg;
+            pitchVis = Mathf.Lerp(pitchVis, wantPitch, 0.25f);
+            Quaternion rot = Quaternion.Euler(pitchVis, yaw, 0);
+
+            rb.MovePosition(new Vector3(np.x, y, np.z));
             rb.MoveRotation(rot);
             steerVis = Mathf.Lerp(steerVis, steer * 28f, 0.2f);
 
@@ -141,7 +182,7 @@ namespace SheruBhai
 
         public void ResetTo(Vector3 pos, float yaw)
         {
-            curSpeed = 0f;
+            curSpeed = 0f; airborne = false; vy = 0f; lastSlopeVy = 0f; pitchVis = 0f;
             rb.position = pos;
             rb.rotation = Quaternion.Euler(0, yaw, 0);
             transform.SetPositionAndRotation(pos, Quaternion.Euler(0, yaw, 0));

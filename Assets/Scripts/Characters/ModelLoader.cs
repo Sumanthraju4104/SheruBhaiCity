@@ -97,7 +97,7 @@ namespace SheruBhai
                 // no colour map available: paint the model procedurally (fur, mane, face, suit, trousers, shoes)
                 var paint = model.AddComponent<ProceduralPaint>();
                 paint.Build(model.transform, targetHeight);
-                paint.SetOutfit(rig.lastJacket, rig.lastPants, rig.lastAccent);
+                paint.SetOutfit(rig.lastJacket, rig.lastPants, rig.lastAccent, rig.lastStyle);
                 driver.paint = paint;
             }
             driver.Init(rig, model.transform, hips, hand, idle, walk, jog, shoot, sleep);
@@ -241,9 +241,9 @@ namespace SheruBhai
         public ProceduralPaint paint;
 
         /// <summary>Applies a bought outfit: re-bakes the procedural paint, or tints the colour map when one exists.</summary>
-        public void SetOutfitColors(Color jacket, Color pants, Color accent)
+        public void SetOutfitColors(Color jacket, Color pants, Color accent, int style = 0)
         {
-            if (paint != null) paint.SetOutfit(jacket, pants, accent);
+            if (paint != null) paint.SetOutfit(jacket, pants, accent, style);
             else SetSuitColor(jacket);
         }
 
@@ -397,23 +397,13 @@ namespace SheruBhai
         Transform[] skel;
         float soleBelow = -1f, sleepBlend;
 
-        /// <summary>Measured once in the bind pose: how far below the lowest bone the real mesh (the soles) reaches.</summary>
         void MeasureSoles()
         {
             var list = new System.Collections.Generic.List<Transform>();
-            float boneMin = float.MaxValue, meshMin = float.MaxValue;
             foreach (var smr in GetComponentsInChildren<SkinnedMeshRenderer>())
-            {
-                foreach (var b in smr.bones) if (b != null) { list.Add(b); boneMin = Mathf.Min(boneMin, b.position.y); }
-                try
-                {
-                    var vs = smr.sharedMesh.vertices;
-                    for (int i = 0; i < vs.Length; i++) meshMin = Mathf.Min(meshMin, smr.transform.TransformPoint(vs[i]).y);
-                }
-                catch (System.Exception) { }
-            }
+                foreach (var b in smr.bones) if (b != null) list.Add(b);
             skel = list.ToArray();
-            soleBelow = (meshMin < float.MaxValue && boneMin < float.MaxValue) ? Mathf.Clamp(boneMin - meshMin, 0f, 0.15f * targetHeight) : 0.03f * targetHeight;
+            soleBelow = 0.02f * targetHeight;   // the lowest bone (toe tip) sits about 2% of the height above the sole
         }
 
         /// <summary>Every frame: put the lowest part of the body exactly on the floor (feet when standing, back when lying on the bed).</summary>

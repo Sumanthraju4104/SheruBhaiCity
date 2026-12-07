@@ -1,0 +1,373 @@
+using UnityEngine;
+
+namespace SheruBhai
+{
+    /// <summary>Second half of the world builder: colony roads, realistic trees, the creepy Hyena Den and the stunt park.</summary>
+    public static partial class World
+    {
+        public static readonly Vector3 StuntPark = new Vector3(170, 0, 165);
+
+        // ------------------------------------------------------------------ colony roads
+        static void RoadSeg(bool alongX, float fixedCoord, float a, float b, float width = 8f, bool furniture = true)
+        {
+            var asphalt = new Color(0.24f, 0.24f, 0.26f);
+            var line = new Color(1f, 0.85f, 0.2f);
+            float lo = Mathf.Min(a, b), hi = Mathf.Max(a, b), len = hi - lo, mid = (lo + hi) / 2f;
+            Vector3 center = alongX ? new Vector3(mid, 0.031f, fixedCoord) : new Vector3(fixedCoord, 0.031f, mid);
+            Vector3 size = alongX ? new Vector3(len, 0.06f, width) : new Vector3(width, 0.06f, len);
+            Prim.Box(root, center, size, asphalt, false, 0.05f);
+            for (float t = lo + 8; t < hi - 8; t += 16f)
+            {
+                Vector3 p = alongX ? new Vector3(t, 0.07f, fixedCoord) : new Vector3(fixedCoord, 0.07f, t);
+                Prim.Box(root, p, alongX ? new Vector3(6f, 0.02f, 0.2f) : new Vector3(0.2f, 0.02f, 6f), line, false);
+            }
+            float pad = width / 2f + 9f;
+            if (alongX) blocked.Add(new Rect(lo, fixedCoord - pad, len, pad * 2)); else blocked.Add(new Rect(fixedCoord - pad, lo, pad * 2, len));
+            if (!furniture) return;
+            var pole = new Color(0.18f, 0.18f, 0.2f);
+            int n = 0;
+            for (float t = lo + 20; t < hi - 10; t += 40f, n++)
+            {
+                Vector3 lp = alongX ? new Vector3(t, 0, fixedCoord + width / 2 + 1f) : new Vector3(fixedCoord + width / 2 + 1f, 0, t);
+                if (!FreeSpot(lp)) continue;
+                Lamp(lp, pole);
+            }
+            for (float t = lo + 30; t < hi - 10; t += 36f)
+            {
+                float side = (((int)(t / 36f)) & 1) == 0 ? -1f : 1f;
+                float off = side * (width / 2 + 6.5f);
+                Vector3 tp = alongX ? new Vector3(t, 0, fixedCoord + off) : new Vector3(fixedCoord + off, 0, t);
+                if (!FreeSpot(tp)) continue;
+                MakeTree(tp, R(0.9f, 1.4f), rng.Next(10));
+            }
+        }
+
+        /// <summary>Roadside props stay off the main roads and the stunt park.</summary>
+        static bool FreeSpot(Vector3 p)
+        {
+            if (Mathf.Abs(p.x) < 9f || Mathf.Abs(p.z) < 9f) return false;
+            if (p.x > 128f && p.x < 214f && p.z > 122f && p.z < 214f) return false;
+            return true;
+        }
+
+        static void ColonyRoads()
+        {
+            // ring roads round the colonies
+            foreach (float h in new[] { 125f, 215f })
+            {
+                RoadSeg(true, h, -h, h); RoadSeg(true, -h, -h, h);
+                RoadSeg(false, h, -h, h); RoadSeg(false, -h, -h, h);
+            }
+            // lanes between the two rings (the north-east block is the stunt park)
+            RoadSeg(false, -170, 125, 215); RoadSeg(false, -170, -215, -125); RoadSeg(false, 170, -215, -125);
+            RoadSeg(true, -170, 125, 215); RoadSeg(true, -170, -215, -125); RoadSeg(true, 170, -215, -125);
+            // inner colony streets in the northern half of the village
+            RoadSeg(true, 80, -125, 125);
+            RoadSeg(false, 80, 9, 125); RoadSeg(false, -80, 9, 125);
+            // road from the ring to the stunt park
+            RoadSeg(true, 125, 125, 195);
+        }
+
+        // ------------------------------------------------------------------ trees
+        static void Trees()
+        {
+            int placed = 0;
+            for (int i = 0; i < 1500 && placed < 180; i++)
+            {
+                float x = R(-Bound + 8, Bound - 8), z = R(-Bound + 8, Bound - 8);
+                if (IsBlocked(x, z, 2) || Vector2.Distance(new Vector2(x, z), new Vector2(Spawn.x, Spawn.z)) < 12) continue;
+                MakeTree(new Vector3(x, 0, z), R(0.85f, 1.55f), rng.Next(10));
+                blocked.Add(new Rect(x - 1.5f, z - 1.5f, 3, 3));
+                placed++;
+            }
+        }
+
+        /// <summary>kind 0-6: broad oak with a flared trunk, branches and clumped leaves; 7-9: layered pine.</summary>
+        static void MakeTree(Vector3 pos, float s, int kind)
+        {
+            var t = new GameObject("Tree").transform;
+            t.SetParent(root, false);
+            t.position = pos;
+            t.rotation = Quaternion.Euler(0, R(0, 360), 0);
+            var bark = new Color(R(0.32f, 0.4f), R(0.22f, 0.28f), R(0.12f, 0.17f));
+            if (kind >= 7)
+            {
+                // pine
+                Prim.Make(PrimitiveType.Cylinder, t, new Vector3(0, 1.4f * s, 0), new Vector3(0.45f * s, 1.4f * s, 0.45f * s), bark, true, 0.05f);
+                var pine = new Color(R(0.08f, 0.14f), R(0.3f, 0.42f), R(0.12f, 0.2f));
+                float[] w = { 3.4f, 2.8f, 2.1f, 1.4f };
+                for (int i = 0; i < 4; i++)
+                    Prim.Make(PrimitiveType.Sphere, t, new Vector3(0, (2.1f + i * 1.15f) * s, 0), new Vector3(w[i], 1.7f, w[i]) * s, Color.Lerp(pine, pine * 1.35f, i / 3f), false, 0.05f);
+                Prim.Make(PrimitiveType.Sphere, t, new Vector3(0, 6.5f * s, 0), new Vector3(0.7f, 1.4f, 0.7f) * s, pine * 1.4f, false, 0.05f);
+                return;
+            }
+            // oak
+            Prim.Make(PrimitiveType.Cylinder, t, new Vector3(0, 0.3f * s, 0), new Vector3(1.0f * s, 0.3f * s, 1.0f * s), bark * 0.85f, false, 0.03f);           // root flare
+            Prim.Make(PrimitiveType.Cylinder, t, new Vector3(0, 1.5f * s, 0), new Vector3(0.62f * s, 1.5f * s, 0.62f * s), bark, true, 0.03f);                    // trunk
+            for (int i = 0; i < 2; i++)
+            {
+                float az = i * 180f + R(-30, 30);
+                var br = Prim.Make(PrimitiveType.Capsule, t, new Vector3(0, 3.2f * s, 0), new Vector3(0.22f * s, 0.9f * s, 0.22f * s), bark, false, 0.03f);
+                br.transform.localRotation = Quaternion.Euler(0, az, 48f);
+                br.transform.localPosition += br.transform.up * 0.6f * s;
+            }
+            var leaf = new Color(R(0.14f, 0.26f), R(0.44f, 0.62f), R(0.1f, 0.2f));
+            for (int i = 0; i < 5; i++)
+            {
+                float a = i * 72f * Mathf.Deg2Rad + R(-0.4f, 0.4f);
+                float rr = i == 0 ? 0f : 1.25f * s;
+                float y = (i == 0 ? 5.2f : 3.9f + R(0f, 1.2f)) * s;
+                float d = R(1.9f, 2.7f) * s;
+                var c = Color.Lerp(leaf * 0.78f, leaf * 1.18f, y / (6f * s));
+                Prim.Make(PrimitiveType.Sphere, t, new Vector3(Mathf.Cos(a) * rr, y, Mathf.Sin(a) * rr), new Vector3(d, d * 0.85f, d), c, false, 0.05f);
+            }
+        }
+
+        static void DeadTree(Vector3 pos, float s)
+        {
+            var t = new GameObject("DeadTree").transform;
+            t.SetParent(root, false);
+            t.position = pos;
+            t.rotation = Quaternion.Euler(0, R(0, 360), 0);
+            var bark = new Color(0.16f, 0.13f, 0.11f);
+            Prim.Make(PrimitiveType.Cylinder, t, new Vector3(0, 0.3f * s, 0), new Vector3(0.9f * s, 0.3f * s, 0.9f * s), bark, false, 0.02f);
+            Prim.Make(PrimitiveType.Cylinder, t, new Vector3(0, 1.8f * s, 0), new Vector3(0.5f * s, 1.8f * s, 0.5f * s), bark, true, 0.02f);
+            Prim.Make(PrimitiveType.Cylinder, t, new Vector3(0.1f * s, 4.2f * s, 0), new Vector3(0.28f * s, 0.9f * s, 0.28f * s), bark, false, 0.02f).transform.localRotation = Quaternion.Euler(0, 0, 8);
+            for (int i = 0; i < 6; i++)
+            {
+                float az = i * 60f + R(-15, 15);
+                float y = (3.0f + i * 0.45f) * s;
+                var br = Prim.Make(PrimitiveType.Capsule, t, new Vector3(0, y, 0), new Vector3(0.14f * s, 1.1f * s, 0.14f * s), bark, false, 0.02f);
+                br.transform.localRotation = Quaternion.Euler(0, az, R(40, 75));
+                br.transform.localPosition += br.transform.up * 0.9f * s;
+                var tw = Prim.Make(PrimitiveType.Capsule, t, br.transform.localPosition + br.transform.up * 0.8f * s, new Vector3(0.08f * s, 0.55f * s, 0.08f * s), bark, false, 0.02f);
+                tw.transform.localRotation = Quaternion.Euler(0, az + R(-40, 40), R(20, 85));
+            }
+        }
+
+        // ------------------------------------------------------------------ creepy Hyena Den
+        static void CreepyDen()
+        {
+            var c = Den;
+            var bone = new Color(0.86f, 0.82f, 0.7f);
+            var blood = new Color(0.32f, 0.02f, 0.02f);
+            var redEye = new Color(1f, 0.1f, 0.05f);
+
+            // dried blood on the ground
+            for (int i = 0; i < 12; i++)
+            {
+                var b = Prim.Make(PrimitiveType.Cylinder, root, c + new Vector3(R(-22, 22), 0.06f, R(-22, 22)), new Vector3(R(1.2f, 3.2f), 0.01f, R(1.0f, 2.6f)), blood, false, 0.6f);
+                b.transform.rotation = Quaternion.Euler(0, R(0, 180), 0);
+            }
+
+            // bones and skulls on the ground
+            for (int i = 0; i < 12; i++)
+            {
+                Vector3 p = c + new Vector3(R(-23, 23), 0, R(-23, 23));
+                for (int k = 0; k < 3; k++)
+                {
+                    var bn = Prim.Make(PrimitiveType.Capsule, root, p + new Vector3(R(-0.5f, 0.5f), 0.1f, R(-0.5f, 0.5f)), new Vector3(0.09f, 0.4f, 0.09f), bone, false, 0.2f);
+                    bn.transform.rotation = Quaternion.Euler(R(70, 100), R(0, 360), R(-20, 20));
+                }
+                if (i % 2 == 0) Skull(p + new Vector3(0.3f, 0.2f, 0.1f), 0.55f, R(0, 360), false);
+            }
+
+            // skulls on stakes around the outside of the fence, with glowing red eyes
+            for (int i = -4; i <= 4; i++)
+            {
+                float o = i * 6f;
+                Vector3[] ps = { new Vector3(o, 0, -DenHalf - 2.2f), new Vector3(-DenHalf - 2.2f, 0, o), new Vector3(o, 0, DenHalf + 2.2f), new Vector3(DenHalf + 2.2f, 0, o) };
+                int pick = (i + 8) % 4;
+                var p = c + ps[pick];
+                if (ps[pick].x > 8 && ps[pick].z > 8) continue;
+                Prim.Make(PrimitiveType.Cylinder, root, p + Vector3.up * 1.1f, new Vector3(0.12f, 1.1f, 0.12f), new Color(0.2f, 0.14f, 0.08f), false, 0.05f);
+                Skull(p + Vector3.up * 2.35f, 0.6f, pick * 90f + 180f, true);
+            }
+
+            // fire barrels with flickering light
+            Vector2[] fires = { new Vector2(-6, 8), new Vector2(10, 2), new Vector2(-12, -10), new Vector2(4, -16) };
+            foreach (var f in fires)
+            {
+                var p = c + new Vector3(f.x, 0, f.y);
+                Prim.Make(PrimitiveType.Cylinder, root, p + Vector3.up * 0.6f, new Vector3(0.9f, 0.6f, 0.9f), new Color(0.12f, 0.1f, 0.1f), true, 0.3f, 0.5f);
+                Prim.Glow(PrimitiveType.Sphere, root, p + Vector3.up * 1.35f, new Vector3(0.7f, 0.9f, 0.7f), new Color(1f, 0.45f, 0.08f), 2.5f);
+                var lg = new GameObject("Fire");
+                lg.transform.SetParent(root, false);
+                lg.transform.position = p + Vector3.up * 1.8f;
+                var l = lg.AddComponent<Light>();
+                l.type = LightType.Point; l.color = new Color(1f, 0.5f, 0.15f); l.range = 14f; l.intensity = 2.4f; l.shadows = LightShadows.None;
+                lg.AddComponent<Flicker>();
+            }
+
+            // eerie red and green light
+            PointLight(c + new Vector3(0, 6f, 0), new Color(0.9f, 0.1f, 0.1f), 30f, 1.6f);
+            PointLight(c + new Vector3(-14, 4f, 12), new Color(0.35f, 1f, 0.4f), 16f, 1.4f);
+            PointLight(c + new Vector3(14, 4f, -12), new Color(0.8f, 0.1f, 0.9f), 16f, 1.2f);
+
+            // red eyes watching from the dark shack windows
+            foreach (var e in new[] { new Vector3(-18.5f, 2.3f, -12.45f), new Vector3(-13.5f, 2.6f, -12.45f), new Vector3(14f, 2.2f, -14.95f), new Vector3(18f, 2.0f, -14.95f) })
+            {
+                Prim.Box(root, c + e + new Vector3(0, 0, -0.02f), new Vector3(1.4f, 1.0f, 0.05f), new Color(0.02f, 0.02f, 0.02f), false);
+                foreach (float dx in new[] { -0.25f, 0.25f })
+                    Prim.Glow(PrimitiveType.Sphere, root, c + e + new Vector3(dx, 0, 0.02f), new Vector3(0.18f, 0.1f, 0.06f), redEye, 3f);
+            }
+
+            // tattered black-and-red flags on tall poles at the corners
+            foreach (var fp in new[] { new Vector2(-DenHalf, -DenHalf), new Vector2(-DenHalf, DenHalf), new Vector2(DenHalf, -DenHalf) })
+            {
+                var p = c + new Vector3(fp.x, 0, fp.y);
+                Prim.Make(PrimitiveType.Cylinder, root, p + Vector3.up * 4f, new Vector3(0.15f, 4f, 0.15f), new Color(0.1f, 0.08f, 0.06f), true, 0.1f);
+                for (int k = 0; k < 3; k++)
+                {
+                    var fl = Prim.Box(root, p + new Vector3(0.7f, 7f - k * 0.55f, 0), new Vector3(1.4f - k * 0.2f, 0.45f, 0.04f), k % 2 == 0 ? new Color(0.45f, 0.02f, 0.02f) : new Color(0.06f, 0.05f, 0.05f), false, 0.1f);
+                    fl.transform.rotation = Quaternion.Euler(0, R(-10, 10), R(-8, 8));
+                }
+            }
+
+            // dead trees ringing the den
+            Vector2[] dead = { new Vector2(-DenHalf - 8, -10), new Vector2(-DenHalf - 7, 14), new Vector2(-12, -DenHalf - 8), new Vector2(12, DenHalf + 8), new Vector2(-14, DenHalf + 7), new Vector2(DenHalf + 8, -14), new Vector2(DenHalf + 9, 4), new Vector2(8, -DenHalf - 9) };
+            foreach (var d in dead) DeadTree(c + new Vector3(d.x, 0, d.y), R(1.0f, 1.5f));
+        }
+
+        static void Skull(Vector3 p, float size, float yaw, bool glowEyes)
+        {
+            var bone = new Color(0.9f, 0.86f, 0.75f);
+            var g = new GameObject("Skull").transform;
+            g.SetParent(root, false);
+            g.position = p;
+            g.rotation = Quaternion.Euler(0, yaw, 0);
+            Prim.Make(PrimitiveType.Sphere, g, Vector3.zero, new Vector3(0.8f, 0.85f, 0.85f) * size, bone, false, 0.25f);
+            Prim.Make(PrimitiveType.Sphere, g, new Vector3(0, -0.4f, 0.1f) * size, new Vector3(0.5f, 0.3f, 0.5f) * size, bone * 0.92f, false, 0.2f);
+            foreach (float dx in new[] { -0.2f, 0.2f })
+            {
+                if (glowEyes) Prim.Glow(PrimitiveType.Sphere, g, new Vector3(dx, 0.02f, 0.36f) * size, Vector3.one * 0.22f * size, new Color(1f, 0.1f, 0.05f), 3f);
+                else Prim.Make(PrimitiveType.Sphere, g, new Vector3(dx, 0.02f, 0.36f) * size, Vector3.one * 0.22f * size, new Color(0.03f, 0.03f, 0.03f), false, 0.1f);
+            }
+            Prim.Make(PrimitiveType.Sphere, g, new Vector3(0, -0.15f, 0.42f) * size, new Vector3(0.1f, 0.14f, 0.08f) * size, new Color(0.05f, 0.04f, 0.04f), false, 0.1f);
+        }
+
+        // ------------------------------------------------------------------ stunt park (north-east corner)
+        static void StuntParkBuilding()
+        {
+            var gold = new Color(1f, 0.8f, 0.2f);
+            var orange = new Color(1f, 0.5f, 0.1f);
+            var cyan = new Color(0.2f, 0.9f, 1f);
+            blocked.Add(new Rect(132f, 122f, 78f, 90f));
+
+            // big flat landing and apron area
+            Deco(new Vector3(170, 0.034f, 190), new Vector3(60f, 0.06f, 30f), new Color(0.2f, 0.2f, 0.23f), 0.1f);
+            for (int i = -3; i <= 3; i++)
+                Deco(new Vector3(170 + i * 8f, 0.075f, 205), new Vector3(0.4f, 0.02f, 6f), Color.white, 0.2f);
+
+            // lane 1: steeper ramp for cars / lane 2: gentler ramp (bikes, tractor)
+            StuntLane(160f, 162f, 13f, 14f, 6.5f, cyan);
+            StuntLane(180f, 164f, 11f, 11f, 6.5f, orange);
+
+            // start gantry over the entrance
+            foreach (float gx in new[] { 150f, 190f })
+            {
+                Prim.Make(PrimitiveType.Cylinder, root, new Vector3(gx, 3.5f, 129), new Vector3(0.5f, 3.5f, 0.5f), new Color(0.15f, 0.15f, 0.18f), true, 0.5f, 0.6f);
+                Gems.Diamond(root, new Vector3(gx, 7.6f, 129), 0.8f, new Color(0.75f, 0.95f, 1f), true);
+            }
+            Deco(new Vector3(170, 7.2f, 129), new Vector3(41f, 1.4f, 0.4f), new Color(0.12f, 0.12f, 0.16f), 0.6f, 0.5f);
+            Prim.Glow(PrimitiveType.Cube, root, new Vector3(170, 8.0f, 128.75f), new Vector3(41f, 0.15f, 0.1f), orange, 2.6f);
+            Prim.Glow(PrimitiveType.Cube, root, new Vector3(170, 6.4f, 128.75f), new Vector3(41f, 0.15f, 0.1f), gold, 2.2f);
+            Prim.Label(root, "STUNT PARK", new Vector3(170, 7.2f, 128.7f), 1.4f, gold, 180f);
+            Prim.Label(root, "BOOST  >  RAMP  >  FIRE RING", new Vector3(170, 5.2f, 128.7f), 0.5f, Color.white, 180f);
+            Prim.Label(root, "STUNT PARK  >", new Vector3(140, 2.4f, 121f), 0.8f, gold, 90f);
+            PointLight(new Vector3(170, 9f, 135), new Color(1f, 0.85f, 0.7f), 30f, 2f);
+            PointLight(new Vector3(170, 9f, 180), new Color(0.8f, 0.9f, 1f), 30f, 2f);
+
+            // side crash barriers (red and white blocks)
+            for (int i = 0; i < 20; i++)
+                foreach (float bx in new[] { 150f, 190f })
+                    Prim.Box(root, new Vector3(bx, 0.4f, 133f + i * 3.4f), new Vector3(0.7f, 0.8f, 3f), i % 2 == 0 ? new Color(0.85f, 0.1f, 0.1f) : Color.white, true, 0.2f);
+        }
+
+        static void StuntLane(float x, float rampStart, float rampLen, float deg, float width, Color glow)
+        {
+            // lane surface from the road to the end of the landing area
+            Deco(new Vector3(x, 0.033f, 165), new Vector3(width + 3f, 0.06f, 80f), new Color(0.17f, 0.17f, 0.2f), 0.1f);
+            Deco(new Vector3(x - (width + 3f) / 2f, 0.07f, 165), new Vector3(0.2f, 0.02f, 80f), Color.white, 0.2f);
+            Deco(new Vector3(x + (width + 3f) / 2f, 0.07f, 165), new Vector3(0.2f, 0.02f, 80f), Color.white, 0.2f);
+
+            // boost pad with glowing chevrons
+            float pz = 143f;
+            Deco(new Vector3(x, 0.08f, pz), new Vector3(width, 0.03f, 13f), new Color(0.04f, 0.1f, 0.16f), 0.5f);
+            for (int i = 0; i < 5; i++)
+            {
+                float cz = pz - 5f + i * 2.4f;
+                foreach (float sd in new[] { -1f, 1f })
+                {
+                    var arm = Prim.Glow(PrimitiveType.Cube, root, new Vector3(x + sd * 1.0f, 0.1f, cz + 0.4f), new Vector3(0.35f, 0.03f, 2.6f), glow, 2.4f);
+                    arm.transform.rotation = Quaternion.Euler(0, sd * -51.3f, 0);
+                }
+            }
+            var trig = new GameObject("BoostPad");
+            trig.transform.SetParent(root, false);
+            trig.transform.position = new Vector3(x, 1f, pz);
+            var bc = trig.AddComponent<BoxCollider>();
+            bc.isTrigger = true; bc.size = new Vector3(width, 2f, 13f);
+            trig.AddComponent<BoostPad>();
+
+            // ramp
+            Ramp(x, rampStart, rampLen, deg, width, glow);
+
+            // fire ring above the landing zone
+            float th = deg * Mathf.Deg2Rad;
+            float lipZ = rampStart + Mathf.Cos(th) * rampLen;
+            float lipH = Mathf.Sin(th) * rampLen;
+            FireRing(new Vector3(x, lipH + 1.6f, lipZ + 13.5f), 3.1f);
+        }
+
+        static void Ramp(float x, float z0, float len, float deg, float width, Color glow)
+        {
+            float th = deg * Mathf.Deg2Rad, c = Mathf.Cos(th), s = Mathf.Sin(th);
+            float thick = 0.4f;
+            var normal = new Vector3(0, c, -s);
+            var mid = new Vector3(x, s * len / 2f, z0 + c * len / 2f);
+            var top = Prim.Box(root, mid - normal * (thick / 2f), new Vector3(width, thick, len), new Color(0.3f, 0.3f, 0.34f), true, 0.3f);
+            top.transform.rotation = Quaternion.Euler(-deg, 0, 0);
+            // glowing edge strips along the ramp surface
+            foreach (float sd in new[] { -1f, 1f })
+            {
+                var e = Prim.Glow(PrimitiveType.Cube, root, mid + normal * 0.03f + new Vector3(sd * (width / 2f - 0.3f), 0, 0), new Vector3(0.3f, 0.03f, len * 0.98f), glow, 2.2f);
+                e.transform.rotation = Quaternion.Euler(-deg, 0, 0);
+            }
+            var lipGlow = Prim.Glow(PrimitiveType.Cube, root, new Vector3(x, s * len + 0.02f, z0 + c * len), new Vector3(width, 0.12f, 0.2f), new Color(1f, 0.85f, 0.2f), 2.6f);
+            lipGlow.transform.rotation = Quaternion.Euler(-deg, 0, 0);
+            // solid-looking underside: stepped slabs (no colliders)
+            int n = 8;
+            for (int k = 0; k < n; k++)
+            {
+                float f = (k + 0.5f) / n;
+                float h = Mathf.Max(0.05f, s * len * f - 0.5f);
+                Deco(new Vector3(x, h / 2f, z0 + c * len * f), new Vector3(width - 0.1f, h, c * len / n + 0.05f), new Color(0.18f, 0.18f, 0.2f), 0.2f);
+            }
+        }
+
+        static void FireRing(Vector3 center, float r)
+        {
+            var fire = new Color(1f, 0.45f, 0.05f);
+            for (int i = 0; i < 20; i++)
+            {
+                float a = i * Mathf.PI * 2f / 20f;
+                Prim.Glow(PrimitiveType.Sphere, root, center + new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, 0), new Vector3(0.55f, 0.55f, 0.55f), i % 2 == 0 ? fire : new Color(1f, 0.8f, 0.2f), 3f);
+            }
+            foreach (float sx in new[] { -r - 0.6f, r + 0.6f })
+                Prim.Make(PrimitiveType.Cylinder, root, new Vector3(center.x + sx, (center.y - r) / 2f + 0.3f, center.z), new Vector3(0.3f, Mathf.Max(0.5f, (center.y - r) / 2f + 0.3f), 0.3f), new Color(0.15f, 0.15f, 0.18f), false, 0.5f, 0.5f);
+            var lg = new GameObject("RingFire");
+            lg.transform.SetParent(root, false);
+            lg.transform.position = center;
+            var l = lg.AddComponent<Light>();
+            l.type = LightType.Point; l.color = new Color(1f, 0.5f, 0.15f); l.range = 16f; l.intensity = 2.2f; l.shadows = LightShadows.None;
+            lg.AddComponent<Flicker>();
+            var tr = new GameObject("StuntHoop");
+            tr.transform.SetParent(root, false);
+            tr.transform.position = center;
+            var sc = tr.AddComponent<SphereCollider>();
+            sc.isTrigger = true; sc.radius = r * 0.9f;
+            tr.AddComponent<StuntHoop>();
+        }
+    }
+}

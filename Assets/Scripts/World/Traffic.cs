@@ -63,13 +63,13 @@ namespace SheruBhai
     {
         static readonly Vector3[] EW =
         {
-            new Vector3(-130, 0, 2.5f), new Vector3(130, 0, 2.5f), new Vector3(146, 0, 2.5f), new Vector3(146, 0, -2.5f),
-            new Vector3(130, 0, -2.5f), new Vector3(-130, 0, -2.5f), new Vector3(-146, 0, -2.5f), new Vector3(-146, 0, 2.5f)
+            new Vector3(-230, 0, 2.5f), new Vector3(230, 0, 2.5f), new Vector3(246, 0, 2.5f), new Vector3(246, 0, -2.5f),
+            new Vector3(230, 0, -2.5f), new Vector3(-230, 0, -2.5f), new Vector3(-246, 0, -2.5f), new Vector3(-246, 0, 2.5f)
         };
         static readonly Vector3[] NS =
         {
-            new Vector3(-2.5f, 0, -130), new Vector3(-2.5f, 0, 130), new Vector3(-2.5f, 0, 146), new Vector3(2.5f, 0, 146),
-            new Vector3(2.5f, 0, 130), new Vector3(2.5f, 0, -130), new Vector3(2.5f, 0, -146), new Vector3(-2.5f, 0, -146)
+            new Vector3(-2.5f, 0, -230), new Vector3(-2.5f, 0, 230), new Vector3(-2.5f, 0, 246), new Vector3(2.5f, 0, 246),
+            new Vector3(2.5f, 0, 230), new Vector3(2.5f, 0, -230), new Vector3(2.5f, 0, -246), new Vector3(-2.5f, 0, -246)
         };
 
         public static void Spawn()
@@ -100,6 +100,28 @@ namespace SheruBhai
             One(parent, VehicleKind.CivBike, purple, false, false, 50f);
             One(parent, VehicleKind.CivBike, orange, false, false, -90f);
             One(parent, VehicleKind.CivCar, teal, false, true, 30f);
+
+            // the colony ring roads
+            Ring(parent, VehicleKind.CivCar, orange, 125f, -60f);
+            Ring(parent, VehicleKind.CivCar, blue, 125f, 70f);
+            Ring(parent, VehicleKind.CivBike, red, 125f, 0f);
+            Ring(parent, VehicleKind.CivCar, green, 125f, 118f);
+            Ring(parent, VehicleKind.CivCar, white, 215f, -120f);
+            Ring(parent, VehicleKind.CivTractor, yellow, 215f, 40f);
+            Ring(parent, VehicleKind.CivCar, purple, 215f, 150f);
+        }
+
+        /// <summary>A vehicle driving round a square ring road (counter-clockwise, inner lane), starting on its south side.</summary>
+        static void Ring(Transform parent, VehicleKind kind, Color tint, float half, float x)
+        {
+            float r = half - 2.5f;
+            var path = new[] { new Vector3(-r, 0, -r), new Vector3(r, 0, -r), new Vector3(r, 0, r), new Vector3(-r, 0, r) };
+            var v = VehicleBuilder.SpawnTraffic(kind, tint, new Vector3(x, 0.3f, -r), 90f);
+            v.transform.SetParent(parent, true);
+            var ai = v.gameObject.AddComponent<TrafficAI>();
+            ai.path = path; ai.idx = 1;
+            ai.sensorOffset = kind == VehicleKind.CivBike ? 1.6f : kind == VehicleKind.CivTractor ? 2.4f : 2.5f;
+            ai.cruise = kind == VehicleKind.CivCar ? 0.8f : 0.9f;
         }
 
         static void One(Transform parent, VehicleKind kind, Color tint, bool eastWest, bool forward, float along)

@@ -8,7 +8,7 @@ namespace SheruBhai
     /// plaza + roads, Sheru's mansion, Sheru Mall, Sheru Garage, houses, trees, a pond and the Hyena Den.
     /// Z is north. Spawn is near the mansion; the Hyena Den is in the south-west corner.
     /// </summary>
-    public static class World
+    public static partial class World
     {
         public static readonly Vector3 Spawn = new Vector3(14, 0.1f, -22);
         public static readonly Vector3 Mansion = new Vector3(20, 0, -40);
@@ -16,7 +16,7 @@ namespace SheruBhai
         public static readonly Vector3 Garage = new Vector3(-42, 0, 32);
         public static readonly Vector3 Den = new Vector3(-85, 0, -85);
         public const float DenHalf = 27f;
-        public const float Bound = 150f;
+        public const float Bound = 260f;
 
         public class Zone
         {
@@ -72,12 +72,14 @@ namespace SheruBhai
 
             Ground();
             Roads();
+            ColonyRoads();
             Sidewalks();
             Plaza();
             MarketStalls();
             MansionBuilding();
             HomeGarage();
             ShowroomBuilding();
+            StuntParkBuilding();
             MallBuilding();
             GarageBuilding();
             DenBuilding();
@@ -114,7 +116,7 @@ namespace SheruBhai
                 }
             // street lamps
             var pole = new Color(0.18f, 0.18f, 0.2f);
-            for (float x = -130; x <= 130; x += 26)
+            for (float x = -234; x <= 234; x += 26)
             {
                 if (Mathf.Abs(x) < 14) continue;
                 foreach (float z in new[] { -9.2f, 9.2f }) { Lamp(new Vector3(x, 0, z), pole); Lamp(new Vector3(z, 0, x), pole); }
@@ -181,7 +183,7 @@ namespace SheruBhai
         {
             Color[] fl = { new Color(1f, 0.3f, 0.35f), new Color(1f, 0.85f, 0.2f), new Color(1f, 0.55f, 0.75f), new Color(0.7f, 0.4f, 0.9f), Color.white, new Color(1f, 0.6f, 0.2f) };
             int placed = 0;
-            for (int i = 0; i < 400 && placed < 70; i++)
+            for (int i = 0; i < 900 && placed < 150; i++)
             {
                 float x = R(-Bound + 8, Bound - 8), z = R(-Bound + 8, Bound - 8);
                 if (IsBlocked(x, z, 4)) continue;
@@ -190,7 +192,7 @@ namespace SheruBhai
                 placed++;
             }
             // lawn colour variation
-            for (int i = 0; i < 30; i++)
+            for (int i = 0; i < 60; i++)
             {
                 float x = R(-Bound, Bound), z = R(-Bound, Bound);
                 if (IsBlocked(x, z, 6)) continue;
@@ -205,7 +207,7 @@ namespace SheruBhai
             {
                 var c = new GameObject("Cloud").transform;
                 c.SetParent(root, false);
-                c.position = new Vector3(R(-230, 230), R(85, 120), R(-230, 230));
+                c.position = new Vector3(R(-400, 400), R(85, 120), R(-400, 400));
                 for (int k = 0; k < 4; k++)
                     Prim.Make(PrimitiveType.Sphere, c, new Vector3(R(-9, 9), R(-1, 2), R(-4, 4)), new Vector3(R(10, 18), R(4, 7), R(8, 12)), Color.white, false, 0f);
                 c.gameObject.AddComponent<CloudDrift>().speed = R(1.5f, 3.5f);
@@ -215,7 +217,7 @@ namespace SheruBhai
         // ------------------------------------------------------------------ terrain
         static void Ground()
         {
-            Prim.Box(root, new Vector3(0, -0.5f, 0), new Vector3(420, 1, 420), new Color(0.33f, 0.58f, 0.24f), true, 0.05f);
+            Prim.Box(root, new Vector3(0, -0.5f, 0), new Vector3(760, 1, 760), new Color(0.33f, 0.58f, 0.24f), true, 0.05f);
             // farmland patches
             for (int i = 0; i < 6; i++)
             {
@@ -229,11 +231,11 @@ namespace SheruBhai
         {
             var asphalt = new Color(0.24f, 0.24f, 0.26f);
             var dirt = new Color(0.55f, 0.42f, 0.28f);
-            Prim.Box(root, new Vector3(0, 0.03f, 0), new Vector3(300, 0.06f, 10), asphalt, false, 0.05f);
-            Prim.Box(root, new Vector3(0, 0.035f, 0), new Vector3(10, 0.06f, 300), asphalt, false, 0.05f);
+            Prim.Box(root, new Vector3(0, 0.03f, 0), new Vector3(2 * Bound, 0.06f, 10), asphalt, false, 0.05f);
+            Prim.Box(root, new Vector3(0, 0.035f, 0), new Vector3(10, 0.06f, 2 * Bound), asphalt, false, 0.05f);
             // lane markings
             var line = new Color(1f, 0.85f, 0.2f);
-            for (int i = -17; i <= 17; i++)
+            for (int i = -31; i <= 31; i++)
             {
                 if (Mathf.Abs(i) < 2) continue;
                 Prim.Box(root, new Vector3(i * 8f, 0.07f, 0), new Vector3(3f, 0.02f, 0.2f), line, false);
@@ -761,6 +763,7 @@ namespace SheruBhai
             Prim.Box(root, c + new Vector3(DenHalf - 9, 1.6f, DenHalf - 0), new Vector3(0.3f, 3.2f, 0.3f), wood2, true);
             Prim.Label(root, "HYENA DEN\nKEEP OUT!", c + new Vector3(DenHalf + 3f, 3.4f, DenHalf + 3f), 0.9f, new Color(1f, 0.2f, 0.15f), 225f);
             Block(c, DenHalf * 2 + 6, DenHalf * 2 + 6, 6);
+            CreepyDen();
         }
 
         public static void SpawnHyenas()
@@ -801,11 +804,11 @@ namespace SheruBhai
         {
             Color[] walls = { new Color(0.85f, 0.75f, 0.55f), new Color(0.8f, 0.55f, 0.4f), new Color(0.9f, 0.88f, 0.8f), new Color(0.7f, 0.6f, 0.45f), new Color(0.75f, 0.85f, 0.7f) };
             Color[] roofs = { new Color(0.6f, 0.2f, 0.12f), new Color(0.5f, 0.15f, 0.1f), new Color(0.35f, 0.25f, 0.2f) };
-            for (float x = -130; x <= 130; x += 24)
-                for (float z = -130; z <= 130; z += 24)
+            for (float x = -Bound + 22; x <= Bound - 22; x += 28)
+                for (float z = -Bound + 22; z <= Bound - 22; z += 28)
                 {
                     float px = x + R(-4, 4), pz = z + R(-4, 4);
-                    if (IsBlocked(px, pz, 6) || rng.NextDouble() < 0.3) continue;
+                    if (IsBlocked(px, pz, 6) || rng.NextDouble() < 0.4) continue;
                     if (Mathf.Abs(px) > Bound - 10 || Mathf.Abs(pz) > Bound - 10) continue;
                     House(new Vector3(px, 0, pz), walls[rng.Next(walls.Length)], roofs[rng.Next(roofs.Length)]);
                     Block(new Vector3(px, 0, pz), 9, 8, 3);
@@ -845,26 +848,6 @@ namespace SheruBhai
             Prim.Box(h, new Vector3(0.45f, 1.1f, -d / 2 - 0.1f), new Vector3(0.1f, 0.1f, 0.06f), new Color(1f, 0.8f, 0.2f), false, 0.9f, 1f);
         }
 
-        static void Trees()
-        {
-            int placed = 0;
-            for (int i = 0; i < 400 && placed < 110; i++)
-            {
-                float x = R(-Bound + 5, Bound - 5), z = R(-Bound + 5, Bound - 5);
-                if (IsBlocked(x, z, 2) || Vector2.Distance(new Vector2(x, z), new Vector2(Spawn.x, Spawn.z)) < 12) continue;
-                float s = R(0.8f, 1.5f);
-                var t = new GameObject("Tree").transform;
-                t.SetParent(root, false);
-                t.position = new Vector3(x, 0, z);
-                Prim.Make(PrimitiveType.Cylinder, t, new Vector3(0, 1.3f * s, 0), new Vector3(0.5f * s, 1.3f * s, 0.5f * s), new Color(0.4f, 0.27f, 0.15f), true, 0.05f);
-                var leaf = new Color(R(0.15f, 0.25f), R(0.45f, 0.65f), R(0.12f, 0.2f));
-                Prim.Make(PrimitiveType.Sphere, t, new Vector3(0, 3.6f * s, 0), new Vector3(3.2f, 2.8f, 3.2f) * s, leaf, false, 0.05f);
-                Prim.Make(PrimitiveType.Sphere, t, new Vector3(0.5f * s, 4.5f * s, 0.3f * s), new Vector3(2.2f, 2f, 2.2f) * s, leaf * 1.1f, false, 0.05f);
-                blocked.Add(new Rect(x - 1.5f, z - 1.5f, 3, 3));
-                placed++;
-            }
-        }
-
         static void Boundary()
         {
             // invisible walls
@@ -882,13 +865,13 @@ namespace SheruBhai
                 bc.size = ns ? new Vector3(2 * b + 10, 20, 2) : new Vector3(2, 20, 2 * b + 10);
             }
             // mountains behind the walls
-            for (int i = 0; i < 28; i++)
+            for (int i = 0; i < 40; i++)
             {
-                float a = i * Mathf.PI * 2f / 28f;
-                float r = 185f + R(-8, 8);
+                float a = i * Mathf.PI * 2f / 40f;
+                float r = Bound + 40f + R(-8, 8);
                 float h = R(25, 55);
                 Color c = Color.Lerp(new Color(0.35f, 0.4f, 0.3f), new Color(0.55f, 0.55f, 0.58f), R(0f, 1f));
-                Prim.Make(PrimitiveType.Sphere, root, new Vector3(Mathf.Cos(a) * r, h * 0.2f, Mathf.Sin(a) * r), new Vector3(R(55, 80), h, R(55, 80)), c, false, 0.02f);
+                Prim.Make(PrimitiveType.Sphere, root, new Vector3(Mathf.Cos(a) * r, h * 0.2f, Mathf.Sin(a) * r), new Vector3(R(70, 100), h, R(70, 100)), c, false, 0.02f);
             }
         }
 
@@ -915,7 +898,7 @@ namespace SheruBhai
         {
             var p = transform.position;
             p.x += speed * UnityEngine.Time.deltaTime;
-            if (p.x > 240f) p.x = -240f;
+            if (p.x > 420f) p.x = -420f;
             transform.position = p;
         }
     }

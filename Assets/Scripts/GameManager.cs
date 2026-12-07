@@ -45,7 +45,7 @@ namespace SheruBhai
         {
             if (Player == null) return;
             var o = Outfits.All[idx];
-            Player.rig.SetOutfit(o.jacket, o.pants, o.accent);
+            Player.rig.SetOutfit(o.jacket, o.pants, o.accent, o.style);
             Player.health.damageMultiplier = 1f - o.armor;
         }
 

@@ -243,7 +243,7 @@ namespace SheruBhai
             ri.texture = minimap.BigTexture;
             ri.raycastTarget = false;
 
-            float k = 900f / 320f;   // pixels per world unit
+            float k = 900f / 550f;   // pixels per world unit
             (string, Vector3, Color)[] places =
             {
                 ("SHERU MALL", World.Mall, new Color(1f, 0.6f, 0.85f)),
@@ -253,6 +253,7 @@ namespace SheruBhai
                 ("RARE CARS", World.Showroom, new Color(0.7f, 0.9f, 1f)),
                 ("HYENA DEN", World.Den, new Color(1f, 0.3f, 0.25f)),
                 ("PLAZA", new Vector3(0, 0, 0), Color.white),
+                ("STUNT PARK", World.StuntPark, new Color(1f, 0.6f, 0.2f)),
                 ("POND", new Vector3(70, 0, -55), new Color(0.6f, 0.85f, 1f)),
             };
             foreach (var pl in places)

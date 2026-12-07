@@ -22,7 +22,7 @@ namespace SheruBhai
             Yaw = player.eulerAngles.y;
             var cam = GetComponent<Camera>();
             cam.cullingMask &= ~(1 << Layers.Minimap);
-            cam.farClipPlane = 450f;
+            cam.farClipPlane = 800f;
             cam.fieldOfView = 62f;
         }
 

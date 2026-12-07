@@ -26,7 +26,7 @@ namespace SheruBhai
         {
             big = on;
             cam.targetTexture = on ? BigTexture : texture;
-            cam.orthographicSize = on ? 160f : 45f;
+            cam.orthographicSize = on ? 275f : 45f;
         }
 
         public static Minimap Create(Transform target)

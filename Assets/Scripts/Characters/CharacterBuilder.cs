@@ -15,14 +15,22 @@ namespace SheruBhai
 
         public Color lastJacket = Color.white, lastPants = Color.white, lastAccent = new Color(0.7f, 0.05f, 0.1f);
 
-        public void SetOutfit(Color jacket, Color pants, Color accent)
+        public int lastStyle;
+
+        public void SetOutfit(Color jacket, Color pants, Color accent, int style = 0)
         {
-            lastJacket = jacket; lastPants = pants; lastAccent = accent;
-            torso.sharedMaterial = Mat.Get(jacket, 0.35f);
-            foreach (var r in arms) r.sharedMaterial = Mat.Get(jacket, 0.35f);
-            foreach (var r in legs) r.sharedMaterial = Mat.Get(pants, 0.3f);
-            tie.sharedMaterial = Mat.Get(accent, 0.4f);
-            if (modelAnim != null) modelAnim.SetOutfitColors(jacket, pants, accent);   // the imported model's white suit takes the outfit colour
+            lastJacket = jacket; lastPants = pants; lastAccent = accent; lastStyle = style;
+            Material Cloth(Color col, float smooth)
+            {
+                if (style == OutfitStyle.Gold) return Mat.Get(col, 0.9f, 0.8f);
+                if (style == OutfitStyle.Diamond) return Mat.Glow(Color.Lerp(col, Color.white, 0.4f), 0.5f);
+                return Mat.Get(col, smooth);
+            }
+            torso.sharedMaterial = Cloth(jacket, 0.35f);
+            foreach (var r in arms) r.sharedMaterial = Cloth(jacket, 0.35f);
+            foreach (var r in legs) r.sharedMaterial = Cloth(pants, 0.3f);
+            tie.sharedMaterial = Mat.Get(ProceduralPaint.TieColor(jacket, style), 0.4f);
+            if (modelAnim != null) modelAnim.SetOutfitColors(jacket, pants, accent, style);   // the imported model's white suit takes the outfit colour
         }
 
         /// <summary>Shows the gun model for this weapon and puts the muzzle at the end of its barrel.</summary>
