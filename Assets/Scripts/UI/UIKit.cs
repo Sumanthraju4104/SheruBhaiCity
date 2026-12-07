@@ -185,9 +185,11 @@ namespace SheruBhai
     }
 
     /// <summary>Reports where on the map a tap landed (used to drop the destination pin).</summary>
-    public class MapTap : MonoBehaviour, IPointerClickHandler
+    public class MapTap : MonoBehaviour, IPointerClickHandler, IDragHandler
     {
         public System.Action<PointerEventData> onTap;
+        public System.Action<Vector2> onDrag;
+        public void OnDrag(PointerEventData e) { if (onDrag != null) onDrag(e.delta); }
         public void OnPointerClick(PointerEventData e) { if (onTap != null) onTap(e); }
     }
 

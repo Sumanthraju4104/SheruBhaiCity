@@ -278,6 +278,7 @@ namespace SheruBhai
         {
             if (GameManager.MenuOpen || GameManager.IsDead) return;
             minimap.SetBig(true);
+            mapZoom = 1f; mapPan = Vector2.zero; ApplyMapZoom();
             mapPanel.SetActive(true);
             GameManager.SetMenuOpen(true);
         }
@@ -350,6 +351,58 @@ namespace SheruBhai
             }
         }
 
+        float mapZoom = 1f;
+        Vector2 mapPan;
+        const float MapZoomMax = 3.5f;
+
+        void ZoomMap(float factor)
+        {
+            mapZoom = Mathf.Clamp(mapZoom * factor, 1f, MapZoomMax);
+            ApplyMapZoom();
+        }
+
+        void PanMap(Vector2 screenDelta)
+        {
+            var canvas = mapRaw.GetComponentInParent<Canvas>();
+            float s = canvas != null ? canvas.scaleFactor : 1f;
+            mapPan += screenDelta / Mathf.Max(0.01f, s);
+            ApplyMapZoom();
+        }
+
+        void ApplyMapZoom()
+        {
+            if (mapRaw == null) return;
+            float lim = (mapZoom - 1f) * 450f;
+            mapPan = new Vector2(Mathf.Clamp(mapPan.x, -lim, lim), Mathf.Clamp(mapPan.y, -lim, lim));
+            mapRaw.localScale = new Vector3(mapZoom, mapZoom, 1f);
+            mapRaw.anchoredPosition = mapPan;
+        }
+
+        float lastPinch;
+        /// <summary>Pinch with two fingers, or use the mouse wheel, to zoom the big map.</summary>
+        void MapZoomInput()
+        {
+            var ts = UnityEngine.InputSystem.Touchscreen.current;
+            if (ts != null && ts.touches.Count >= 2)
+            {
+                var a = ts.touches[0]; var b = ts.touches[1];
+                if (a.press.isPressed && b.press.isPressed)
+                {
+                    float d = Vector2.Distance(a.position.ReadValue(), b.position.ReadValue());
+                    if (lastPinch > 1f && d > 1f) ZoomMap(d / lastPinch);
+                    lastPinch = d;
+                    return;
+                }
+            }
+            lastPinch = 0f;
+            var m = UnityEngine.InputSystem.Mouse.current;
+            if (m != null)
+            {
+                float sc = m.scroll.ReadValue().y;
+                if (Mathf.Abs(sc) > 0.1f) ZoomMap(sc > 0 ? 1.2f : 1f / 1.2f);
+            }
+        }
+
         void CloseMap()
         {
             minimap.SetBig(false);
@@ -375,11 +428,13 @@ namespace SheruBhai
             ri.texture = minimap.BigTexture;
             ri.raycastTarget = false;
             mapRaw = raw;
+            frame.gameObject.AddComponent<RectMask2D>();   // zoomed map is cropped to the frame
 
             // tapping the map drops the destination pin
             var tapLayer = UIKit.Box(raw, "TapLayer", new Color(0, 0, 0, 0.003f));
             UIKit.Stretch(tapLayer.rectTransform);
             tapLayer.gameObject.AddComponent<MapTap>().onTap = OnMapTap;
+            tapLayer.GetComponent<MapTap>().onDrag = PanMap;
 
             float k = MapK;   // pixels per world unit
             (string, Vector3, Color)[] places =
@@ -421,12 +476,16 @@ namespace SheruBhai
             pinMark = pm.rectTransform;
             pinMark.gameObject.SetActive(false);
 
-            var title = UIKit.Txt(dim.transform, "VILLAGE MAP   -   TAP THE MAP TO DROP A PIN AND GET DIRECTIONS   -   tap outside the map to close", 26, Color.white);
+            var title = UIKit.Txt(dim.transform, "VILLAGE MAP   -   TAP TO DROP A PIN  -  DRAG TO MOVE  -  PINCH OR + / - TO ZOOM", 26, Color.white);
             UIKit.Place(title.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -30), new Vector2(1700, 50));
             var clr = UIKit.Btn(dim.transform, "CLEAR PIN", 20, new Color(0.7f, 0.25f, 0.2f), new Vector2(190, 48), ClearPin);
             UIKit.Place((RectTransform)clr.transform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-250, 40), new Vector2(190, 48));
             var cls = UIKit.Btn(dim.transform, "CLOSE", 20, new Color(0.3f, 0.3f, 0.4f), new Vector2(190, 48), CloseMap);
             UIKit.Place((RectTransform)cls.transform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-40, 40), new Vector2(190, 48));
+            var zin = UIKit.Btn(dim.transform, "+", 52, new Color(0.2f, 0.55f, 0.3f, 0.95f), new Vector2(90, 90), () => ZoomMap(1.5f), true);
+            UIKit.Place((RectTransform)zin.transform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(40, 60), new Vector2(90, 90));
+            var zout = UIKit.Btn(dim.transform, "-", 52, new Color(0.6f, 0.3f, 0.2f, 0.95f), new Vector2(90, 90), () => ZoomMap(1f / 1.5f), true);
+            UIKit.Place((RectTransform)zout.transform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(40, -60), new Vector2(90, 90));
             mapPanel.SetActive(false);
 
             // on-screen guidance while a pin is set: distance and an arrow pointing the way
@@ -707,6 +766,7 @@ namespace SheruBhai
         void Update()
         {
             CloseDropdownsOnOutsideTap();
+            if (mapPanel != null && mapPanel.activeSelf) MapZoomInput();
             if (toastText != null && Time.unscaledTime > toastUntil && toastText.text.Length > 0) toastText.text = "";
 
             // offer pop-up lifetime
