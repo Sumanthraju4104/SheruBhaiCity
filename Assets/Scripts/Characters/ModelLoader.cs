@@ -203,7 +203,7 @@ namespace SheruBhai
         // on-screen diagnostics for the first 25 seconds (so no Console is needed)
         void OnGUI()
         {
-            if (Time.timeSinceLevelLoad > 25f) return;
+            if (Time.timeSinceLevelLoad > 300f) return;
             var smrs = GetComponentsInChildren<SkinnedMeshRenderer>();
             Bounds b = new Bounds(); bool any = false;
             foreach (var s in smrs) { if (!any) { b = s.bounds; any = true; } else b.Encapsulate(s.bounds); }
@@ -219,7 +219,24 @@ namespace SheruBhai
             GUI.Label(new Rect(11, 101, 900, 160), txt);
             GUI.color = Color.yellow;
             GUI.Label(new Rect(10, 100, 900, 160), txt);
+            GUI.color = Color.white;
+            // test switches: click them to find what breaks the view
+            float y = 190;
+            if (GUI.Button(new Rect(10, y, 220, 28), "ANIMATION: " + (animOn ? "ON" : "OFF"))) { animOn = !animOn; if (hasGraph) { if (animOn) graph.Play(); else graph.Stop(); } }
+            if (GUI.Button(new Rect(10, y + 32, 220, 28), "SCALE LOCK: " + (scaleLock ? "ON" : "OFF"))) scaleLock = !scaleLock;
+            if (GUI.Button(new Rect(10, y + 64, 220, 28), "HIPS FIX: " + (hipsFix ? "ON" : "OFF"))) hipsFix = !hipsFix;
+            if (GUI.Button(new Rect(10, y + 96, 220, 28), "SKINNED MESH: " + (meshOn ? "SHOWN" : "HIDDEN")))
+            {
+                meshOn = !meshOn;
+                foreach (var s in smrs) s.enabled = meshOn;
+            }
+            if (GUI.Button(new Rect(10, y + 128, 220, 28), "GUN: " + (gunOn ? "SHOWN" : "HIDDEN")))
+            {
+                gunOn = !gunOn;
+                if (rig.gun != null) rig.gun.SetActive(gunOn);
+            }
         }
+        bool animOn = true, scaleLock = true, hipsFix = true, meshOn = true, gunOn = true;
 
         void Update()
         {
@@ -237,12 +254,12 @@ namespace SheruBhai
         void LateUpdate()
         {
             // ignore any scale animation in the clip (keeps the bind-pose bone scales; the model root itself is not touched)
-            if (bones != null)
+            if (bones != null && scaleLock)
                 for (int i = 1; i < bones.Length; i++) // index 0 is the model root
                     bones[i].localScale = bindScales[i];
 
             // cancel the forward travel baked into the clip: keep the hips over the character
-            if (hips != null)
+            if (hips != null && hipsFix)
             {
                 Vector3 p = modelRoot.InverseTransformPoint(hips.position);
                 p.x = hipsBindLocal.x; p.z = hipsBindLocal.z;
