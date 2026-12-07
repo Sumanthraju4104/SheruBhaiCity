@@ -21,6 +21,18 @@ namespace SheruBhai
         public Vector2 aiInput;
         public Rigidbody Body => rb;
 
+        // customisation (see Tuning), nitro, helicopter / boat
+        public readonly List<Renderer> body = new List<Renderer>(), rims = new List<Renderer>();
+        public Material[] bodyOrig, rimOrig;
+        public Transform rotor, tailRotor;
+        public float nitro = 1f;
+        public bool IsHeli { get { return def.kind == VehicleKind.Helicopter; } }
+        public bool IsBoat { get { return def.kind == VehicleKind.SpeedBoat; } }
+        public float Agl { get { return agl; } }
+        public float RotorSpeed { get { return rotorSpeed; } }
+        float agl, rotorSpeed, hover, rollVis, nextHonk;
+        Transform vis;
+
         Rigidbody rb;
         // stunt jumps: when a ramp's lip is left at speed the vehicle flies on a ballistic arc
         bool airborne;
@@ -44,6 +56,8 @@ namespace SheruBhai
         void Start()
         {
             traffic = GetComponent<TrafficAI>() != null;
+            vis = transform.Find("Visual");
+            gameObject.AddComponent<VehicleAudio>();
             // bullets that hit an occupied vehicle are partly absorbed, the rest reaches the driver
             health.Damaged += (amount, src) =>
             {
@@ -99,6 +113,13 @@ namespace SheruBhai
                 steer = GameInput.Move.x;
             }
 
+            if (IsHeli) { HeliStep(dt, throttle, steer); return; }
+
+            // nitro: hold the NITRO button to burn the meter for a burst of speed; it refills slowly
+            bool nitroOn = !aiControlled && driver != null && !GameManager.MenuOpen && GameInput.Nitro && nitro > 0.02f && throttle > -0.1f;
+            if (nitroOn) { nitro = Mathf.Max(0f, nitro - dt * 0.25f); boostUntil = Mathf.Max(boostUntil, Time.time + 0.12f); }
+            else if (driver != null) nitro = Mathf.Min(1f, nitro + dt * 0.06f);
+
             float mul = (aiControlled && traffic) ? 1f : Balance.VehicleSpeed;
             float target = throttle * (throttle > 0f ? def.maxSpeed * mul : def.maxSpeed * mul * 0.4f);
             float rate = (Mathf.Abs(throttle) > 0.05f ? def.accel : def.accel * 1.5f) * (mul > 1f ? 1.3f : 1f);
@@ -120,7 +141,7 @@ namespace SheruBhai
             {
                 Vector3 dir = move.normalized;
                 if (rb.SweepTest(dir, out var hit, move.magnitude + 0.1f, QueryTriggerInteraction.Ignore) &&
-                    hit.collider.bounds.max.y > pos.y + 0.4f && hit.normal.y < 0.6f)
+                    hit.collider.bounds.max.y > pos.y + 0.4f && hit.normal.y < 0.6f && !PassThrough(hit.collider))
                 {
                     curSpeed = 0f;
                     move = Vector3.zero;
@@ -128,6 +149,13 @@ namespace SheruBhai
             }
 
             Vector3 np = pos + move;
+            if (IsBoat)
+            {
+                // the speedboat stays inside the pond
+                var pc = World.PondCenter; var pr = World.PondRadius;
+                float qx = (np.x - pc.x) / (pr.x - 3f), qz = (np.z - pc.z) / (pr.y - 3f);
+                if (qx * qx + qz * qz > 1f) { np = pos; curSpeed *= -0.25f; }
+            }
             float gy = 0f;
             if (Physics.Raycast(new Vector3(np.x, pos.y + 2f, np.z), Vector3.down, out var gh, 60f, Util.WorldMask, QueryTriggerInteraction.Ignore))
                 gy = gh.point.y;
@@ -165,7 +193,7 @@ namespace SheruBhai
             steerVis = Mathf.Lerp(steerVis, steer * 28f, 0.2f);
 
             // run people over
-            if (driver != null && Mathf.Abs(curSpeed) > 3f)
+            if (driver != null && Mathf.Abs(curSpeed) > 3f && !IsBoat)
             {
                 var hits = Physics.OverlapSphere(transform.position + transform.forward * 1.6f * Mathf.Sign(curSpeed) + Vector3.up * 0.9f, 1.7f);
                 foreach (var c in hits)
@@ -181,18 +209,124 @@ namespace SheruBhai
             spin += curSpeed * dt / 0.4f * Mathf.Rad2Deg;
         }
 
+        /// <summary>Sheru's own escort cars are never an obstacle for him (and he is never one for them).</summary>
+        bool PassThrough(Collider c)
+        {
+            var o = c.GetComponentInParent<Vehicle>();
+            if (o == null || o == this) return false;
+            return GetComponent<ConvoyAI>() != null || o.GetComponent<ConvoyAI>() != null;
+        }
+
+        /// <summary>Horn: villagers run aside and village traffic pulls over.</summary>
+        public void Honk()
+        {
+            if (Time.time < nextHonk) return;
+            nextHonk = Time.time + 0.6f;
+            Sfx.Horn(transform.position);
+            Vector3 p = transform.position;
+            foreach (var c in CivilianAI.All) if (c != null && Util.FlatDist(c.transform.position, p) < 32f) c.Flee(p, 5f);
+            foreach (var t in TrafficAI.All) if (t != null && t.gameObject != gameObject && Util.FlatDist(t.transform.position, p) < 45f) t.MoveAside(p);
+        }
+
+        /// <summary>Helicopter flight: UP / DOWN climb, steering turns it, GAS / REVERSE fly forward / back. It settles down when nobody flies it.</summary>
+        void HeliStep(float dt, float throttle, float steer)
+        {
+            bool pilot = driver != null && !GameManager.MenuOpen && !GameManager.IsDead;
+            rotorSpeed = Mathf.MoveTowards(rotorSpeed, pilot ? 1f : 0f, dt * (pilot ? 0.6f : 0.25f));
+            float up = pilot ? ((GameInput.FlyUp ? 1f : 0f) - (GameInput.FlyDown ? 1f : 0f)) : 0f;
+            Vector3 pos = rb.position;
+            float gy = 0f;
+            if (Physics.Raycast(new Vector3(pos.x, pos.y + 1f, pos.z), Vector3.down, out var gh, 400f, Util.WorldMask, QueryTriggerInteraction.Ignore))
+                gy = gh.point.y;
+            agl = pos.y - gy;
+
+            float vyTarget = up * 9f * Mathf.Clamp01((rotorSpeed - 0.5f) * 3f);      // the rotor must spin up before it can lift
+            if (agl > 0.15f && (!pilot || (up == 0f && rotorSpeed < 0.5f))) vyTarget = -6f;   // nobody flying it: settle down
+            hover = Mathf.MoveTowards(hover, vyTarget, 14f * dt);
+            float y = Mathf.Clamp(pos.y + hover * dt, gy, 160f);
+            if (y <= gy + 0.001f) hover = Mathf.Max(0f, hover);
+
+            float mul = Balance.VehicleSpeed;
+            float target = agl > 2.5f ? throttle * (throttle > 0f ? def.maxSpeed * mul * 0.8f : def.maxSpeed * mul * 0.3f) : 0f;   // no taxiing on the ground
+            curSpeed = Mathf.MoveTowards(curSpeed, target, def.accel * 1.2f * dt);
+            float yawRate = agl > 0.8f ? steer * def.turn * 0.8f : 0f;
+            float yaw = rb.rotation.eulerAngles.y + yawRate * dt;
+            Vector3 move = Quaternion.Euler(0, yaw, 0) * Vector3.forward * (curSpeed * dt);
+            if (Mathf.Abs(curSpeed) > 0.1f && rb.SweepTest(move.normalized, out var hit, move.magnitude + 0.1f, QueryTriggerInteraction.Ignore) &&
+                hit.normal.y < 0.6f && !PassThrough(hit.collider))
+            { curSpeed = 0f; move = Vector3.zero; }
+
+            Vector3 np = pos + move;
+            np.x = Mathf.Clamp(np.x, -World.Bound + 3f, World.Bound - 3f);
+            np.z = Mathf.Clamp(np.z, -World.Bound + 3f, World.Bound - 3f);
+            float wantPitch = Mathf.Clamp(curSpeed / Mathf.Max(1f, def.maxSpeed * mul) * 14f, -8f, 14f);
+            float wantRoll = -steer * 12f * Mathf.Clamp01(agl / 3f);
+            pitchVis = Mathf.Lerp(pitchVis, wantPitch, 0.1f);
+            rollVis = Mathf.Lerp(rollVis, wantRoll, 0.1f);
+            rb.MovePosition(new Vector3(np.x, y, np.z));
+            rb.MoveRotation(Quaternion.Euler(pitchVis, yaw, rollVis));
+        }
+
         void Update()
         {
+            if (rotor != null) rotor.Rotate(0, rotorSpeed * 1500f * Time.deltaTime, 0, Space.Self);
+            if (tailRotor != null) tailRotor.Rotate(rotorSpeed * 2200f * Time.deltaTime, 0, 0, Space.Self);
+            if (IsBoat && vis != null)
+            {
+                float tt = Time.time;
+                vis.localPosition = new Vector3(0, 0.04f + Mathf.Sin(tt * 2.1f) * 0.05f, 0);
+                vis.localRotation = Quaternion.Euler(Mathf.Sin(tt * 1.7f) * 1.5f - Mathf.Clamp(curSpeed * 0.25f, 0f, 6f), 0, Mathf.Sin(tt * 1.3f) * 2f);
+            }
+            if (driver != null && GameInput.HornPressed) Honk();
             foreach (var w in wheels) w.localRotation = Quaternion.Euler(spin, 0, 0);
             foreach (var w in frontWheels) w.localRotation = Quaternion.Euler(0, steerVis, 0) * Quaternion.Euler(spin, 0, 0);
         }
 
         public void ResetTo(Vector3 pos, float yaw)
         {
-            curSpeed = 0f; airborne = false; vy = 0f; lastSlopeVy = 0f; pitchVis = 0f;
+            curSpeed = 0f; airborne = false; vy = 0f; lastSlopeVy = 0f; pitchVis = 0f; hover = 0f;
             rb.position = pos;
             rb.rotation = Quaternion.Euler(0, yaw, 0);
             transform.SetPositionAndRotation(pos, Quaternion.Euler(0, yaw, 0));
+        }
+    }
+
+    /// <summary>Engine sound: a looping tone whose pitch and volume follow the speed (rotor for the helicopter). Quiet village traffic is heard only nearby.</summary>
+    public class VehicleAudio : MonoBehaviour
+    {
+        Vehicle v;
+        AudioSource src;
+
+        void Start()
+        {
+            v = GetComponent<Vehicle>();
+            src = gameObject.AddComponent<AudioSource>();
+            src.clip = Sfx.EngineLoop();
+            src.loop = true;
+            src.playOnAwake = false;
+            src.spatialBlend = 1f;
+            src.minDistance = 5f;
+            src.maxDistance = 70f;
+            src.rolloffMode = AudioRolloffMode.Linear;
+            src.dopplerLevel = 0f;
+            src.volume = 0f;
+        }
+
+        void Update()
+        {
+            if (v == null || src == null) return;
+            bool player = v.driver != null;
+            float sp01 = Mathf.Clamp01(v.Speed / Mathf.Max(1f, v.def.maxSpeed * Balance.VehicleSpeed));
+            float vol, pitch;
+            if (v.IsHeli) { vol = v.RotorSpeed * (player ? 0.5f : 0.3f); pitch = 0.5f + v.RotorSpeed * 0.6f + sp01 * 0.2f; }
+            else if (v.IsBoat) { vol = player ? 0.3f + 0.3f * sp01 : 0f; pitch = 0.5f + sp01; }
+            else { vol = player ? 0.25f + 0.3f * sp01 : (v.aiControlled && v.Speed > 0.5f ? 0.12f : 0f); pitch = 0.6f + sp01 * 1.5f; }
+            if (GameManager.MenuOpen) vol = 0f;
+            src.volume = Mathf.Lerp(src.volume, vol, 0.2f);
+            src.pitch = Mathf.Lerp(src.pitch, pitch, 0.15f);
+            bool want = vol > 0.01f || src.volume > 0.01f;
+            if (want && !src.isPlaying) src.Play();
+            else if (!want && src.isPlaying) src.Stop();
         }
     }
 }

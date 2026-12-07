@@ -277,28 +277,28 @@ namespace SheruBhai
         void BuildGarage()
         {
             title.text = "SHERU GARAGE";
-            foreach (var d in VehicleDefs.All)
+            foreach (var d in VehicleDefs.Shop)
             {
                 var def = d;
                 bool owned = GameManager.OwnedVehicles.Contains((int)def.kind);
                 string stats = def.desc + "  Top speed " + Mathf.RoundToInt(def.maxSpeed * Balance.VehicleSpeed * 3.6f) + " km/h";
                 if (owned)
                 {
-                    Row(def.name, stats + "  <color=#9CFF9C>Parked in your private garage</color>", "OWNED", false, null);
+                    Row(def.name, stats + "  <color=#9CFF9C>" + (VehicleDefs.IsSpecial(def.kind) ? "Waiting at " + VehicleDefs.Where(def.kind) : "Parked in your private garage") + "</color>", "OWNED", false, null);
                 }
                 else
                 {
                     if (def.adRent)
                     {
                         if (GameManager.IsRented(def.kind))
-                            Row(def.name + " (ad pass)", "<color=#FFD27F>Usable for " + Mathf.CeilToInt(GameManager.RentLeft(def.kind) / 60f) + " more min - find it at the Sheru Garage</color>", "ACTIVE", false, null);
+                            Row(def.name + " (ad pass)", "<color=#FFD27F>Usable for " + Mathf.CeilToInt(GameManager.RentLeft(def.kind) / 60f) + " more min - find it at " + VehicleDefs.Where(def.kind) + "</color>", "ACTIVE", false, null);
                         else
                             Row(def.name + " (ad pass)", stats + "  <color=#FFD27F>Drive it free for 10 min</color>", "WATCH AD  DRIVE 10 MIN", true,
                                 () => AdService.ShowRewarded(ok =>
                                 {
                                     if (!ok) return;
                                     GameManager.RentVehicle(def.kind);
-                                    Hud.Toast("Ad pass active! Take the " + def.name + " from the Sheru Garage for 10 minutes.");
+                                    Hud.Toast("Ad pass active! Take the " + def.name + " from " + VehicleDefs.Where(def.kind) + " for 10 minutes.");
                                     Refresh();
                                 }), AdOrange);
                     }
@@ -307,7 +307,7 @@ namespace SheruBhai
                         if (!GameManager.SpendMoney(def.price)) return;
                         GameManager.OwnedVehicles.Add((int)def.kind);
                         GameManager.ParkOwned();
-                        Hud.Toast(def.name + " is yours! It is now parked in your private garage next to the mansion.", 5f);
+                        Hud.Toast(def.name + (VehicleDefs.IsSpecial(def.kind) ? " is yours! Find it at " + VehicleDefs.Where(def.kind) + " (use your PHONE to mark it on the map)." : " is yours! It is now parked in your private garage next to the mansion."), 5f);
                         Sfx.Cash(Camera.main.transform.position);
                         Refresh();
                     });

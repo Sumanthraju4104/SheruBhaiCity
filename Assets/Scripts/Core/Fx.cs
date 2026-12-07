@@ -30,7 +30,7 @@ namespace SheruBhai
     /// <summary>Procedurally generated sound effects (no audio files needed).</summary>
     public static class Sfx
     {
-        static AudioClip shot, boom, hit, cash, click, ouch;
+        static AudioClip shot, boom, hit, cash, click, ouch, horn, engine;
 
         static AudioClip Noise(string name, float len, float decay, float smooth, float freq = 0f)
         {
@@ -97,6 +97,47 @@ namespace SheruBhai
         {
             if (click == null) click = Tone("click", 0.05f, 700f, 500f);
             Play(click, p, 0.5f);
+        }
+
+        /// <summary>Two-tone car horn.</summary>
+        public static void Horn(Vector3 p)
+        {
+            if (horn == null)
+            {
+                int rate = 22050, n = (int)(rate * 0.7f);
+                var data = new float[n];
+                for (int i = 0; i < n; i++)
+                {
+                    float t = i / (float)rate;
+                    float env = Mathf.Clamp01(t / 0.02f) * Mathf.Clamp01((0.7f - t) / 0.08f);
+                    float a = Mathf.Sign(Mathf.Sin(2f * Mathf.PI * 420f * t)), b = Mathf.Sign(Mathf.Sin(2f * Mathf.PI * 530f * t));
+                    data[i] = (a + b) * 0.18f * env;
+                }
+                horn = AudioClip.Create("horn", n, 1, rate, false);
+                horn.SetData(data, 0);
+            }
+            Play(horn, p, 1f);
+        }
+
+        /// <summary>Seamless engine loop (60 Hz base with harmonics); the pitch is changed with speed.</summary>
+        public static AudioClip EngineLoop()
+        {
+            if (engine == null)
+            {
+                int rate = 22050, n = rate / 2;      // 0.5 s = exactly 30 cycles of 60 Hz
+                var data = new float[n];
+                for (int i = 0; i < n; i++)
+                {
+                    float t = i / (float)rate;
+                    float s = 0f;
+                    for (int h = 1; h <= 7; h++) s += Mathf.Sin(2f * Mathf.PI * 60f * h * t) / h;
+                    s *= 0.6f + 0.4f * Mathf.Sin(2f * Mathf.PI * 120f * t);
+                    data[i] = s * 0.35f;
+                }
+                engine = AudioClip.Create("engine", n, 1, rate, false);
+                engine.SetData(data, 0);
+            }
+            return engine;
         }
 
         public static void Ouch(Vector3 p)

@@ -282,6 +282,74 @@ namespace SheruBhai
             GameManager.SetMenuOpen(true);
         }
 
+        // ---- destination pin: set on the big map; shows a route line there, a beacon in the world and an arrow on screen ----
+        const float MapK = 900f / 550f;
+        RectTransform mapRaw, pinMark, navArrow;
+        Image[] dots;
+        Text pinLabel, navText;
+        GameObject navGroup, pinAnchor;
+        bool hasPin;
+        Vector3 pinPos;
+
+        void OnMapTap(UnityEngine.EventSystems.PointerEventData e)
+        {
+            Vector2 local;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(mapRaw, e.position, e.pressEventCamera, out local)) return;
+            SetPin(new Vector3(Mathf.Clamp(local.x / MapK, -255f, 255f), 0f, Mathf.Clamp(local.y / MapK, -255f, 255f)));
+        }
+
+        void SetPin(Vector3 w)
+        {
+            hasPin = true; pinPos = w;
+            if (pinAnchor != null) Destroy(pinAnchor);
+            pinAnchor = new GameObject("DestinationPin");
+            pinAnchor.transform.position = w;
+            var col = new Color(1f, 0.2f, 0.3f);
+            var beam = Prim.Glow(PrimitiveType.Cylinder, pinAnchor.transform, Vector3.up * 30f, new Vector3(1.2f, 30f, 1.2f), col, 2.5f);
+            beam.transform.localPosition = Vector3.up * 30f;
+            Blip.Add(pinAnchor.transform, col, 10f);
+            pinMark.anchoredPosition = new Vector2(w.x * MapK, w.z * MapK);
+            pinMark.gameObject.SetActive(true);
+            Toast("Pin dropped! Follow the arrow or the red light beam.", 3f);
+        }
+
+        void ClearPin()
+        {
+            hasPin = false;
+            if (pinAnchor != null) Destroy(pinAnchor);
+            pinAnchor = null;
+            if (pinMark != null) pinMark.gameObject.SetActive(false);
+            if (dots != null) foreach (var d in dots) d.gameObject.SetActive(false);
+            if (navGroup != null) navGroup.SetActive(false);
+        }
+
+        void NavUpdate(PlayerController p)
+        {
+            if (!hasPin) return;
+            Vector3 d = pinPos - p.transform.position; d.y = 0;
+            float dist = d.magnitude;
+            if (dist < 8f) { Toast("You have arrived at your destination!", 3f); ClearPin(); return; }
+            navGroup.SetActive(!GameManager.IsDead);
+            string txt = "DESTINATION  " + Mathf.RoundToInt(dist) + " m";
+            navText.text = txt;
+            float ang = Vector3.SignedAngle(Quaternion.Euler(0, CameraRig.Yaw, 0) * Vector3.forward, d, Vector3.up);
+            navArrow.localRotation = Quaternion.Euler(0, 0, 90f - ang);
+            if (mapPanel.activeSelf)
+            {
+                pinLabel.text = Mathf.RoundToInt(dist) + " m";
+                Vector2 a = new Vector2(p.transform.position.x, p.transform.position.z) * MapK;
+                Vector2 b = new Vector2(pinPos.x, pinPos.z) * MapK;
+                float len = Vector2.Distance(a, b);
+                int n = Mathf.Min(dots.Length, Mathf.FloorToInt(len / 28f));
+                for (int i = 0; i < dots.Length; i++)
+                {
+                    bool on = i < n;
+                    if (dots[i].gameObject.activeSelf != on) dots[i].gameObject.SetActive(on);
+                    if (on) dots[i].rectTransform.anchoredPosition = Vector2.Lerp(a, b, (i + 1f) / (n + 1f));
+                }
+            }
+        }
+
         void CloseMap()
         {
             minimap.SetBig(false);
@@ -306,8 +374,14 @@ namespace SheruBhai
             var ri = raw.gameObject.AddComponent<RawImage>();
             ri.texture = minimap.BigTexture;
             ri.raycastTarget = false;
+            mapRaw = raw;
 
-            float k = 900f / 550f;   // pixels per world unit
+            // tapping the map drops the destination pin
+            var tapLayer = UIKit.Box(raw, "TapLayer", new Color(0, 0, 0, 0.003f));
+            UIKit.Stretch(tapLayer.rectTransform);
+            tapLayer.gameObject.AddComponent<MapTap>().onTap = OnMapTap;
+
+            float k = MapK;   // pixels per world unit
             (string, Vector3, Color)[] places =
             {
                 ("SHERU MALL", World.Mall, new Color(1f, 0.6f, 0.85f)),
@@ -325,9 +399,45 @@ namespace SheruBhai
                 var t = UIKit.Txt(raw, pl.Item1, 24, pl.Item3);
                 UIKit.Place(t.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(pl.Item2.x * k, pl.Item2.z * k), new Vector2(320, 40));
             }
-            var title = UIKit.Txt(dim.transform, "VILLAGE MAP   -   yellow dot = Sheru, red = hyenas   -   tap anywhere to close", 30, Color.white);
-            UIKit.Place(title.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -30), new Vector2(1600, 50));
+            // route guide: dotted line from Sheru to the pin, the pin itself and its distance label
+            dots = new Image[70];
+            for (int i = 0; i < dots.Length; i++)
+            {
+                var d = UIKit.Box(raw, "RouteDot", new Color(1f, 0.9f, 0.2f, 0.95f), true);
+                d.raycastTarget = false;
+                UIKit.Place(d.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(10, 10));
+                d.gameObject.SetActive(false);
+                dots[i] = d;
+            }
+            var pm = UIKit.Box(raw, "Pin", new Color(0.95f, 0.15f, 0.2f), true);
+            pm.raycastTarget = false;
+            UIKit.Place(pm.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(30, 30));
+            var pin2 = UIKit.Box(pm.transform, "PinCore", Color.white, true);
+            pin2.raycastTarget = false;
+            UIKit.Place(pin2.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(11, 11));
+            pinLabel = UIKit.Txt(pm.transform, "", 22, Color.white);
+            pinLabel.raycastTarget = false;
+            UIKit.Place(pinLabel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 34), new Vector2(360, 34));
+            pinMark = pm.rectTransform;
+            pinMark.gameObject.SetActive(false);
+
+            var title = UIKit.Txt(dim.transform, "VILLAGE MAP   -   TAP THE MAP TO DROP A PIN AND GET DIRECTIONS   -   tap outside the map to close", 26, Color.white);
+            UIKit.Place(title.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -30), new Vector2(1700, 50));
+            var clr = UIKit.Btn(dim.transform, "CLEAR PIN", 20, new Color(0.7f, 0.25f, 0.2f), new Vector2(190, 48), ClearPin);
+            UIKit.Place((RectTransform)clr.transform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-250, 40), new Vector2(190, 48));
+            var cls = UIKit.Btn(dim.transform, "CLOSE", 20, new Color(0.3f, 0.3f, 0.4f), new Vector2(190, 48), CloseMap);
+            UIKit.Place((RectTransform)cls.transform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-40, 40), new Vector2(190, 48));
             mapPanel.SetActive(false);
+
+            // on-screen guidance while a pin is set: distance and an arrow pointing the way
+            var ng = UIKit.NewRect("NavGroup", ct);
+            UIKit.Place(ng, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -285), new Vector2(10, 10));
+            navGroup = ng.gameObject;
+            navText = UIKit.Txt(ng, "", 26, new Color(1f, 0.9f, 0.3f));
+            UIKit.Place(navText.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(600, 36));
+            navArrow = Chevron(ng, 90f, 0.6f);
+            UIKit.Place(navArrow, new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(0, -70), new Vector2(10, 10));
+            navGroup.SetActive(false);
         }
 
         void BuildOffer(Transform ct)
@@ -459,7 +569,7 @@ namespace SheruBhai
         GameObject joyObj, fireObj, relObj, swObj, jumpObj, driveObj;
 
         /// <summary>Arrow made of two bars; rotation 0 = points right, 90 = up, 180 = left, 270 = down.</summary>
-        static void Chevron(Transform parent, float rot, float scale = 1f)
+        static RectTransform Chevron(Transform parent, float rot, float scale = 1f)
         {
             var holder = UIKit.NewRect("Arrow", parent);
             UIKit.Place(holder, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(10, 10));
@@ -471,6 +581,7 @@ namespace SheruBhai
                 UIKit.Place(bar.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-8, i == 0 ? 22 : -22) * scale, new Vector2(78, 18) * scale);
                 bar.rectTransform.localRotation = Quaternion.Euler(0, 0, i == 0 ? -45f : 45f);
             }
+            return holder;
         }
 
         GameObject DrivePad(Transform parent, string label, int which, Color col, Vector2 anchor, Vector2 pos, Vector2 size, float arrowRot)
@@ -495,7 +606,67 @@ namespace SheruBhai
             DrivePad(g, "", 1, steer, new Vector2(0, 0), new Vector2(370, 150), new Vector2(200, 200), 0f);
             DrivePad(g, "GAS", 2, new Color(0.15f, 0.7f, 0.3f, 0.9f), new Vector2(1, 0), new Vector2(-110, 300), new Vector2(170, 210), 90f);
             DrivePad(g, "REVERSE", 3, new Color(0.85f, 0.45f, 0.1f, 0.9f), new Vector2(1, 0), new Vector2(-110, 105), new Vector2(170, 140), 270f);
+            // horn, nitro (hold), helicopter climb / descend
+            var hornB = UIKit.Btn(g, "HORN", 20, new Color(0.9f, 0.75f, 0.1f, 0.92f), new Vector2(120, 100), () => GameInput.PressHorn());
+            UIKit.Place((RectTransform)hornB.transform, new Vector2(1, 0), new Vector2(0.5f, 0.5f), new Vector2(-300, 285), new Vector2(120, 100));
+            nitroBtnObj = DrivePad(g, "NITRO", 4, new Color(0.15f, 0.5f, 0.95f, 0.92f), new Vector2(1, 0), new Vector2(-300, 160), new Vector2(120, 120), 90f);
+            upObj = DrivePad(g, "UP", 5, new Color(0.2f, 0.65f, 0.85f, 0.92f), new Vector2(1, 0), new Vector2(-470, 330), new Vector2(130, 140), 90f);
+            downObj = DrivePad(g, "DOWN", 6, new Color(0.85f, 0.4f, 0.25f, 0.92f), new Vector2(1, 0), new Vector2(-470, 170), new Vector2(130, 140), 270f);
+
+            var nb = UIKit.RoundBox(g, "NitroBar", new Color(0.05f, 0.05f, 0.1f, 0.85f));
+            nb.raycastTarget = false;
+            UIKit.Place(nb.rectTransform, new Vector2(1, 0), new Vector2(0.5f, 0.5f), new Vector2(-190, 440), new Vector2(300, 24));
+            nitroBarObj = nb.gameObject;
+            var nf = UIKit.RoundBox(nb.transform, "Fill", new Color(0.25f, 0.7f, 1f));
+            nf.raycastTarget = false;
+            UIKit.Stretch(nf.rectTransform);
+            nitroFill = nf.rectTransform;
+            var nt = UIKit.Txt(nb.transform, "NITRO", 15, Color.white);
+            nt.raycastTarget = false;
+            UIKit.Stretch(nt.rectTransform);
+
+            // TUNE: opens the customisation list (paint, neon, wheels, spoiler) for the car being driven
+            var tb = UIKit.Btn(g, "TUNE", 20, new Color(0.55f, 0.25f, 0.7f, 0.95f), new Vector2(210, 46), () => { tuneOpen = !tuneOpen; });
+            UIKit.Place((RectTransform)tb.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(24, -322), new Vector2(210, 46));
+            tuneBtnObj = tb.gameObject;
+            var tp = UIKit.RoundBox(g, "TunePanel", new Color(0.05f, 0.05f, 0.1f, 0.95f));
+            UIKit.Place(tp.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(242, -322), new Vector2(410, 4 * 52 + 10));
+            tunePanel = tp.gameObject;
+            tuneTexts = new Text[4];
+            for (int i = 0; i < 4; i++)
+            {
+                int what = i;
+                var b = UIKit.Btn(tp.transform, "", 16, new Color(0.35f, 0.2f, 0.5f), new Vector2(394, 46), () => GameManager.TuneVehicle(what));
+                UIKit.Place((RectTransform)b.transform, new Vector2(0, 1), new Vector2(0.5f, 0.5f), new Vector2(205, -6 - i * 52 - 23), new Vector2(394, 46));
+                tuneTexts[i] = b.GetComponentInChildren<Text>();
+            }
             driveObj.SetActive(false);
+        }
+
+        GameObject nitroBtnObj, upObj, downObj, nitroBarObj, tuneBtnObj, tunePanel;
+        RectTransform nitroFill;
+        Text[] tuneTexts;
+        bool tuneOpen;
+
+        public static void PinTo(Vector3 w, string name) { if (I != null) I.SetPin(w); }
+
+        /// <summary>Per-vehicle driving widgets: nitro for cars, climb/descend for the helicopter, TUNE for customisable cars.</summary>
+        void UpdateDriveExtras(Vehicle dv)
+        {
+            if (driveObj == null || tunePanel == null) return;
+            bool tunable = dv != null && Tuning.Customisable(dv.def.kind);
+            bool heli = dv != null && dv.IsHeli, boat = dv != null && dv.IsBoat;
+            nitroBtnObj.SetActive(dv != null && !heli);
+            nitroBarObj.SetActive(dv != null && !heli);
+            upObj.SetActive(heli); downObj.SetActive(heli);
+            tuneBtnObj.SetActive(tunable);
+            if (!tunable) tuneOpen = false;
+            tunePanel.SetActive(tuneOpen);
+            if (dv != null)
+            {
+                nitroFill.anchorMax = new Vector2(Mathf.Clamp01(dv.nitro), 1f);
+                if (tuneOpen) for (int i = 0; i < 4; i++) if (tuneTexts[i] != null) tuneTexts[i].text = Tuning.Label(dv.def.kind, i);
+            }
         }
 
         static bool Over(GameObject g, Vector2 screen)
@@ -531,6 +702,7 @@ namespace SheruBhai
             if (autoViewText != null) autoViewText.text = CameraRig.AutoFollow ? "VIEW: AUTO TURN" : "VIEW: MANUAL";
             var p = GameManager.Player;
             if (p == null) return;
+            NavUpdate(p);
             // driving: pedals and steering buttons replace the joystick and gun buttons
             bool driving = p.vehicle != null;
             if (driveObj != null && driveObj.activeSelf != driving)
@@ -542,6 +714,7 @@ namespace SheruBhai
                 swObj.SetActive(!driving);
                 jumpObj.SetActive(!driving);
             }
+            UpdateDriveExtras(p.vehicle);
             var hp = p.health;
             float f = Mathf.Clamp01(hp.current / hp.max);
             healthFill.anchorMax = new Vector2(f, 1f);

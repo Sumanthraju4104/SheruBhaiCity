@@ -28,7 +28,7 @@ namespace SheruBhai
             }
 
             int slot = 0;
-            while (i < crew.Count)
+            while (i < crew.Count && !VehicleDefs.IsSpecial(v.def.kind))   // no escort cars for boats and helicopters
             {
                 var ev = SpawnEscort(v, slot);
                 var es = VehicleBuilder.PassengerSeats(ev.def);
@@ -71,7 +71,7 @@ namespace SheruBhai
         static Vehicle SpawnEscort(Vehicle leader, int slot)
         {
             Vector3 back = -leader.transform.forward;
-            Vector3 pos = leader.transform.position + back * (8f + slot * 6f) + leader.transform.right * (slot % 2 == 0 ? 1.5f : -1.5f);
+            Vector3 pos = leader.transform.position + back * (15f + slot * 8f) + leader.transform.right * (slot % 2 == 0 ? 1.5f : -1.5f);
             pos.x = Mathf.Clamp(pos.x, -World.Bound + 4f, World.Bound - 4f);
             pos.z = Mathf.Clamp(pos.z, -World.Bound + 4f, World.Bound - 4f);
             pos.y = 0.3f;
@@ -97,7 +97,7 @@ namespace SheruBhai
         void Update()
         {
             if (me == null || leader == null) return;
-            Vector3 target = leader.transform.position - leader.transform.forward * (8f + slot * 6f);
+            Vector3 target = leader.transform.position - leader.transform.forward * (15f + slot * 8f);
             Vector3 to = target - transform.position; to.y = 0;
             float d = to.magnitude;
 
@@ -117,7 +117,7 @@ namespace SheruBhai
 
         void Reset()
         {
-            Vector3 p = leader.transform.position - leader.transform.forward * (8f + slot * 6f);
+            Vector3 p = leader.transform.position - leader.transform.forward * (15f + slot * 8f);
             p.x = Mathf.Clamp(p.x, -World.Bound + 4f, World.Bound - 4f);
             p.z = Mathf.Clamp(p.z, -World.Bound + 4f, World.Bound - 4f);
             me.ResetTo(new Vector3(p.x, 0.3f, p.z), leader.transform.eulerAngles.y);

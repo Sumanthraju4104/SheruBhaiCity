@@ -13,6 +13,22 @@ namespace SheruBhai
         public float cruise = 0.8f;
         public float sensorOffset = 2.5f;
 
+        public static readonly System.Collections.Generic.List<TrafficAI> All = new System.Collections.Generic.List<TrafficAI>();
+        void OnEnable() { All.Add(this); }
+        void OnDisable() { All.Remove(this); }
+
+        Vector3 aside;
+        float asideUntil;
+
+        /// <summary>Sheru honked: pull over to the side away from him for a few seconds.</summary>
+        public void MoveAside(Vector3 from)
+        {
+            Vector3 off = transform.position - from; off.y = 0;
+            float sign = Vector3.Dot(off, transform.right) >= 0f ? 1f : -1f;
+            aside = transform.right * sign * 4.5f;
+            asideUntil = Time.time + 4f;
+        }
+
         Vehicle v;
         float stoppedFor, ignoreUntil, stuckFor;
 
@@ -23,12 +39,14 @@ namespace SheruBhai
             if (v == null || path == null) return;
 
             Vector3 target = path[idx];
+            if (Time.time < asideUntil) target += aside;
             Vector3 to = target - transform.position; to.y = 0;
             if (to.magnitude < 6f) { idx = (idx + 1) % path.Length; target = path[idx]; to = target - transform.position; to.y = 0; }
 
             float angle = Vector3.SignedAngle(transform.forward, to, Vector3.up);
             float steer = Mathf.Clamp(angle / 25f, -1f, 1f);
             float throttle = cruise * (Mathf.Abs(angle) > 40f ? 0.5f : 1f);
+            if (Time.time < asideUntil) throttle *= 0.45f;
 
             float speed = v.Speed;
             bool blocked = false;

@@ -67,7 +67,7 @@ namespace SheruBhai
         public static void Build()
         {
             rng = new System.Random(1947);
-            blocked.Clear(); Zones.Clear(); GarageVehicles.Clear(); HomeVehicles.Clear(); ShowroomVehicles.Clear(); DenSpawnPoints.Clear(); Stalls.Clear();
+            blocked.Clear(); Zones.Clear(); GarageVehicles.Clear(); HomeVehicles.Clear(); ShowroomVehicles.Clear(); DenSpawnPoints.Clear(); Stalls.Clear(); SpecialVehicles.Clear();
             root = new GameObject("World").transform;
 
             Ground();
@@ -796,9 +796,11 @@ namespace SheruBhai
         // ------------------------------------------------------------------ scenery
         static void Pond()
         {
-            var c = new Vector3(70, 0, -55);
-            Prim.Make(PrimitiveType.Cylinder, root, c + Vector3.up * 0.05f, new Vector3(26, 0.06f, 20), new Color(0.2f, 0.45f, 0.75f), false, 0.95f, 0.1f);
-            Block(c, 30, 24, 3);
+            var c = PondCenter;
+            Prim.Make(PrimitiveType.Cylinder, root, c + Vector3.up * 0.05f, new Vector3(PondRadius.x * 2f, 0.06f, PondRadius.y * 2f), new Color(0.2f, 0.45f, 0.75f), false, 0.95f, 0.1f);
+            Prim.Make(PrimitiveType.Cylinder, root, c + Vector3.up * 0.03f, new Vector3(PondRadius.x * 2f + 2.5f, 0.05f, PondRadius.y * 2f + 2.5f), new Color(0.55f, 0.5f, 0.4f), false, 0.1f);   // muddy bank
+            Block(c, PondRadius.x * 2f + 4f, PondRadius.y * 2f + 4f, 3);
+            WaterAndAir();
         }
 
         static void Houses()

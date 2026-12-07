@@ -125,7 +125,9 @@ namespace SheruBhai
         Tractor = 0, RoyalEnfield = 1, GoldCar = 2, DiamondCar = 3, Limo = 4, Suv = 5,
         CivCar = 10, CivBike = 11, CivTractor = 12,
         // rare collection (Sheru's showroom) - very expensive
-        RareMaharaja = 20, RareBlackPearl = 21, RareEmerald = 22, RareVega = 23, RarePlatinum = 24
+        RareMaharaja = 20, RareBlackPearl = 21, RareEmerald = 22, RareVega = 23, RarePlatinum = 24,
+        // water and air (pond dock and helipad)
+        SpeedBoat = 30, Helicopter = 31
     }
 
     public class VehicleDef
@@ -164,6 +166,23 @@ namespace SheruBhai
             new VehicleDef { kind = VehicleKind.RareVega, name = "Diamond Vega Hypercar", desc = "Crystal hypercar. The fastest road car alive.", price = 2000000, maxSpeed = 48f, accel = 17f, turn = 100f, protection = 0.5f, open = false, passengers = 1, seat = new Vector3(0, 0.8f, 0) },
             new VehicleDef { kind = VehicleKind.RarePlatinum, name = "Platinum Sheru Edition", desc = "One of one. Covered in diamonds. 80% armor.", price = 5000000, maxSpeed = 44f, accel = 15f, turn = 92f, protection = 0.2f, open = false, passengers = 4, seat = new Vector3(0, 0.9f, 0.2f) },
         };
+
+        // ---- speedboat (pond dock) and helicopter (helipad east of the stunt park): not parked in the garage ----
+        public static readonly VehicleDef Boat = new VehicleDef { kind = VehicleKind.SpeedBoat, name = "Sheru Speedboat", desc = "Cruise round the pond.", adRent = true, price = 60000, maxSpeed = 24f, accel = 9f, turn = 80f, protection = 0.6f, open = true, passengers = 2, seat = new Vector3(0, 0.95f, -0.3f) };
+        public static readonly VehicleDef Heli = new VehicleDef { kind = VehicleKind.Helicopter, name = "Sheru Helicopter", desc = "Fly over the whole city.", adRent = true, price = 250000, maxSpeed = 40f, accel = 12f, turn = 75f, protection = 0.5f, open = false, passengers = 3, seat = new Vector3(0, 1.0f, 0.5f) };
+        public static readonly VehicleDef[] Special = { Boat, Heli };
+
+        /// <summary>Everything in the Sheru Garage shop: road vehicles, then the boat and helicopter.</summary>
+        public static readonly VehicleDef[] Shop = MakeShop();
+        static VehicleDef[] MakeShop()
+        {
+            var list = new System.Collections.Generic.List<VehicleDef>(All);
+            list.AddRange(Special);
+            return list.ToArray();
+        }
+
+        public static bool IsSpecial(VehicleKind k) { return k == VehicleKind.SpeedBoat || k == VehicleKind.Helicopter; }
+        public static string Where(VehicleKind k) { return k == VehicleKind.SpeedBoat ? "the pond dock" : k == VehicleKind.Helicopter ? "the helipad in the Stunt Park" : "the Sheru Garage"; }
 
         // village traffic (AI driven, not for sale)
         public static readonly VehicleDef CivCar = new VehicleDef { kind = VehicleKind.CivCar, name = "Village Car", price = 0, maxSpeed = 14f, accel = 5f, turn = 80f, protection = 1f, open = false, seat = new Vector3(0, 0.9f, 0) };

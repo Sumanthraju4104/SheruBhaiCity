@@ -84,6 +84,14 @@ namespace SheruBhai
                     Super(v, vis, new Color(0.86f, 0.88f, 0.95f), new Color(1f, 0.85f, 0.3f), new Color(0.9f, 0.95f, 1f), new Color(0.85f, 0.97f, 1f), 40, 1.2f, true, false);
                     box.size = new Vector3(2.0f, 1.25f, 5.2f); box.center = new Vector3(0, 0.65f, 0);
                     break;
+                case VehicleKind.SpeedBoat:
+                    Boat(v, vis);
+                    box.size = new Vector3(2.0f, 1.0f, 5.2f); box.center = new Vector3(0, 0.55f, 0);
+                    break;
+                case VehicleKind.Helicopter:
+                    Heli(v, vis);
+                    box.size = new Vector3(2.4f, 2.2f, 6.2f); box.center = new Vector3(0, 1.2f, -0.6f);
+                    break;
                 case VehicleKind.CivCar:
                     Car(v, vis, tint ?? Color.red, new Color(0.85f, 0.85f, 0.9f), false);
                     box.size = new Vector3(2.0f, 1.2f, 4.2f); box.center = new Vector3(0, 0.65f, 0);
@@ -103,6 +111,7 @@ namespace SheruBhai
             h.Init(Team.Neutral, 1e9f);
             v.health = h;
 
+            Tuning.Apply(v);   // saved paint / neon / wheels / spoiler
             Util.SetLayer(go, Layers.Characters);
             return v;
         }
@@ -138,15 +147,17 @@ namespace SheruBhai
             float L = 4.3f * len;
             // main body
             var low = Prim.Box(t, new Vector3(0, 0.55f, 0), new Vector3(1.95f, 0.48f, L), body, false, 1f, 0.9f);
+            Body(v, low);
             if (crystal) low.GetComponent<Renderer>().sharedMaterial = Mat.Glow(body, 0.5f, 1f, 0.4f);
             var hood = Prim.Box(t, new Vector3(0, 0.84f, L * 0.28f), new Vector3(1.75f, 0.14f, L * 0.36f), body, false, 1f, 0.9f);
             hood.transform.localRotation = Quaternion.Euler(6, 0, 0);
+            Body(v, hood);
             Prim.Box(t, new Vector3(0, 0.82f, -L * 0.3f), new Vector3(1.8f, 0.2f, L * 0.3f), body, false, 1f, 0.9f);         // rear deck
             // canopy
             Prim.Box(t, new Vector3(0, 1.08f, -0.15f * len), new Vector3(1.6f, 0.4f, 1.9f * len), glass, false, 1f, 0.6f);
             var wind = Prim.Box(t, new Vector3(0, 1.05f, 0.85f * len), new Vector3(1.55f, 0.05f, 0.85f), glass, false, 1f, 0.6f);
             wind.transform.localRotation = Quaternion.Euler(-32, 0, 0);
-            Prim.Box(t, new Vector3(0, 1.3f, -0.2f * len), new Vector3(1.55f, 0.06f, 1.6f * len), body, false, 1f, 0.9f);   // roof
+            Body(v, Prim.Box(t, new Vector3(0, 1.3f, -0.2f * len), new Vector3(1.55f, 0.06f, 1.6f * len), body, false, 1f, 0.9f));   // roof
             // side stripes and skirts
             foreach (float x in new[] { -0.99f, 0.99f })
             {
@@ -196,9 +207,9 @@ namespace SheruBhai
             var white = new Color(0.97f, 0.97f, 0.98f);
             var gold = new Color(1f, 0.8f, 0.2f);
             var glass = new Color(0.06f, 0.09f, 0.14f);
-            Prim.Box(t, new Vector3(0, 0.62f, 0), new Vector3(1.95f, 0.6f, 5.6f), white, false, 0.95f, 0.6f);
+            Body(v, Prim.Box(t, new Vector3(0, 0.62f, 0), new Vector3(1.95f, 0.6f, 5.6f), white, false, 0.95f, 0.6f));
             Prim.Box(t, new Vector3(0, 1.15f, -0.4f), new Vector3(1.75f, 0.5f, 3.7f), glass, false, 1f, 0.5f);
-            Prim.Box(t, new Vector3(0, 1.43f, -0.4f), new Vector3(1.8f, 0.08f, 3.8f), white, false, 0.95f, 0.6f);
+            Body(v, Prim.Box(t, new Vector3(0, 1.43f, -0.4f), new Vector3(1.8f, 0.08f, 3.8f), white, false, 0.95f, 0.6f));
             foreach (float x in new[] { -0.98f, 0.98f }) Prim.Box(t, new Vector3(x, 0.72f, 0), new Vector3(0.03f, 0.1f, 5.6f), gold, false, 0.9f, 1f);
             Prim.Box(t, new Vector3(0, 0.45f, 2.82f), new Vector3(1.98f, 0.22f, 0.2f), gold, false, 0.9f, 1f);
             Prim.Box(t, new Vector3(0, 0.45f, -2.82f), new Vector3(1.98f, 0.22f, 0.2f), gold, false, 0.9f, 1f);
@@ -226,9 +237,9 @@ namespace SheruBhai
             var gold = new Color(1f, 0.8f, 0.2f);
             var chrome = new Color(0.85f, 0.85f, 0.9f);
             var glass = new Color(0.1f, 0.14f, 0.2f);
-            Prim.Box(t, new Vector3(0, 0.8f, 0), new Vector3(2.0f, 0.8f, 4.4f), black, false, 0.9f, 0.6f);
+            Body(v, Prim.Box(t, new Vector3(0, 0.8f, 0), new Vector3(2.0f, 0.8f, 4.4f), black, false, 0.9f, 0.6f));
             Prim.Box(t, new Vector3(0, 1.5f, -0.3f), new Vector3(1.85f, 0.7f, 2.9f), glass, false, 1f, 0.5f);
-            Prim.Box(t, new Vector3(0, 1.9f, -0.3f), new Vector3(1.9f, 0.08f, 3.0f), black, false, 0.9f, 0.6f);
+            Body(v, Prim.Box(t, new Vector3(0, 1.9f, -0.3f), new Vector3(1.9f, 0.08f, 3.0f), black, false, 0.9f, 0.6f));
             foreach (float x in new[] { -0.75f, 0.75f }) Prim.Box(t, new Vector3(x, 2.0f, -0.3f), new Vector3(0.06f, 0.06f, 2.8f), chrome, false, 0.9f, 1f);
             Prim.Box(t, new Vector3(0, 0.55f, 2.22f), new Vector3(2.05f, 0.25f, 0.2f), gold, false, 0.9f, 1f);
             Prim.Box(t, new Vector3(0, 0.55f, -2.22f), new Vector3(2.05f, 0.25f, 0.2f), gold, false, 0.9f, 1f);
@@ -249,6 +260,8 @@ namespace SheruBhai
             Wheel(v, t, new Vector3(1.05f, 0.45f, -1.4f), 0.45f, 0.32f, chrome, false);
         }
 
+        static void Body(Vehicle v, GameObject g) { v.body.Add(g.GetComponent<Renderer>()); }
+
         static Transform Wheel(Vehicle v, Transform parent, Vector3 pos, float radius, float width, Color rim, bool front)
         {
             var pivot = new GameObject("Wheel").transform;
@@ -257,6 +270,7 @@ namespace SheruBhai
             Prim.Make(PrimitiveType.Cylinder, pivot, Vector3.zero, new Vector3(radius * 2f, width * 0.5f, radius * 2f), Tire, false, 0.1f).transform.localRotation = Quaternion.Euler(0, 0, 90);
             var r = Prim.Make(PrimitiveType.Cylinder, pivot, Vector3.zero, new Vector3(radius * 1.2f, width * 0.55f, radius * 1.2f), rim, false, 0.8f, 0.9f);
             r.transform.localRotation = Quaternion.Euler(0, 0, 90);
+            v.rims.Add(r.GetComponent<Renderer>());
             if (front) v.frontWheels.Add(pivot); else v.wheels.Add(pivot);
             return pivot;
         }
@@ -266,9 +280,9 @@ namespace SheruBhai
             float metal = diamond ? 0.6f : 0.95f;
             float smooth = diamond ? 1f : 0.85f;
             var glass = new Color(0.08f, 0.12f, 0.18f);
-            Prim.Box(t, new Vector3(0, 0.62f, 0), new Vector3(1.9f, 0.55f, 4.2f), body, false, smooth, metal);
+            Body(v, Prim.Box(t, new Vector3(0, 0.62f, 0), new Vector3(1.9f, 0.55f, 4.2f), body, false, smooth, metal));
             Prim.Box(t, new Vector3(0, 1.12f, -0.25f), new Vector3(1.7f, 0.5f, 2.1f), glass, false, 1f, 0.5f);
-            Prim.Box(t, new Vector3(0, 1.4f, -0.25f), new Vector3(1.75f, 0.08f, 2.15f), body, false, smooth, metal);
+            Body(v, Prim.Box(t, new Vector3(0, 1.4f, -0.25f), new Vector3(1.75f, 0.08f, 2.15f), body, false, smooth, metal));
             Prim.Box(t, new Vector3(0, 0.45f, 2.12f), new Vector3(1.95f, 0.22f, 0.2f), trim, false, 0.9f, 1f);
             Prim.Box(t, new Vector3(0, 0.45f, -2.12f), new Vector3(1.95f, 0.22f, 0.2f), trim, false, 0.9f, 1f);
             Prim.Make(PrimitiveType.Sphere, t, new Vector3(-0.65f, 0.7f, 2.1f), Vector3.one * 0.28f, Color.white, false, 1f);
@@ -326,6 +340,69 @@ namespace SheruBhai
             Wheel(v, t, new Vector3(0.95f, 0.9f, -0.9f), 0.9f, 0.5f, yellow, false);
             Wheel(v, t, new Vector3(-0.65f, 0.45f, 1.2f), 0.45f, 0.3f, yellow, true);
             Wheel(v, t, new Vector3(0.65f, 0.45f, 1.2f), 0.45f, 0.3f, yellow, true);
+        }
+
+        static void Boat(Vehicle v, Transform t)
+        {
+            var white = new Color(0.96f, 0.97f, 1f);
+            var blue = new Color(0.08f, 0.3f, 0.75f);
+            var gold = new Color(1f, 0.8f, 0.2f);
+            var glass = new Color(0.1f, 0.2f, 0.3f);
+            Prim.Box(t, new Vector3(0, 0.45f, 0), new Vector3(1.9f, 0.55f, 4.4f), white, false, 0.95f, 0.4f);                       // hull
+            Prim.Box(t, new Vector3(0, 0.12f, -0.2f), new Vector3(1.5f, 0.3f, 4.0f), blue, false, 0.9f, 0.4f);                        // keel
+            var bow = Prim.Box(t, new Vector3(0, 0.55f, 2.55f), new Vector3(1.5f, 0.4f, 1.8f), white, false, 0.95f, 0.4f);           // pointed bow
+            bow.transform.localRotation = Quaternion.Euler(-14, 0, 0);
+            Prim.Box(t, new Vector3(0, 0.76f, 0.9f), new Vector3(1.7f, 0.06f, 1.9f), blue, false, 0.9f, 0.4f);                       // foredeck
+            var wind = Prim.Box(t, new Vector3(0, 1.05f, 0.75f), new Vector3(1.5f, 0.55f, 0.06f), glass, false, 1f, 0.5f);            // windscreen
+            wind.transform.localRotation = Quaternion.Euler(-28, 0, 0);
+            Prim.Box(t, new Vector3(-0.45f, 0.95f, -0.5f), new Vector3(0.5f, 0.35f, 0.5f), new Color(0.15f, 0.1f, 0.08f), false, 0.4f); // seats
+            Prim.Box(t, new Vector3(0.45f, 0.95f, -0.5f), new Vector3(0.5f, 0.35f, 0.5f), new Color(0.15f, 0.1f, 0.08f), false, 0.4f);
+            Prim.Box(t, new Vector3(0, 0.95f, -1.4f), new Vector3(1.4f, 0.4f, 0.5f), new Color(0.15f, 0.1f, 0.08f), false, 0.4f);      // rear bench
+            foreach (float x in new[] { -0.96f, 0.96f }) Prim.Box(t, new Vector3(x, 0.62f, 0), new Vector3(0.04f, 0.08f, 4.2f), gold, false, 0.9f, 1f);
+            Prim.Box(t, new Vector3(0, 0.55f, -2.3f), new Vector3(0.45f, 0.8f, 0.45f), new Color(0.06f, 0.06f, 0.07f), false, 0.7f, 0.5f);   // outboard engine
+            Prim.Box(t, new Vector3(0, 0.1f, -2.55f), new Vector3(0.12f, 0.4f, 0.3f), new Color(0.5f, 0.5f, 0.55f), false, 0.8f, 0.9f);
+            foreach (float x in new[] { -0.95f, 0.95f }) Prim.Glow(PrimitiveType.Cube, t, new Vector3(x, 0.3f, 0), new Vector3(0.04f, 0.04f, 4.0f), new Color(0.2f, 0.9f, 1f), 2.5f);
+            Prim.Glow(PrimitiveType.Sphere, t, new Vector3(0, 0.85f, 3.2f), Vector3.one * 0.2f, Color.white, 2.5f);                 // bow light
+            Gems.Diamond(t, new Vector3(0, 0.95f, 2.2f), 0.2f, new Color(0.75f, 0.95f, 1f));
+        }
+
+        static void Heli(Vehicle v, Transform t)
+        {
+            var body = new Color(0.07f, 0.07f, 0.1f);
+            var gold = new Color(1f, 0.8f, 0.2f);
+            var glass = new Color(0.25f, 0.45f, 0.65f);
+            var steel = new Color(0.55f, 0.55f, 0.6f);
+            Prim.Make(PrimitiveType.Sphere, t, new Vector3(0, 1.25f, 0.1f), new Vector3(1.9f, 1.7f, 3.4f), body, false, 0.9f, 0.5f);       // fuselage
+            Prim.Make(PrimitiveType.Sphere, t, new Vector3(0, 1.3f, 1.05f), new Vector3(1.6f, 1.3f, 1.7f), glass, false, 1f, 0.5f);        // cockpit glass
+            Prim.Box(t, new Vector3(0, 1.45f, -2.9f), new Vector3(0.38f, 0.38f, 3.3f), body, false, 0.9f, 0.5f);                          // tail boom
+            Prim.Box(t, new Vector3(0, 1.85f, -4.4f), new Vector3(0.1f, 0.95f, 0.8f), gold, false, 0.9f, 1f);                              // tail fin
+            Prim.Box(t, new Vector3(0, 1.45f, -4.3f), new Vector3(1.2f, 0.07f, 0.45f), body, false, 0.9f, 0.5f);                           // tail plane
+            Prim.Box(t, new Vector3(0, 1.28f, 0.1f), new Vector3(1.95f, 0.06f, 3.3f), gold, false, 0.9f, 1f);                              // gold belt line
+            Prim.Make(PrimitiveType.Cylinder, t, new Vector3(0, 2.25f, 0.1f), new Vector3(0.18f, 0.25f, 0.18f), steel, false, 0.8f, 0.9f); // mast
+            // main rotor (spins in Vehicle.Update)
+            var rotor = new GameObject("Rotor").transform;
+            rotor.SetParent(t, false);
+            rotor.localPosition = new Vector3(0, 2.55f, 0.1f);
+            Prim.Box(rotor, Vector3.zero, new Vector3(6.4f, 0.05f, 0.28f), new Color(0.12f, 0.12f, 0.14f), false, 0.7f, 0.5f);
+            var cross = Prim.Box(rotor, Vector3.zero, new Vector3(6.4f, 0.05f, 0.28f), new Color(0.12f, 0.12f, 0.14f), false, 0.7f, 0.5f);
+            cross.transform.localRotation = Quaternion.Euler(0, 90, 0);
+            Prim.Make(PrimitiveType.Sphere, rotor, Vector3.zero, Vector3.one * 0.3f, gold, false, 0.9f, 1f);
+            v.rotor = rotor;
+            // tail rotor
+            var tail = new GameObject("TailRotor").transform;
+            tail.SetParent(t, false);
+            tail.localPosition = new Vector3(0.18f, 1.9f, -4.5f);
+            Prim.Box(tail, Vector3.zero, new Vector3(0.04f, 1.2f, 0.1f), new Color(0.12f, 0.12f, 0.14f), false, 0.7f, 0.5f);
+            v.tailRotor = tail;
+            // skids
+            foreach (float x in new[] { -0.85f, 0.85f })
+            {
+                Prim.Box(t, new Vector3(x, 0.08f, 0.1f), new Vector3(0.1f, 0.08f, 3.2f), steel, false, 0.8f, 0.9f);
+                Prim.Box(t, new Vector3(x * 0.9f, 0.45f, 0.9f), new Vector3(0.07f, 0.8f, 0.07f), steel, false, 0.8f, 0.9f);
+                Prim.Box(t, new Vector3(x * 0.9f, 0.45f, -0.7f), new Vector3(0.07f, 0.8f, 0.07f), steel, false, 0.8f, 0.9f);
+            }
+            Prim.Glow(PrimitiveType.Sphere, t, new Vector3(0, 0.9f, 1.95f), Vector3.one * 0.25f, Color.white, 2.5f);                     // landing light
+            Prim.Glow(PrimitiveType.Sphere, t, new Vector3(0, 2.1f, -4.6f), Vector3.one * 0.14f, Color.red, 3f);                          // beacon
         }
 
         static void Bike(Vehicle v, Transform t)

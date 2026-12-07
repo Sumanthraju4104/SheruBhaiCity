@@ -14,9 +14,9 @@ namespace SheruBhai
         public static Vector2 UiMove;
         public static bool UiFire;
         // driving pedals (on-screen): steer left/right on the left side, accelerator/reverse on the right side
-        public static bool DriveLeft, DriveRight, DriveGas, DriveRev;
+        public static bool DriveLeft, DriveRight, DriveGas, DriveRev, DriveNitro, DriveUp, DriveDown;
         public static Vector2 UiLook;           // accumulated drag pixels, consumed every frame
-        static bool pendInteract, pendReload, pendSwitch, pendJump;
+        static bool pendInteract, pendReload, pendSwitch, pendJump, pendHorn;
 
         public static Vector2 Move { get; private set; }
         public static bool Fire { get; private set; }
@@ -24,6 +24,10 @@ namespace SheruBhai
         public static bool ReloadPressed { get; private set; }
         public static bool SwitchPressed { get; private set; }
         public static bool JumpPressed { get; private set; }
+        public static bool HornPressed { get; private set; }
+        public static bool Nitro { get; private set; }
+        public static bool FlyUp { get; private set; }
+        public static bool FlyDown { get; private set; }
         public static Vector2 LookDelta { get; private set; }
         public static bool Blocked;             // true while a menu is open
 
@@ -31,6 +35,7 @@ namespace SheruBhai
         public static void PressReload() { pendReload = true; }
         public static void PressSwitch() { pendSwitch = true; }
         public static void PressJump() { pendJump = true; }
+        public static void PressHorn() { pendHorn = true; }
 
         void Update()
         {
@@ -39,9 +44,10 @@ namespace SheruBhai
 
             Vector2 mv = UiMove;
             bool fire = UiFire;
-            bool inter = pendInteract, rel = pendReload, sw = pendSwitch, jump = pendJump;
+            bool inter = pendInteract, rel = pendReload, sw = pendSwitch, jump = pendJump, horn = pendHorn;
             Vector2 look = UiLook;
-            pendInteract = pendReload = pendSwitch = pendJump = false;
+            pendInteract = pendReload = pendSwitch = pendJump = pendHorn = false;
+            bool nitro = DriveNitro, up = DriveUp, down = DriveDown;
             UiLook = Vector2.zero;
 
             if (DriveLeft || DriveRight || DriveGas || DriveRev)
@@ -56,12 +62,16 @@ namespace SheruBhai
                 if (kb.eKey.wasPressedThisFrame) inter = true;
                 if (kb.rKey.wasPressedThisFrame) rel = true;
                 if (kb.qKey.wasPressedThisFrame) sw = true;
+                if (kb.hKey.wasPressedThisFrame) horn = true;
+                if (kb.nKey.isPressed) nitro = true;
+                if (kb.zKey.isPressed) up = true;
+                if (kb.xKey.isPressed) down = true;
                 if (kb.jKey.wasPressedThisFrame || kb.leftShiftKey.wasPressedThisFrame) jump = true;
             }
             if (ms != null && ms.rightButton.isPressed)
                 look += ms.delta.ReadValue();
 
-            if (Blocked) { mv = Vector2.zero; fire = false; inter = rel = sw = jump = false; look = Vector2.zero; }
+            if (Blocked) { mv = Vector2.zero; fire = false; inter = rel = sw = jump = horn = nitro = up = down = false; look = Vector2.zero; }
 
             Move = Vector2.ClampMagnitude(mv, 1f);
             Fire = fire;
@@ -69,6 +79,8 @@ namespace SheruBhai
             ReloadPressed = rel;
             SwitchPressed = sw;
             JumpPressed = jump;
+            HornPressed = horn;
+            Nitro = nitro; FlyUp = up; FlyDown = down;
             LookDelta = look;
         }
     }

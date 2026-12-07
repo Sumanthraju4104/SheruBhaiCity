@@ -6,6 +6,43 @@ namespace SheruBhai
     public static partial class World
     {
         public static readonly Vector3 StuntPark = new Vector3(170, 0, 165);
+        public static readonly Vector3 PondCenter = new Vector3(70, 0, -55);
+        /// <summary>Half-width (x) and half-depth (z) of the oval pond.</summary>
+        public static readonly Vector2 PondRadius = new Vector2(22f, 17f);
+        public static readonly Vector3 Helipad = new Vector3(197, 0, 196);
+        public static readonly System.Collections.Generic.Dictionary<VehicleKind, Vehicle> SpecialVehicles = new System.Collections.Generic.Dictionary<VehicleKind, Vehicle>();
+
+        /// <summary>Wooden dock and speedboat at the pond, helipad with helicopter at the stunt park.</summary>
+        static void WaterAndAir()
+        {
+            var wood = new Color(0.45f, 0.3f, 0.16f);
+            var dark = new Color(0.3f, 0.2f, 0.1f);
+            var gold = new Color(1f, 0.8f, 0.2f);
+            // dock on the west bank, pointing into the water
+            Vector3 d = PondCenter + new Vector3(-PondRadius.x - 3f, 0, 0);
+            Prim.Box(root, d + new Vector3(5f, 0.35f, 0), new Vector3(12f, 0.2f, 3.2f), wood, false, 0.1f);
+            for (float x = 0; x <= 10f; x += 2.5f)
+                foreach (float z in new[] { -1.4f, 1.4f })
+                    Prim.Box(root, d + new Vector3(x, 0.15f, z), new Vector3(0.25f, 0.9f, 0.25f), dark, false, 0.1f);
+            Prim.Label(root, "BOAT DOCK", d + new Vector3(-1.5f, 2.6f, 0), 0.9f, gold, 90f);
+            var boat = VehicleBuilder.Spawn(VehicleDefs.Boat, PondCenter + new Vector3(-PondRadius.x + 8f, 0.05f, 3.5f), 90f);
+            boat.transform.SetParent(root, true);
+            SpecialVehicles[VehicleKind.SpeedBoat] = boat;
+            Blip.Add(boat.transform, new Color(0.2f, 0.8f, 1f), 7f);
+
+            // helipad
+            var pad = new Color(0.2f, 0.2f, 0.23f);
+            Prim.Make(PrimitiveType.Cylinder, root, Helipad + Vector3.up * 0.04f, new Vector3(17f, 0.06f, 17f), pad, false, 0.2f);
+            Prim.Glow(PrimitiveType.Cylinder, root, Helipad + Vector3.up * 0.08f, new Vector3(15f, 0.02f, 15f), new Color(1f, 0.8f, 0.2f), 1.8f);
+            Prim.Make(PrimitiveType.Cylinder, root, Helipad + Vector3.up * 0.1f, new Vector3(14.2f, 0.02f, 14.2f), pad, false, 0.2f);
+            Prim.Box(root, Helipad + new Vector3(-1.6f, 0.13f, 0), new Vector3(0.7f, 0.02f, 5.5f), Color.white, false);
+            Prim.Box(root, Helipad + new Vector3(1.6f, 0.13f, 0), new Vector3(0.7f, 0.02f, 5.5f), Color.white, false);
+            Prim.Box(root, Helipad + new Vector3(0, 0.13f, 0), new Vector3(3.2f, 0.02f, 0.7f), Color.white, false);
+            var heli = VehicleBuilder.Spawn(VehicleDefs.Heli, Helipad + new Vector3(0, 0.1f, 0), 270f);
+            heli.transform.SetParent(root, true);
+            SpecialVehicles[VehicleKind.Helicopter] = heli;
+            Blip.Add(heli.transform, new Color(1f, 0.8f, 0.2f), 7f);
+        }
 
         // ------------------------------------------------------------------ colony roads
         static void RoadSeg(bool alongX, float fixedCoord, float a, float b, float width = 8f, bool furniture = true)

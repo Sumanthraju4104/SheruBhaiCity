@@ -54,7 +54,7 @@ namespace SheruBhai
         public static List<VehicleDef> MyVehicles()
         {
             var list = new List<VehicleDef>();
-            foreach (var arr in new[] { VehicleDefs.Home, VehicleDefs.All, VehicleDefs.Rare })
+            foreach (var arr in new[] { VehicleDefs.Home, VehicleDefs.All, VehicleDefs.Rare, VehicleDefs.Special })
                 foreach (var d in arr)
                     if ((OwnedVehicles.Contains((int)d.kind) || IsRented(d.kind)) && !list.Exists(x => x.kind == d.kind)) list.Add(d);
             return list;
@@ -65,6 +65,16 @@ namespace SheruBhai
         {
             if (Player == null) return;
             if (Player.vehicle != null) { Hud.Toast("Get out of the vehicle first."); return; }
+            if (VehicleDefs.IsSpecial(kind))
+            {
+                Vehicle sv;
+                if (World.SpecialVehicles.TryGetValue(kind, out sv) && sv != null)
+                {
+                    Hud.PinTo(sv.transform.position, sv.def.name);
+                    Hud.Toast(sv.def.name + " is at " + VehicleDefs.Where(kind) + ". Follow the map pin!", 4f);
+                }
+                return;
+            }
             Vehicle v;
             if (!World.HomeVehicles.TryGetValue(kind, out v) && !World.GarageVehicles.TryGetValue(kind, out v)) World.ShowroomVehicles.TryGetValue(kind, out v);
             if (v == null) { Hud.Toast("That vehicle is not available."); return; }
@@ -79,6 +89,17 @@ namespace SheruBhai
             v.ResetTo(pos, pt.eulerAngles.y);
             foreach (var o in previous) SendHome(o);       // the earlier vehicle goes back to the garage
             Hud.Toast(v.def.name + " is waiting in front of you. Press " + (v.def.open ? "RIDE" : "DRIVE") + ".", 3.5f);
+        }
+
+        /// <summary>Pay for the next paint / neon / wheel / spoiler option on the car Sheru is driving.</summary>
+        public static void TuneVehicle(int what)
+        {
+            var v = Player != null ? Player.vehicle : null;
+            if (v == null || !Tuning.Customisable(v.def.kind)) return;
+            int cost = Tuning.Cost(v.def.kind, what);
+            if (cost > 0 && !SpendMoney(cost)) return;
+            Tuning.Cycle(v, what);
+            Sfx.Cash(Camera.main.transform.position);
         }
 
         // ---- phone-called / used vehicles: only one stays out with Sheru, the rest go back to the garage ----
@@ -580,8 +601,17 @@ namespace SheruBhai
             {
                 if (Player.vehicle != null)
                 {
-                    prompt = "EXIT";
-                    pendingAction = () => Player.ExitVehicle();
+                    var dv = Player.vehicle;
+                    if (dv.def.kind == VehicleKind.Helicopter && dv.transform.position.y > 2.5f)
+                    {
+                        prompt = "LAND TO EXIT";
+                        pendingAction = () => Hud.Toast("Land the helicopter first - hold DOWN.");
+                    }
+                    else
+                    {
+                        prompt = "EXIT";
+                        pendingAction = () => Player.ExitVehicle();
+                    }
                 }
                 else
                 {
