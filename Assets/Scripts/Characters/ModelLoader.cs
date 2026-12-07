@@ -135,6 +135,11 @@ namespace SheruBhai
             rig = r; modelRoot = root; hips = hipsBone; hand = handBone; clip = walk;
             if (hips != null) hipsBindLocal = modelRoot.InverseTransformPoint(hips.position);
 
+            // remember every bone's bind scale: some Mixamo/Blender clips carry scale curves (100x) that blow the mesh up
+            bones = modelRoot.GetComponentsInChildren<Transform>(true);
+            bindScales = new Vector3[bones.Length];
+            for (int i = 0; i < bones.Length; i++) bindScales[i] = bones[i].localScale;
+
             // gun follows the right hand instead of the (hidden) primitive arm
             if (rig.gun != null && rig.muzzle != null)
             {
@@ -167,6 +172,8 @@ namespace SheruBhai
 
         public float targetHeight = 1.75f;
         int frames;
+        Transform[] bones;
+        Vector3[] bindScales;
 
         /// <summary>After the animation has run a few frames, measure the real skinned mesh and correct the size if it is off.</summary>
         void Refit()
@@ -229,6 +236,11 @@ namespace SheruBhai
 
         void LateUpdate()
         {
+            // ignore any scale animation in the clip (keeps the bind-pose bone scales; the model root itself is not touched)
+            if (bones != null)
+                for (int i = 1; i < bones.Length; i++) // index 0 is the model root
+                    bones[i].localScale = bindScales[i];
+
             // cancel the forward travel baked into the clip: keep the hips over the character
             if (hips != null)
             {
