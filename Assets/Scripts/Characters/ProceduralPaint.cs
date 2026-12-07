@@ -15,10 +15,11 @@ namespace SheruBhai
     public class ProceduralPaint : MonoBehaviour
     {
         // ---------------- colours (fur / mane / shoes never change; suit parts come from the outfit) ----------------
-        public Color furColor = new Color(0.88f, 0.63f, 0.27f);
-        public Color muzzleColor = new Color(0.97f, 0.84f, 0.58f);
-        public Color maneColor = new Color(0.42f, 0.2f, 0.07f);
-        public Color maneTipColor = new Color(0.22f, 0.1f, 0.04f);
+        // face, hair (mane) and hands all share one colour: #C17A32
+        public Color furColor = new Color(0.757f, 0.478f, 0.196f);
+        public Color muzzleColor = new Color(0.757f, 0.478f, 0.196f);
+        public Color maneColor = new Color(0.757f, 0.478f, 0.196f);
+        public Color maneTipColor = new Color(0.757f, 0.478f, 0.196f);
         public Color shoeColor = new Color(0.07f, 0.05f, 0.04f);
         public Color noseColor = new Color(0.12f, 0.06f, 0.06f);
         public Color shirtColor = new Color(0.97f, 0.97f, 0.97f);
@@ -83,7 +84,7 @@ namespace SheruBhai
                     float hy = fromHips.y / height;
                     p.region[i] = Classify(bn, dx, dy, dz, hx, hy, hz);
                     float noise = Mathf.PerlinNoise(w.x * 23f + 11f, w.y * 23f + w.z * 17f);
-                    p.tone[i] = 0.9f + 0.2f * noise;
+                    p.tone[i] = 0.97f + 0.06f * noise;
                     p.tip[i] = Mathf.Clamp01(new Vector2(dx, dz).magnitude / 0.09f);
                 }
                 parts.Add(p);
@@ -152,8 +153,8 @@ namespace SheruBhai
                 case R.Shoe: c = shoeColor; break;
                 case R.Nose: c = noseColor; break;
                 case R.Jacket: c = jacket * (0.96f + 0.08f * tone); break;
-                case R.Pants: c = pants * (0.96f + 0.08f * tone); break;
-                case R.Shirt: c = shirtColor; break;
+                case R.Pants: c = jacket * 0.88f * (0.96f + 0.08f * tone); break;   // trousers: a slightly darker shade of the same suit
+                case R.Shirt: c = jacket * (0.96f + 0.08f * tone); break;   // the whole suit takes the outfit colour
                 case R.Tie: c = accent; break;
                 default: c = new Color(1f, 0.8f, 0.2f); break;
             }

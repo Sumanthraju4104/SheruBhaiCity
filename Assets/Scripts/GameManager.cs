@@ -201,6 +201,14 @@ namespace SheruBhai
             go.name = t == CharType.ChotaSheru ? "Chota Sheru" : t.ToString();
             var ai = go.AddComponent<CompanionAI>();
             ai.fights = fights; ai.slotAngle = angle; ai.slotDist = dist; ai.runSpeed = speed;
+            // where each one walks: Chota level with Sheru on his right, guards just behind him, fanned out so the camera sees them
+            switch (t)
+            {
+                case CharType.ChotaSheru: ai.beside = true; ai.trailDist = 0.3f; ai.sideOff = 1.5f; break;
+                case CharType.Panther: ai.trailDist = 2.3f; ai.sideOff = -1.7f; break;
+                case CharType.Cheetah: ai.trailDist = 2.5f; ai.sideOff = 1.8f; break;
+                case CharType.Bear: ai.trailDist = 3.6f; ai.sideOff = -0.2f; break;
+            }
             ai.Setup();
             companionObjs[t] = go;
         }

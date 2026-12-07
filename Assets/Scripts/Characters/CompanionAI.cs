@@ -54,7 +54,8 @@ namespace SheruBhai
         public bool fights = true;
         public float slotAngle = 150f;     // kept for compatibility (guards now trail loosely)
         public float slotDist = 3f;
-        float trailDist, sideOff;           // personal loose spot behind Sheru (no fixed formation)
+        public float trailDist, sideOff;    // personal loose spot behind Sheru (no fixed formation)
+        public bool beside;                 // Chota Sheru walks level with Sheru, on his right
         bool catchingUp;
         public float runSpeed = 6f;
 
@@ -65,8 +66,7 @@ namespace SheruBhai
         public void Setup()
         {
             cc = GetComponent<CharacterController>();
-            trailDist = Random.Range(3.2f, 6.0f);
-            sideOff = Random.Range(-2.6f, 2.6f);
+            if (trailDist <= 0f) { trailDist = Random.Range(2.2f, 3.6f); sideOff = Random.Range(-2f, 2f); }
             health = GetComponent<Health>();
             shooter = GetComponent<Shooter>();
             anim = GetComponent<ProcAnimator>();
@@ -121,14 +121,14 @@ namespace SheruBhai
                 Vector3 fwd = p.transform.forward; fwd.y = 0; fwd.Normalize();
                 Vector3 rel = transform.position - sheru; rel.y = 0;
                 float ahead = Vector3.Dot(rel, fwd);
-                if (ahead > -0.8f && rel.magnitude < 14f) catchingUp = true;          // never ahead of Sheru
-                if (rel.magnitude > trailDist + 2.5f) catchingUp = true;
+                if (ahead > (beside ? 0.9f : -0.8f) && rel.magnitude < 14f) catchingUp = true;          // guards never get ahead of Sheru
+                if (rel.magnitude > trailDist + 2.0f) catchingUp = true;
                 Vector3 spot = BehindPos(p.transform);
                 Vector3 to = spot - transform.position; to.y = 0;
                 float d = to.magnitude;
                 if (catchingUp)
                 {
-                    if (d < 1.0f) catchingUp = false;
+                    if (d < 0.7f) catchingUp = false;
                     else move = to.normalized * Mathf.Clamp01(d / 2.5f + 0.35f);
                 }
                 if (move.sqrMagnitude > 0.01f) Nav.FaceFlat(transform, move, 10f);
