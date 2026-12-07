@@ -16,19 +16,21 @@ namespace SheruBhai
         // driving pedals (on-screen): steer left/right on the left side, accelerator/reverse on the right side
         public static bool DriveLeft, DriveRight, DriveGas, DriveRev;
         public static Vector2 UiLook;           // accumulated drag pixels, consumed every frame
-        static bool pendInteract, pendReload, pendSwitch;
+        static bool pendInteract, pendReload, pendSwitch, pendJump;
 
         public static Vector2 Move { get; private set; }
         public static bool Fire { get; private set; }
         public static bool InteractPressed { get; private set; }
         public static bool ReloadPressed { get; private set; }
         public static bool SwitchPressed { get; private set; }
+        public static bool JumpPressed { get; private set; }
         public static Vector2 LookDelta { get; private set; }
         public static bool Blocked;             // true while a menu is open
 
         public static void PressInteract() { pendInteract = true; }
         public static void PressReload() { pendReload = true; }
         public static void PressSwitch() { pendSwitch = true; }
+        public static void PressJump() { pendJump = true; }
 
         void Update()
         {
@@ -37,9 +39,9 @@ namespace SheruBhai
 
             Vector2 mv = UiMove;
             bool fire = UiFire;
-            bool inter = pendInteract, rel = pendReload, sw = pendSwitch;
+            bool inter = pendInteract, rel = pendReload, sw = pendSwitch, jump = pendJump;
             Vector2 look = UiLook;
-            pendInteract = pendReload = pendSwitch = false;
+            pendInteract = pendReload = pendSwitch = pendJump = false;
             UiLook = Vector2.zero;
 
             if (DriveLeft || DriveRight || DriveGas || DriveRev)
@@ -54,17 +56,19 @@ namespace SheruBhai
                 if (kb.eKey.wasPressedThisFrame) inter = true;
                 if (kb.rKey.wasPressedThisFrame) rel = true;
                 if (kb.qKey.wasPressedThisFrame) sw = true;
+                if (kb.jKey.wasPressedThisFrame || kb.leftShiftKey.wasPressedThisFrame) jump = true;
             }
             if (ms != null && ms.rightButton.isPressed)
                 look += ms.delta.ReadValue();
 
-            if (Blocked) { mv = Vector2.zero; fire = false; inter = rel = sw = false; look = Vector2.zero; }
+            if (Blocked) { mv = Vector2.zero; fire = false; inter = rel = sw = jump = false; look = Vector2.zero; }
 
             Move = Vector2.ClampMagnitude(mv, 1f);
             Fire = fire;
             InteractPressed = inter;
             ReloadPressed = rel;
             SwitchPressed = sw;
+            JumpPressed = jump;
             LookDelta = look;
         }
     }

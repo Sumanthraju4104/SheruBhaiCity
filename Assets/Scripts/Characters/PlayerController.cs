@@ -25,7 +25,7 @@ namespace SheruBhai
             anim = GetComponent<ProcAnimator>();
         }
 
-        float latchedYaw, nextHint;
+        float latchedYaw, nextHint, vy, airTime;
         bool stickWasActive;
 
         void Update()
@@ -40,7 +40,7 @@ namespace SheruBhai
 
             if (vehicle != null)
             {
-                anim.speed = 0; anim.seated = true; anim.aiming = false;
+                anim.speed = 0; anim.seated = true; anim.aiming = false; anim.airborne = false; vy = 0f;
                 return;
             }
             anim.seated = false;
@@ -54,7 +54,14 @@ namespace SheruBhai
             stickWasActive = stickActive;
             Quaternion moveRot = Quaternion.Euler(0, stickActive ? latchedYaw : CameraRig.Yaw, 0);
             Vector3 dir = moveRot * new Vector3(mv.x, 0, mv.y);
-            cc.SimpleMove(dir * Balance.PlayerSpeed);
+            // gravity + jump (CharacterController.Move so he can leave the ground)
+            bool grounded = cc.isGrounded;
+            if (grounded && vy < 0f) vy = -2f;
+            if (grounded) airTime = 0f; else airTime += Time.deltaTime;
+            if (GameInput.JumpPressed && grounded && !sleeping) { vy = 8.5f; }
+            vy -= 24f * Time.deltaTime;
+            cc.Move((dir * Balance.PlayerSpeed + Vector3.up * vy) * Time.deltaTime);
+            anim.airborne = airTime > 0.12f;
             anim.speed = mv.magnitude;
 
             if (Time.time >= nextTargetSearch) { target = FindTarget(); nextTargetSearch = Time.time + 0.15f; }

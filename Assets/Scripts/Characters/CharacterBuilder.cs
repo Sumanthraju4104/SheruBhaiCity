@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace SheruBhai
 {
-    public enum CharType { Sheru, ChotaSheru, Panther, Cheetah, Bear, Hyena, HyenaBoss }
+    public enum CharType { Sheru, ChotaSheru, Panther, Cheetah, Bear, Hyena, HyenaBoss, Bull }
 
     /// <summary>Handles to the moving parts of a procedurally built character.</summary>
     public class CharRig
@@ -78,6 +78,7 @@ namespace SheruBhai
                 case CharType.Panther: return new Spec { fur = new Color(0.08f, 0.08f, 0.1f), jacket = new Color(0.035f, 0.035f, 0.04f), pants = new Color(0.035f, 0.035f, 0.04f), accent = Color.white, scale = 0.92f, torsoW = 1f };
                 case CharType.Cheetah: return new Spec { fur = new Color(0.95f, 0.8f, 0.3f), jacket = new Color(0.035f, 0.035f, 0.04f), pants = new Color(0.035f, 0.035f, 0.04f), accent = Color.white, scale = 0.89f, torsoW = 0.9f };
                 case CharType.Bear: return new Spec { fur = new Color(0.4f, 0.25f, 0.12f), jacket = new Color(0.035f, 0.035f, 0.04f), pants = new Color(0.035f, 0.035f, 0.04f), accent = new Color(1f, 0.8f, 0.2f), scale = 1.07f, torsoW = 1.3f };
+                case CharType.Bull: return new Spec { fur = new Color(0.32f, 0.19f, 0.11f), jacket = new Color(0.05f, 0.05f, 0.09f), pants = new Color(0.05f, 0.05f, 0.09f), accent = new Color(0.75f, 0.06f, 0.06f), scale = 1.12f, torsoW = 1.5f };
                 case CharType.HyenaBoss: return new Spec { fur = new Color(0.45f, 0.4f, 0.32f), jacket = new Color(0.08f, 0.08f, 0.08f), pants = new Color(0.15f, 0.1f, 0.1f), accent = new Color(1f, 0.8f, 0.2f), scale = 1.2f, torsoW = 1.2f };
                 default: return new Spec { fur = new Color(0.6f, 0.52f, 0.38f), jacket = new Color(0.5f, 0.1f, 0.1f), pants = new Color(0.3f, 0.25f, 0.2f), accent = Color.black, scale = 1f, torsoW = 1f };
             }
@@ -95,6 +96,8 @@ namespace SheruBhai
             root.localScale = Vector3.one * s.scale;
             r.root = root;
             float tw = s.torsoW;
+            bool bull = type == CharType.Bull;
+            float armT = bull ? 0.26f : 0.17f;     // bulls have big muscular arms
 
             // torso
             var torso = P(PrimitiveType.Capsule, root, new Vector3(0, 1.18f, 0), new Vector3(0.6f * tw, 0.4f, 0.34f * (0.5f + tw * 0.5f)), s.jacket, 0.35f);   // rounded torso
@@ -126,9 +129,10 @@ namespace SheruBhai
                 var pivot = new GameObject(i == 0 ? "ArmL" : "ArmR").transform;
                 pivot.SetParent(root, false);
                 pivot.localPosition = new Vector3((0.36f * tw + 0.04f) * side, 1.45f, 0);
-                var arm = P(PrimitiveType.Capsule, pivot, new Vector3(0, -0.31f, 0), new Vector3(0.17f, 0.31f, 0.17f), s.jacket, 0.35f);
+                var arm = P(PrimitiveType.Capsule, pivot, new Vector3(0, -0.31f, 0), new Vector3(armT, 0.31f, armT), s.jacket, 0.35f);
                 arms[i] = arm.GetComponent<Renderer>();
-                P(PrimitiveType.Sphere, pivot, new Vector3(0, -0.64f, 0), Vector3.one * 0.15f, s.fur);
+                P(PrimitiveType.Sphere, pivot, new Vector3(0, -0.64f, 0), Vector3.one * (bull ? 0.2f : 0.15f), s.fur);
+                if (bull) P(PrimitiveType.Sphere, pivot, new Vector3(0, -0.17f, 0.02f), new Vector3(0.3f, 0.26f, 0.28f), s.jacket, 0.35f);   // bulging biceps
                 if (i == 0) r.armL = pivot; else r.armR = pivot;
             }
             r.arms = arms;
@@ -141,7 +145,7 @@ namespace SheruBhai
                 P(PrimitiveType.Cylinder, root, new Vector3(0, 1.57f, 0), new Vector3(0.15f, 0.07f, 0.15f), s.fur, 0.1f);
                 foreach (float sd in new[] { -1f, 1f })
                 {
-                    P(PrimitiveType.Sphere, root, new Vector3((jw * 0.5f + 0.03f) * sd, 1.46f, 0), new Vector3(0.2f, 0.17f, 0.22f), s.jacket, 0.35f);                    // shoulder
+                    P(PrimitiveType.Sphere, root, new Vector3((jw * 0.5f + 0.03f) * sd, 1.46f, 0), new Vector3(0.2f, 0.17f, 0.22f) * (bull ? 1.4f : 1f), s.jacket, 0.35f);                    // shoulder
                     var lp = P(PrimitiveType.Cube, root, new Vector3(0.1f * sd, 1.36f, 0.157f * (0.5f + tw * 0.5f)), new Vector3(0.07f, 0.34f, 0.02f), lapel, 0.4f);   // lapel
                     lp.transform.localRotation = Quaternion.Euler(0, 0, -22f * sd);
                     var cl = P(PrimitiveType.Cube, root, new Vector3(0.065f * sd, 1.5f, 0.15f), new Vector3(0.07f, 0.05f, 0.04f), shirtCol, 0.3f);                      // collar
@@ -152,6 +156,14 @@ namespace SheruBhai
                 P(PrimitiveType.Cube, root, new Vector3(0, 0.88f, 0.16f * (0.5f + tw * 0.5f)), new Vector3(0.08f, 0.06f, 0.02f), new Color(1f, 0.8f, 0.2f), 0.9f, 1f);   // buckle
                 foreach (var armPivot in new[] { r.armL, r.armR })
                     P(PrimitiveType.Cylinder, armPivot, new Vector3(0, -0.55f, 0), new Vector3(0.15f, 0.025f, 0.15f), shirtCol, 0.3f);                                  // cuffs
+            }
+
+            if (bull)
+            {
+                // broad chest: pecs, thick neck
+                foreach (float sd in new[] { -1f, 1f })
+                    P(PrimitiveType.Sphere, root, new Vector3(0.17f * sd, 1.33f, 0.16f * (0.5f + tw * 0.5f)), new Vector3(0.28f, 0.2f, 0.16f), Color.Lerp(s.jacket, Color.white, 0.12f), 0.35f);
+                P(PrimitiveType.Cylinder, root, new Vector3(0, 1.58f, 0), new Vector3(0.28f, 0.08f, 0.26f), s.fur, 0.1f);
             }
 
             // gun in right hand
@@ -198,6 +210,7 @@ namespace SheruBhai
             Color eyeWhite = Color.white;
             Color pupil = Color.black;
 
+            bool bull = type == CharType.Bull;
             bool lion = type == CharType.Sheru || type == CharType.ChotaSheru;
             bool hyena = type == CharType.Hyena || type == CharType.HyenaBoss;
 
@@ -234,6 +247,32 @@ namespace SheruBhai
                 P(PrimitiveType.Sphere, h, new Vector3(0, -0.02f, 0.285f), Vector3.one * 0.06f, new Color(0.2f, 0.08f, 0.05f), 0.5f);
                 if (type == CharType.Sheru)
                     P(PrimitiveType.Cube, h, new Vector3(0, 0.055f, 0.215f), new Vector3(0.34f, 0.07f, 0.05f), Color.black, 0.9f, 0.3f); // sunglasses
+            }
+            else if (bull)
+            {
+                Color horn = new Color(0.95f, 0.92f, 0.78f), hornTip = new Color(0.35f, 0.3f, 0.22f);
+                Color snout = new Color(0.78f, 0.58f, 0.5f);
+                // heavy brow, wide muzzle, flared nostrils, golden nose ring, horns, side ears, forelock
+                P(PrimitiveType.Cube, h, new Vector3(0, 0.125f, 0.19f), new Vector3(0.34f, 0.045f, 0.06f), Color.Lerp(fur, Color.black, 0.45f), 0.1f);
+                P(PrimitiveType.Sphere, h, new Vector3(0, -0.11f, 0.2f), new Vector3(0.3f, 0.22f, 0.26f), snout, 0.2f);
+                P(PrimitiveType.Sphere, h, new Vector3(-0.065f, -0.07f, 0.325f), new Vector3(0.05f, 0.04f, 0.04f), Color.black, 0.5f);
+                P(PrimitiveType.Sphere, h, new Vector3(0.065f, -0.07f, 0.325f), new Vector3(0.05f, 0.04f, 0.04f), Color.black, 0.5f);
+                for (int i = 0; i < 10; i++)
+                {
+                    float a = i * Mathf.PI * 2f / 10f;
+                    P(PrimitiveType.Sphere, h, new Vector3(Mathf.Cos(a) * 0.05f, -0.15f + Mathf.Sin(a) * 0.05f, 0.335f), Vector3.one * 0.022f, new Color(1f, 0.82f, 0.2f), 0.9f, 1f);
+                }
+                foreach (float sd in new[] { -1f, 1f })
+                {
+                    var hb = P(PrimitiveType.Cylinder, h, new Vector3(0.24f * sd, 0.2f, -0.02f), new Vector3(0.085f, 0.11f, 0.085f), horn, 0.5f);
+                    hb.transform.localRotation = Quaternion.Euler(0, 0, -62f * sd);
+                    var hm = P(PrimitiveType.Cylinder, h, new Vector3(0.38f * sd, 0.3f, -0.02f), new Vector3(0.06f, 0.1f, 0.06f), horn, 0.5f);
+                    hm.transform.localRotation = Quaternion.Euler(0, 0, -25f * sd);
+                    P(PrimitiveType.Sphere, h, new Vector3(0.42f * sd, 0.42f, -0.02f), Vector3.one * 0.06f, hornTip, 0.5f);
+                    var ear = P(PrimitiveType.Sphere, h, new Vector3(0.29f * sd, 0.09f, -0.04f), new Vector3(0.17f, 0.07f, 0.11f), fur, 0.15f);
+                    ear.transform.localRotation = Quaternion.Euler(0, 0, 18f * sd);
+                }
+                P(PrimitiveType.Sphere, h, new Vector3(0, 0.2f, 0.12f), new Vector3(0.18f, 0.1f, 0.12f), Color.Lerp(fur, Color.black, 0.4f), 0.1f);
             }
             else if (type == CharType.Panther)
             {

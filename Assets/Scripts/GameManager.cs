@@ -125,6 +125,7 @@ namespace SheruBhai
         void Awake()
         {
             I = this;
+            bulls.Clear(); BullsOn = false;
             outVehicles.Clear(); vehOrigin.Clear();
             IsDead = false; MenuOpen = false; Kills = 0;
             Time.timeScale = 1f;
@@ -246,6 +247,43 @@ namespace SheruBhai
                 go.SetActive(false);
                 if (announce) Hud.Toast(go.name + " stays behind.");
             }
+        }
+
+        // ---- BODYGUARDS button: four armed bull-faced guards who follow and fight for Sheru; press again and they leave ----
+        static readonly List<GameObject> bulls = new List<GameObject>();
+        public static bool BullsOn;
+
+        static void SpawnBulls()
+        {
+            WeaponDef[] guns = { Weapons.GuardSmg, Weapons.GuardShotgun, Weapons.GuardSmg, Weapons.GuardShotgun };
+            float[] trail = { 3.2f, 3.2f, 5.0f, 5.0f };
+            float[] side = { -2.8f, 2.8f, -1.1f, 1.4f };
+            for (int i = 0; i < 4; i++)
+            {
+                Vector3 pos = Player.transform.position - Player.transform.forward * trail[i] + Player.transform.right * side[i];
+                var go = Spawner.Create(CharType.Bull, pos, Team.Sheru, Balance.BearHealth * 1.2f, guns[i], out _);
+                go.name = "Bull Guard " + (i + 1);
+                var ai = go.AddComponent<CompanionAI>();
+                ai.fights = true; ai.trailDist = trail[i]; ai.sideOff = side[i]; ai.runSpeed = 9f;
+                ai.Setup();
+                go.SetActive(false);
+                bulls.Add(go);
+            }
+        }
+
+        public static void ToggleBodyguards()
+        {
+            if (Player == null) return;
+            if (Player.vehicle != null) { Hud.Toast("Get out of the vehicle to call or dismiss the bodyguards."); return; }
+            if (bulls.Count == 0 || bulls[0] == null) { bulls.Clear(); SpawnBulls(); }
+            BullsOn = !BullsOn;
+            foreach (var b in bulls)
+            {
+                if (b == null) continue;
+                b.SetActive(BullsOn);
+                if (BullsOn) { var ai = b.GetComponent<CompanionAI>(); if (ai != null) ai.Summon(); }
+            }
+            Hud.Toast(BullsOn ? "4 Bull Bodyguards have arrived and will fight for you!" : "The Bull Bodyguards have left.", 3f);
         }
 
         void Companion(CharType t, WeaponDef w, float hp, float angle, float dist, float speed, bool fights)

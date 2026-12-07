@@ -467,7 +467,19 @@ namespace SheruBhai
 
         // sitting in a vehicle: no sit clip is needed, the legs and arms are bent after the animation each frame
         Transform lUp, rUp, lLeg, rLeg, lArm, rArm, lFore, rFore;
-        float seatBlend;
+        float seatBlend, jumpBlend;
+
+        /// <summary>Jump: knees tucked up, shins kicked back, arms swung forward (no clip needed).</summary>
+        void JumpPose()
+        {
+            if (lUp == null && rUp == null) FindSeatBones();
+            Vector3 right = modelRoot.right;
+            float w = jumpBlend;
+            Bend(lUp, -75f, right, w); Bend(rUp, -25f, right, w);
+            Bend(lLeg, 85f, right, w); Bend(rLeg, 40f, right, w);
+            Bend(lArm, -55f, right, w); Bend(rArm, -55f, right, w);
+            Bend(lFore, -50f, right, w); Bend(rFore, -50f, right, w);
+        }
 
         void FindSeatBones()
         {
@@ -544,7 +556,13 @@ namespace SheruBhai
 
             bool seated = proc != null && proc.seated && sleepPhase == 0;
             seatBlend = Mathf.MoveTowards(seatBlend, seated ? 1f : 0f, Time.unscaledDeltaTime * 6f);
-            if (seatBlend > 0.01f) SeatPose(); else KeepOnGround();
+            jumpBlend = Mathf.MoveTowards(jumpBlend, (proc != null && proc.airborne && seatBlend < 0.01f) ? 1f : 0f, Time.deltaTime * 9f);
+            if (seatBlend > 0.01f) SeatPose();
+            else
+            {
+                if (jumpBlend > 0.01f) JumpPose();
+                if (jumpBlend < 0.5f) KeepOnGround();      // while tucked in the air the model must not be pushed down
+            }
 
             // cancel the forward travel baked into the clip: keep the hips over the character
             if (hips != null)

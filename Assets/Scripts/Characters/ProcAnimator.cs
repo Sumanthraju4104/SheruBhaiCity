@@ -11,6 +11,8 @@ namespace SheruBhai
         public bool seated;
         public bool dead;
         public bool armed = true;
+        public bool airborne;     // jumping / falling
+        float airBlend;
 
         public bool kneel;        // villagers saluting Sheru
         float kneelBlend;
@@ -59,6 +61,16 @@ namespace SheruBhai
             else if (armed) target = Quaternion.Euler(-35f + swing * 0.15f, 0, 0);
             else target = Quaternion.Euler(swing * 0.9f, 0, 0);
             rig.armR.localRotation = Quaternion.Slerp(rig.armR.localRotation, target, 1f - Mathf.Exp(-16f * dt));
+
+            airBlend = Mathf.MoveTowards(airBlend, airborne ? 1f : 0f, dt * 9f);
+            if (airBlend > 0.01f)
+            {
+                // jump pose: knees tucked, one leg forward, arms thrown up
+                rig.legL.localRotation = Quaternion.Slerp(rig.legL.localRotation, Quaternion.Euler(-70f, 0, 0), airBlend);
+                rig.legR.localRotation = Quaternion.Slerp(rig.legR.localRotation, Quaternion.Euler(20f, 0, 0), airBlend);
+                rig.armL.localRotation = Quaternion.Slerp(rig.armL.localRotation, Quaternion.Euler(-150f, 0, 12f), airBlend);
+                if (!aiming) rig.armR.localRotation = Quaternion.Slerp(rig.armR.localRotation, Quaternion.Euler(-150f, 0, -12f), airBlend);
+            }
 
             kneelBlend = Mathf.MoveTowards(kneelBlend, kneel ? 1f : 0f, dt * 3f);
             float bob = Mathf.Abs(Mathf.Sin(phase)) * 0.05f * s;

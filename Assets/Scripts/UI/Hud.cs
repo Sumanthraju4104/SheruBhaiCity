@@ -116,6 +116,7 @@ namespace SheruBhai
             BuildOffer(ct);
             BuildTeam(ct);
             BuildPhone(ct);
+            BuildBodyguards(ct);
 
             toastText = UIKit.Txt(ct, "", 44, Color.white);
             UIKit.Place(toastText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -150), new Vector2(1300, 80));
@@ -205,6 +206,17 @@ namespace SheruBhai
             UIKit.Place(panel.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(450, -368), new Vector2(420, 100));
             phonePanel = panel.gameObject;
             phonePanel.SetActive(false);
+        }
+
+        GameObject bullBtnObj;
+        Image bullBtnImg;
+
+        void BuildBodyguards(Transform ct)
+        {
+            var bb = UIKit.Btn(ct, "BODYGUARDS", 26, new Color(0.45f, 0.3f, 0.2f, 0.95f), new Vector2(290, 64), () => GameManager.ToggleBodyguards());
+            UIKit.Place((RectTransform)bb.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(670, -300), new Vector2(290, 64));
+            bullBtnObj = bb.gameObject;
+            bullBtnImg = bb.GetComponent<Image>();
         }
 
         void TogglePhone()
@@ -409,6 +421,9 @@ namespace SheruBhai
             var sw = UIKit.Btn(ct, "", 28, new Color(0.9f, 0.6f, 0.1f, 0.8f), new Vector2(150, 150), () => GameInput.PressSwitch(), true);
             UIKit.Place((RectTransform)sw.transform, new Vector2(1, 0), new Vector2(0.5f, 0.5f), new Vector2(-120, 420), new Vector2(150, 150));
             swObj = sw.gameObject;
+            var jump = UIKit.Btn(ct, "JUMP", 26, new Color(0.3f, 0.5f, 0.9f, 0.85f), new Vector2(140, 140), () => GameInput.PressJump(), true);
+            UIKit.Place((RectTransform)jump.transform, new Vector2(1, 0), new Vector2(0.5f, 0.5f), new Vector2(-130, 600), new Vector2(140, 140));
+            jumpObj = jump.gameObject;
             BuildDriveControls(ct);
             // gun symbol drawn from simple shapes: barrel, slide, grip, trigger guard
             gunIcon = new Image[4];
@@ -441,7 +456,7 @@ namespace SheruBhai
 
         Image[] gunIcon;
         Text gunCaption;
-        GameObject joyObj, fireObj, relObj, swObj, driveObj;
+        GameObject joyObj, fireObj, relObj, swObj, jumpObj, driveObj;
 
         /// <summary>Arrow made of two bars; rotation 0 = points right, 90 = up, 180 = left, 270 = down.</summary>
         static void Chevron(Transform parent, float rot, float scale = 1f)
@@ -525,6 +540,7 @@ namespace SheruBhai
                 fireObj.SetActive(!driving);
                 relObj.SetActive(!driving);
                 swObj.SetActive(!driving);
+                jumpObj.SetActive(!driving);
             }
             var hp = p.health;
             float f = Mathf.Clamp01(hp.current / hp.max);
@@ -548,6 +564,8 @@ namespace SheruBhai
             teamBtnObj.SetActive(!GameManager.IsDead && !menu);
             bool phoneOk = !GameManager.IsDead && !menu && p.vehicle == null;
             phoneBtnObj.SetActive(phoneOk);
+            bullBtnObj.SetActive(phoneOk);
+            bullBtnImg.color = GameManager.BullsOn ? new Color(0.75f, 0.2f, 0.15f, 0.95f) : new Color(0.45f, 0.3f, 0.2f, 0.95f);
             if (!phoneOk && phonePanel.activeSelf) phonePanel.SetActive(false);
             if ((GameManager.IsDead || menu) && teamPanel.activeSelf) teamPanel.SetActive(false);
             if (teamPanel.activeSelf && teamCloseAt > 0f && Time.unscaledTime >= teamCloseAt) { teamPanel.SetActive(false); teamCloseAt = 0f; }
