@@ -8,7 +8,7 @@ namespace SheruBhai
         public static readonly Vector3 StuntPark = new Vector3(170, 0, 165);
         public static readonly Vector3 PondCenter = new Vector3(70, 0, -55);
         /// <summary>Half-width (x) and half-depth (z) of the oval pond.</summary>
-        public static readonly Vector2 PondRadius = new Vector2(22f, 17f);
+        public static readonly Vector2 PondRadius = new Vector2(27f, 21f);
         public static readonly Vector3 Helipad = new Vector3(197, 0, 196);
         public static readonly System.Collections.Generic.Dictionary<VehicleKind, Vehicle> SpecialVehicles = new System.Collections.Generic.Dictionary<VehicleKind, Vehicle>();
 

@@ -674,6 +674,7 @@ namespace SheruBhai
         {
             if (Object.FindFirstObjectByType<GameManager>() != null) return;
             new GameObject("GameManager").AddComponent<GameManager>();
+            Splash.Show();
         }
     }
 }

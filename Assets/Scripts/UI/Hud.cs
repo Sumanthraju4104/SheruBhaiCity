@@ -495,6 +495,20 @@ namespace SheruBhai
             });
             UIKit.Place((RectTransform)viewBtn.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-24, -322), new Vector2(230, 42));
             autoViewText = viewBtn.GetComponentInChildren<Text>();
+
+            // sound on / off (remembered)
+            bool soundOn = PlayerPrefs.GetInt("sb_sound", 1) == 1;
+            AudioListener.volume = soundOn ? 1f : 0f;
+            Text soundText = null;
+            var soundBtn = UIKit.Btn(ct, soundOn ? "SOUND: ON" : "SOUND: OFF", 17, new Color(0.2f, 0.3f, 0.45f, 0.9f), new Vector2(230, 42), () =>
+            {
+                bool on = AudioListener.volume < 0.5f;
+                AudioListener.volume = on ? 1f : 0f;
+                PlayerPrefs.SetInt("sb_sound", on ? 1 : 0);
+                if (soundText != null) soundText.text = on ? "SOUND: ON" : "SOUND: OFF";
+            });
+            UIKit.Place((RectTransform)soundBtn.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-24, -372), new Vector2(230, 42));
+            soundText = soundBtn.GetComponentInChildren<Text>();
             var mask = frame.gameObject.AddComponent<Mask>();   // circular crop of the map
             mask.showMaskGraphic = true;
             var raw = UIKit.NewRect("Minimap", frame.transform);
@@ -557,8 +571,8 @@ namespace SheruBhai
             UIKit.Place(gunCaption.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 8), new Vector2(150, 26));
 
             // context action (enter vehicle / shop / garage / rest)
-            var act = UIKit.Btn(ct, "ACTION", 22, new Color(0.15f, 0.65f, 0.3f, 0.9f), new Vector2(160, 160), () => GameInput.PressInteract(), true);
-            UIKit.Place((RectTransform)act.transform, new Vector2(1, 0), new Vector2(0.5f, 0.5f), new Vector2(-300, 250), new Vector2(160, 160));
+            var act = UIKit.Btn(ct, "ACTION", 22, new Color(0.1f, 0.75f, 0.25f, 0.95f), new Vector2(140, 140), () => GameInput.PressInteract(), true);
+            UIKit.Place((RectTransform)act.transform, new Vector2(1, 0), new Vector2(0.5f, 0.5f), new Vector2(-300, 250), new Vector2(140, 140));
             promptBtn = act.gameObject;
             promptText = act.GetComponentInChildren<Text>();
             promptBtn.SetActive(false);
@@ -584,9 +598,9 @@ namespace SheruBhai
             return holder;
         }
 
-        GameObject DrivePad(Transform parent, string label, int which, Color col, Vector2 anchor, Vector2 pos, Vector2 size, float arrowRot)
+        GameObject DrivePad(Transform parent, string label, int which, Color col, Vector2 anchor, Vector2 pos, Vector2 size, float arrowRot, bool round = false)
         {
-            var b = UIKit.Btn(parent, label, 20, col, size, null);
+            var b = UIKit.Btn(parent, label, round ? 15 : 20, col, size, null, round);
             UIKit.Place((RectTransform)b.transform, anchor, new Vector2(0.5f, 0.5f), pos, size);
             b.gameObject.AddComponent<DriveButton>().which = which;
             Chevron(b.transform, arrowRot, size.x >= 190 ? 0.75f : 0.62f);
@@ -602,20 +616,20 @@ namespace SheruBhai
             UIKit.Stretch(g);
             driveObj = g.gameObject;
             var steer = new Color(0.25f, 0.35f, 0.6f, 0.85f);
-            DrivePad(g, "", 0, steer, new Vector2(0, 0), new Vector2(140, 150), new Vector2(200, 200), 180f);
-            DrivePad(g, "", 1, steer, new Vector2(0, 0), new Vector2(370, 150), new Vector2(200, 200), 0f);
-            DrivePad(g, "GAS", 2, new Color(0.15f, 0.7f, 0.3f, 0.9f), new Vector2(1, 0), new Vector2(-110, 300), new Vector2(170, 210), 90f);
-            DrivePad(g, "REVERSE", 3, new Color(0.85f, 0.45f, 0.1f, 0.9f), new Vector2(1, 0), new Vector2(-110, 105), new Vector2(170, 140), 270f);
+            DrivePad(g, "", 0, steer, new Vector2(0, 0), new Vector2(120, 140), new Vector2(170, 170), 180f);
+            DrivePad(g, "", 1, steer, new Vector2(0, 0), new Vector2(320, 140), new Vector2(170, 170), 0f);
+            DrivePad(g, "GAS", 2, new Color(0.15f, 0.7f, 0.3f, 0.9f), new Vector2(1, 0), new Vector2(-110, 300), new Vector2(150, 185), 90f);
+            DrivePad(g, "REVERSE", 3, new Color(0.85f, 0.45f, 0.1f, 0.9f), new Vector2(1, 0), new Vector2(-110, 105), new Vector2(150, 125), 270f);
             // horn, nitro (hold), helicopter climb / descend
-            var hornB = UIKit.Btn(g, "HORN", 20, new Color(0.9f, 0.75f, 0.1f, 0.92f), new Vector2(120, 100), () => GameInput.PressHorn());
-            UIKit.Place((RectTransform)hornB.transform, new Vector2(1, 0), new Vector2(0.5f, 0.5f), new Vector2(-300, 285), new Vector2(120, 100));
-            nitroBtnObj = DrivePad(g, "NITRO", 4, new Color(0.15f, 0.5f, 0.95f, 0.92f), new Vector2(1, 0), new Vector2(-300, 160), new Vector2(120, 120), 90f);
-            upObj = DrivePad(g, "UP", 5, new Color(0.2f, 0.65f, 0.85f, 0.92f), new Vector2(1, 0), new Vector2(-470, 330), new Vector2(130, 140), 90f);
-            downObj = DrivePad(g, "DOWN", 6, new Color(0.85f, 0.4f, 0.25f, 0.92f), new Vector2(1, 0), new Vector2(-470, 170), new Vector2(130, 140), 270f);
+            var hornB = UIKit.Btn(g, "HORN", 20, new Color(0.9f, 0.75f, 0.1f, 0.92f), new Vector2(90, 90), () => GameInput.PressHorn(), true);
+            UIKit.Place((RectTransform)hornB.transform, new Vector2(1, 0), new Vector2(0.5f, 0.5f), new Vector2(-300, 395), new Vector2(90, 90));
+            nitroBtnObj = DrivePad(g, "NITRO", 4, new Color(0.15f, 0.5f, 0.95f, 0.92f), new Vector2(1, 0), new Vector2(-300, 100), new Vector2(90, 90), 90f, true);
+            upObj = DrivePad(g, "UP", 5, new Color(0.2f, 0.65f, 0.85f, 0.92f), new Vector2(1, 0), new Vector2(-470, 320), new Vector2(110, 120), 90f);
+            downObj = DrivePad(g, "DOWN", 6, new Color(0.85f, 0.4f, 0.25f, 0.92f), new Vector2(1, 0), new Vector2(-470, 180), new Vector2(110, 120), 270f);
 
             var nb = UIKit.RoundBox(g, "NitroBar", new Color(0.05f, 0.05f, 0.1f, 0.85f));
             nb.raycastTarget = false;
-            UIKit.Place(nb.rectTransform, new Vector2(1, 0), new Vector2(0.5f, 0.5f), new Vector2(-190, 440), new Vector2(300, 24));
+            UIKit.Place(nb.rectTransform, new Vector2(1, 0), new Vector2(0.5f, 0.5f), new Vector2(-190, 475), new Vector2(260, 22));
             nitroBarObj = nb.gameObject;
             var nf = UIKit.RoundBox(nb.transform, "Fill", new Color(0.25f, 0.7f, 1f));
             nf.raycastTarget = false;
