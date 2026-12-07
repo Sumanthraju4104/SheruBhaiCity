@@ -32,7 +32,7 @@ namespace SheruBhai
         {
             var p = GameManager.Player;
             if (p == null) return;
-            Teleport(p.transform.position - p.transform.forward * 3f + p.transform.right * slotDist * 0.3f);
+            Teleport(BehindPos(p.transform));
             if (health.IsDead) { health.Revive(); anim.dead = false; if (shooter.weapon != null) shooter.SetWeapon(shooter.weapon); }
         }
 
@@ -52,8 +52,10 @@ namespace SheruBhai
         public Shooter shooter;
         public ProcAnimator anim;
         public bool fights = true;
-        public float slotAngle = 150f;     // position relative to Sheru's back
+        public float slotAngle = 150f;     // kept for compatibility (guards now trail loosely)
         public float slotDist = 3f;
+        float trailDist, sideOff;           // personal loose spot behind Sheru (no fixed formation)
+        bool catchingUp;
         public float runSpeed = 6f;
 
         CharacterController cc;
@@ -63,6 +65,8 @@ namespace SheruBhai
         public void Setup()
         {
             cc = GetComponent<CharacterController>();
+            trailDist = Random.Range(3.2f, 6.0f);
+            sideOff = Random.Range(-2.6f, 2.6f);
             health = GetComponent<Health>();
             shooter = GetComponent<Shooter>();
             anim = GetComponent<ProcAnimator>();
@@ -88,7 +92,7 @@ namespace SheruBhai
 
             Vector3 sheru = p.transform.position;
             float dSheru = Util.FlatDist(transform.position, sheru);
-            if (dSheru > 45f) { Teleport(sheru + Quaternion.Euler(0, slotAngle, 0) * Vector3.back * slotDist); return; }
+            if (dSheru > 45f) { Teleport(BehindPos(p.transform)); return; }
 
             if (fights && Time.time >= nextSearch) { enemy = FindEnemy(); nextSearch = Time.time + 0.3f; }
             if (enemy != null && enemy.IsDead) enemy = null;
@@ -113,15 +117,22 @@ namespace SheruBhai
             }
             else
             {
-                // follow Sheru in formation
-                Vector3 behind = Quaternion.Euler(0, slotAngle, 0) * Vector3.back * slotDist;
-                Vector3 slot = sheru + Quaternion.Euler(0, p.transform.eulerAngles.y, 0) * behind;
-                Vector3 to = slot - transform.position;
-                to.y = 0;
+                // trail behind Sheru loosely: only move when too far, or when standing in front of / beside him
+                Vector3 fwd = p.transform.forward; fwd.y = 0; fwd.Normalize();
+                Vector3 rel = transform.position - sheru; rel.y = 0;
+                float ahead = Vector3.Dot(rel, fwd);
+                if (ahead > -0.8f && rel.magnitude < 14f) catchingUp = true;          // never ahead of Sheru
+                if (rel.magnitude > trailDist + 2.5f) catchingUp = true;
+                Vector3 spot = BehindPos(p.transform);
+                Vector3 to = spot - transform.position; to.y = 0;
                 float d = to.magnitude;
-                if (d > 1.2f) move = to.normalized * Mathf.Clamp01(d / 3f);
+                if (catchingUp)
+                {
+                    if (d < 1.0f) catchingUp = false;
+                    else move = to.normalized * Mathf.Clamp01(d / 2.5f + 0.35f);
+                }
                 if (move.sqrMagnitude > 0.01f) Nav.FaceFlat(transform, move, 10f);
-                else Nav.FaceFlat(transform, p.transform.forward, 4f);
+                else Nav.FaceFlat(transform, p.transform.forward, 3f);
             }
 
             float sp = runSpeed * (dSheru > 12f ? 1.5f : 1f);
@@ -147,6 +158,12 @@ namespace SheruBhai
             return best;
         }
 
+        Vector3 BehindPos(Transform sheru)
+        {
+            Vector3 fwd = sheru.forward; fwd.y = 0; fwd.Normalize();
+            return sheru.position - fwd * trailDist + sheru.right * sideOff;
+        }
+
         void Teleport(Vector3 pos)
         {
             cc.enabled = false;
@@ -156,7 +173,7 @@ namespace SheruBhai
 
         void Respawn(PlayerController p)
         {
-            Teleport(p.transform.position + Quaternion.Euler(0, slotAngle, 0) * Vector3.back * slotDist);
+            Teleport(BehindPos(p.transform));
             health.Revive();
             anim.dead = false;
             if (shooter.weapon != null) shooter.SetWeapon(shooter.weapon);

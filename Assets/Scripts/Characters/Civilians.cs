@@ -129,6 +129,12 @@ namespace SheruBhai
             };
         }
 
+        /// <summary>Run away from a point for a few seconds (used by hijacked drivers).</summary>
+        public void Flee(Vector3 from, float seconds)
+        {
+            panic = true; panicUntil = Time.time + seconds; fleeFrom = from;
+        }
+
         void OnShot(Vector3 pos, Team team)
         {
             if (stationary || hidden || health.IsDead) return;
@@ -325,6 +331,20 @@ namespace SheruBhai
 
             // shopkeeper standing behind the Mall counter
             Make(Species.Goat, World.ShopkeeperPos, true, 180f, null, parent, "Mall shopkeeper", true);
+        }
+
+        /// <summary>A driver who has just been thrown out of a shot-at vehicle.</summary>
+        public static void SpawnFleeing(Vector3 pos, Vector3 from)
+        {
+            var species = (Species[])System.Enum.GetValues(typeof(Species));
+            var sp = species[Random.Range(0, species.Length)];
+            var go = Spawner.CreateCivilian(sp, new Vector3(pos.x, 0.1f, pos.z), Shirts[Random.Range(0, Shirts.Length)], Pants[Random.Range(0, Pants.Length)], false, Random.value < 0.5f, Saris[Random.Range(0, Saris.Length)], out var rig);
+            go.name = "Driver (" + sp + ")";
+            var parent = GameObject.Find("Villagers");
+            if (parent != null) go.transform.SetParent(parent.transform, true);
+            var ai = go.AddComponent<CivilianAI>();
+            ai.Setup(rig, false, null, 0f);
+            ai.Flee(from, 9f);
         }
 
         static void Make(Species sp, Vector3 pos, bool stationary, float yaw, Sidewalk.Node node, Transform parent, string label, bool forceFemale = false)

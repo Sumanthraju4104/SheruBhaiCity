@@ -33,7 +33,7 @@ namespace SheruBhai
         /// <summary>Top of Sheru's mattress (where he lies down) and which way he faces there (degrees).</summary>
         public static Vector3 BedPos;
         public const float BedYaw = 0f;
-        public static readonly Vector3 HomeGaragePos = new Vector3(46, 0, -24);
+        public static readonly Vector3 HomeGaragePos = new Vector3(54, 0, -24);
         public static readonly Dictionary<VehicleKind, Vehicle> HomeVehicles = new Dictionary<VehicleKind, Vehicle>();
         /// <summary>Sheru's rare-car showroom, behind the mansion (door faces +Z, reached by a paved path along x = 35).</summary>
         public static readonly Vector3 Showroom = new Vector3(22, 0, -76);
@@ -359,7 +359,7 @@ namespace SheruBhai
             Deco(c + new Vector3(0.9f, 1.04f, -4.8f), new Vector3(1.3f, 0.28f, 0.8f), new Color(1f, 0.85f, 0.85f), 0.2f);
             Deco(c + new Vector3(0, 1.3f, -5.55f), new Vector3(4.2f, 2f, 0.3f), wood, 0.5f);
             Prim.Label(root, "BED - SLEEP & SAVE", c + new Vector3(0, 4.3f, -5.6f), 0.6f, gold);
-            BedPos = c + new Vector3(0, 1.08f, -3.4f);
+            BedPos = c + new Vector3(0, 1.05f, -3.4f);
             // sofa, armchairs, coffee table (left)
             var blue = new Color(0.15f, 0.25f, 0.55f);
             Prim.Box(root, c + new Vector3(-8.3f, 0.3f, 0f), new Vector3(1.2f, 0.6f, 3.4f), blue, true, 0.3f);
@@ -407,28 +407,35 @@ namespace SheruBhai
         }
 
         // ------------------------------------------------------------------ Sheru's private garage (next to the mansion)
+        /// <summary>Parking bay i inside the private garage: two rows of 8 (front row first, nearest the door).</summary>
+        public static Vector3 HomeSlot(int i)
+        {
+            int row = i / 8, col = i % 8;
+            float x = -12.6f + col * 3.6f;
+            float z = row == 0 ? 3.2f : -3.2f;
+            return HomeGaragePos + new Vector3(x, 0, z);
+        }
+
         static void HomeGarage()
         {
             var c = HomeGaragePos;
             var wall = new Color(0.96f, 0.93f, 0.85f);
             var gold = new Color(1f, 0.8f, 0.2f);
-            Hollow(c, 14, 10, 5.5f, 7f, 4.5f, false, wall, new Color(0.5f, 0.5f, 0.54f), new Color(0.55f, 0.15f, 0.12f));
-            Deco(c + new Vector3(0, 0.04f, 14f), new Vector3(10f, 0.06f, 18f), new Color(0.35f, 0.35f, 0.38f), 0.1f);          // driveway to the road
-            Deco(c + new Vector3(0, 4.7f, 5.4f), new Vector3(8f, 0.3f, 0.3f), gold, 0.9f, 1f);                                   // gold door trim
-            Prim.Label(root, "SHERU'S PRIVATE GARAGE", c + new Vector3(0, 5.1f, 5.95f), 0.55f, gold, 180f);
-            Prim.Label(root, "LIMO  *  SUV", c + new Vector3(0, 3.2f, -4.6f), 0.5f, gold);
-            Deco(c + new Vector3(0, 0.11f, 0), new Vector3(13f, 0.02f, 0.2f), gold, 0.5f, 0.5f);
-            Deco(c + new Vector3(-6.7f, 1f, -3f), new Vector3(0.5f, 2f, 3f), new Color(0.4f, 0.3f, 0.2f), 0.3f);                  // tool cabinet
-            PointLight(c + new Vector3(-3.5f, 4.5f, 0), new Color(1f, 0.95f, 0.85f), 12f, 2.2f);
-            PointLight(c + new Vector3(3.5f, 4.5f, 0), new Color(1f, 0.95f, 0.85f), 12f, 2.2f);
-            Block(c, 18, 14, 4);
-            Block(c + new Vector3(0, 0, 14f), 12, 18, 1);
+            Hollow(c, 30, 14, 5.5f, 9f, 4.5f, false, wall, new Color(0.5f, 0.5f, 0.54f), new Color(0.55f, 0.15f, 0.12f));
+            Deco(c + new Vector3(0, 0.04f, 14f), new Vector3(12f, 0.06f, 18f), new Color(0.35f, 0.35f, 0.38f), 0.1f);          // driveway to the road
+            Deco(c + new Vector3(0, 4.7f, 7.4f), new Vector3(10f, 0.3f, 0.3f), gold, 0.9f, 1f);                                  // gold door trim
+            Prim.Label(root, "SHERU'S PRIVATE GARAGE", c + new Vector3(0, 5.1f, 7.95f), 0.55f, gold, 180f);
+            Prim.Label(root, "YOUR CARS PARK HERE", c + new Vector3(0, 3.2f, -6.6f), 0.5f, gold);
+            // gold bay lines
+            for (int row = 0; row < 2; row++)
+                for (int col = 0; col <= 8; col++)
+                    Deco(c + new Vector3(-14.4f + col * 3.6f, 0.11f, row == 0 ? 3.2f : -3.2f), new Vector3(0.1f, 0.02f, 5.8f), gold, 0.5f, 0.5f);
+            for (int i = -2; i <= 2; i++) PointLight(c + new Vector3(i * 6f, 4.8f, 0), new Color(1f, 0.95f, 0.85f), 12f, 2.0f);
+            Block(c, 34, 18, 4);
+            Block(c + new Vector3(0, 0, 14f), 14, 18, 1);
 
             foreach (var def in VehicleDefs.Home)
-            {
-                float x = def.kind == VehicleKind.Limo ? -3.3f : 3.3f;
-                HomeVehicles[def.kind] = VehicleBuilder.Spawn(def, c + new Vector3(x, 0.3f, -0.5f), 0f);
-            }
+                HomeVehicles[def.kind] = VehicleBuilder.Spawn(def, HomeSlot(def.kind == VehicleKind.Limo ? 4 : 5) + new Vector3(0, 0.3f, 0), 0f);
         }
 
         // ------------------------------------------------------------------ Sheru's rare collection showroom
@@ -591,8 +598,8 @@ namespace SheruBhai
 
             // private garage: glow above the door
             var h = HomeGaragePos;
-            Prim.Glow(PrimitiveType.Cube, root, h + new Vector3(0, 5.8f, 5.75f), new Vector3(8f, 0.12f, 0.1f), gold, 2.4f);
-            Gems.Diamond(root, h + new Vector3(0, 7.6f, 5.0f), 1.2f, ice, true);
+            Prim.Glow(PrimitiveType.Cube, root, h + new Vector3(0, 5.8f, 7.75f), new Vector3(10f, 0.12f, 0.1f), gold, 2.4f);
+            Gems.Diamond(root, h + new Vector3(0, 7.6f, 7.0f), 1.2f, ice, true);
         }
 
         // ------------------------------------------------------------------ Sheru Mall (walk-in; the counter opens the shop)

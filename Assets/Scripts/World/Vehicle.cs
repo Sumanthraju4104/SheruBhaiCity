@@ -16,6 +16,8 @@ namespace SheruBhai
 
         /// <summary>Village traffic: driven by TrafficAI through aiInput (x = steer, y = throttle).</summary>
         public bool aiControlled;
+        /// <summary>Taken from its driver at gunpoint: Sheru can drive it without owning it.</summary>
+        public bool stolen;
         public Vector2 aiInput;
         public Rigidbody Body => rb;
 
@@ -35,8 +37,28 @@ namespace SheruBhai
             // bullets that hit an occupied vehicle are partly absorbed, the rest reaches the driver
             health.Damaged += (amount, src) =>
             {
+                if (aiControlled && src != null)
+                {
+                    var sh = src.GetComponent<Health>();
+                    if (sh != null && sh.team == Team.Sheru) Hijack(src);
+                }
                 if (driver != null) driver.health.Damage(amount * def.protection, src);
             };
+        }
+
+        /// <summary>Shot at while driven by the village AI: the driver jumps out and runs, the vehicle is left for Sheru.</summary>
+        void Hijack(GameObject shooter)
+        {
+            aiControlled = false;
+            stolen = true;
+            aiInput = Vector2.zero;
+            var ai = GetComponent<TrafficAI>();
+            if (ai != null) ai.enabled = false;
+            var rider = transform.Find("Rider");
+            if (rider != null) Destroy(rider.gameObject);
+            Vector3 door = transform.position - transform.right * 2.0f;
+            CivilianManager.SpawnFleeing(door, shooter.transform.position);
+            Hud.Toast("The driver ran away! Walk up to the " + def.name.ToLower() + " and press " + (def.open ? "RIDE" : "DRIVE") + ".");
         }
 
         public void SetDriver(PlayerController p)

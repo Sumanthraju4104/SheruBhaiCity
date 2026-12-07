@@ -18,7 +18,7 @@ namespace SheruBhai
     public static class ModelLoader
     {
         /// <summary>Sheru's total height in metres (Panther/Cheetah bodyguards are ~2.0 m, Bear ~2.3 m, doors ~2.4 m). Change this one number to resize him.</summary>
-        public const float SheruHeight = 2.2f;
+        public const float SheruHeight = 2.5f;
 
         /// <summary>Chota Sheru (the son) uses the same model, just smaller.</summary>
         public const float ChotaHeight = 1.4f;
@@ -92,6 +92,14 @@ namespace SheruBhai
             var driver = model.AddComponent<ModelAnimator>();
             driver.targetHeight = targetHeight;
             driver.SetTintTargets(tex, mats);
+            if (tex == null)
+            {
+                // no colour map available: paint the model procedurally (fur, mane, face, suit, trousers, shoes)
+                var paint = model.AddComponent<ProceduralPaint>();
+                paint.Build(model.transform, targetHeight);
+                paint.SetOutfit(rig.lastJacket, rig.lastPants, rig.lastAccent);
+                driver.paint = paint;
+            }
             driver.Init(rig, model.transform, hips, hand, idle, walk, jog, shoot, sleep);
             rig.modelAnim = driver;
             return true;
@@ -230,6 +238,15 @@ namespace SheruBhai
             }
         }
 
+        public ProceduralPaint paint;
+
+        /// <summary>Applies a bought outfit: re-bakes the procedural paint, or tints the colour map when one exists.</summary>
+        public void SetOutfitColors(Color jacket, Color pants, Color accent)
+        {
+            if (paint != null) paint.SetOutfit(jacket, pants, accent);
+            else SetSuitColor(jacket);
+        }
+
         public void SetSleeping(bool on)
         {
             if (!CanSleep) return;
@@ -318,7 +335,6 @@ namespace SheruBhai
             }
             else
             {
-                modelRoot.position += Vector3.up * (rig.root.parent.position.y - b.min.y);
                 frames = -1000000; // done
             }
         }
@@ -378,12 +394,50 @@ namespace SheruBhai
             }
         }
 
+        Transform[] skel;
+        float soleBelow = -1f, sleepBlend;
+
+        /// <summary>Measured once in the bind pose: how far below the lowest bone the real mesh (the soles) reaches.</summary>
+        void MeasureSoles()
+        {
+            var list = new System.Collections.Generic.List<Transform>();
+            float boneMin = float.MaxValue, meshMin = float.MaxValue;
+            foreach (var smr in GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                foreach (var b in smr.bones) if (b != null) { list.Add(b); boneMin = Mathf.Min(boneMin, b.position.y); }
+                try
+                {
+                    var vs = smr.sharedMesh.vertices;
+                    for (int i = 0; i < vs.Length; i++) meshMin = Mathf.Min(meshMin, smr.transform.TransformPoint(vs[i]).y);
+                }
+                catch (System.Exception) { }
+            }
+            skel = list.ToArray();
+            soleBelow = (meshMin < float.MaxValue && boneMin < float.MaxValue) ? Mathf.Clamp(boneMin - meshMin, 0f, 0.15f * targetHeight) : 0.03f * targetHeight;
+        }
+
+        /// <summary>Every frame: put the lowest part of the body exactly on the floor (feet when standing, back when lying on the bed).</summary>
+        void KeepOnGround()
+        {
+            if (soleBelow < 0f) MeasureSoles();
+            if (skel == null || skel.Length == 0 || rig == null || rig.root.parent == null) return;
+            float lowest = float.MaxValue;
+            for (int i = 0; i < skel.Length; i++) if (skel[i] != null && skel[i].position.y < lowest) lowest = skel[i].position.y;
+            sleepBlend = Mathf.MoveTowards(sleepBlend, sleepPhase != 0 ? 1f : 0f, Time.deltaTime * 3f);
+            float margin = Mathf.Lerp(soleBelow, 0.05f * targetHeight, sleepBlend);
+            float err = rig.root.parent.position.y - (lowest - margin);
+            if (Mathf.Abs(err) < 0.002f) return;
+            modelRoot.position += Vector3.up * Mathf.Clamp(err, -0.5f, 0.5f) * 0.6f;
+        }
+
         void LateUpdate()
         {
             // ignore any scale animation in the clip (keeps the bind-pose bone scales; the model root itself is not touched)
             if (bones != null)
                 for (int i = 1; i < bones.Length; i++) // index 0 is the model root
                     if (bones[i] != null) bones[i].localScale = bindScales[i];
+
+            KeepOnGround();
 
             // cancel the forward travel baked into the clip: keep the hips over the character
             if (hips != null)

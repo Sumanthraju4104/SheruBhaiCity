@@ -32,6 +32,14 @@ namespace SheruBhai.EditorTools
             ti.mipmapEnabled = true;
         }
 
+        /// <summary>The model's mesh must be readable so ProceduralPaint can classify its vertices at runtime.</summary>
+        void OnPreprocessModel()
+        {
+            if (!assetPath.StartsWith(Folder)) return;
+            var mi = (ModelImporter)assetImporter;
+            if (!mi.isReadable) mi.isReadable = true;
+        }
+
         static void OnPostprocessAllAssets(string[] imported, string[] deleted, string[] moved, string[] movedFrom)
         {
             foreach (var path in imported)

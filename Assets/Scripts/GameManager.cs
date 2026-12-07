@@ -24,6 +24,48 @@ namespace SheruBhai
         public static HashSet<int> OwnedVehicles = new HashSet<int>();
         public static int Kills;
 
+        // ---- ad rentals (session only): watch an ad to use a car / wear an outfit for a while; buy it to keep it for good
+        public const float RentSeconds = 600f;
+        static readonly Dictionary<int, float> vehicleRent = new Dictionary<int, float>();
+        static int rentedOutfit = -1;
+        static float rentedOutfitUntil;
+
+        public static bool IsRented(VehicleKind k) => vehicleRent.TryGetValue((int)k, out float t) && Time.unscaledTime < t;
+        public static float RentLeft(VehicleKind k) => vehicleRent.TryGetValue((int)k, out float t) ? Mathf.Max(0f, t - Time.unscaledTime) : 0f;
+        public static void RentVehicle(VehicleKind k) { vehicleRent[(int)k] = Time.unscaledTime + RentSeconds; }
+        public static bool CanUse(Vehicle v) => OwnedVehicles.Contains((int)v.def.kind) || v.stolen || IsRented(v.def.kind);
+
+        public static bool IsOutfitRented(int idx) => rentedOutfit == idx && Time.unscaledTime < rentedOutfitUntil;
+        public static void WearTemp(int idx)
+        {
+            rentedOutfit = idx; rentedOutfitUntil = Time.unscaledTime + RentSeconds;
+            ApplyOutfitLook(idx);
+        }
+        static void ApplyOutfitLook(int idx)
+        {
+            if (Player == null) return;
+            var o = Outfits.All[idx];
+            Player.rig.SetOutfit(o.jacket, o.pants, o.accent);
+            Player.health.damageMultiplier = 1f - o.armor;
+        }
+
+        /// <summary>Owned cars live in Sheru's private garage: move each one into its own bay.</summary>
+        public static void ParkOwned()
+        {
+            var kinds = OwnedVehicles.OrderBy(k => k).ToList();
+            int slot = 0;
+            foreach (int k in kinds)
+            {
+                var kind = (VehicleKind)k;
+                Vehicle v = null;
+                if (!World.HomeVehicles.TryGetValue(kind, out v) && !World.GarageVehicles.TryGetValue(kind, out v)) World.ShowroomVehicles.TryGetValue(kind, out v);
+                if (v == null) continue;
+                if (v.driver != null) { slot++; continue; }   // currently being driven: leave it be
+                v.ResetTo(World.HomeSlot(slot) + Vector3.up * 0.3f, 0f);
+                slot++;
+            }
+        }
+
         Camera cam;
         System.Action pendingAction;
 
@@ -55,6 +97,7 @@ namespace SheruBhai
             Hud.Create(Player.transform);
             MenuUI.Create(Hud.I.canvas.transform);
             SetOutfit(OutfitIndex);
+            ParkOwned();
             Hud.Toast("Welcome to Sheru Bhai City! Earn coins by fighting hyenas or tap FREE COINS, then shop at the Mall!", 6f);
         }
 
@@ -209,10 +252,8 @@ namespace SheruBhai
         public static void SetOutfit(int idx)
         {
             OutfitIndex = idx;
-            var o = Outfits.All[idx];
-            if (Player == null) return;
-            Player.rig.SetOutfit(o.jacket, o.pants, o.accent);
-            Player.health.damageMultiplier = 1f - o.armor;
+            rentedOutfit = -1;
+            ApplyOutfitLook(idx);
             Save();
         }
 
@@ -376,6 +417,12 @@ namespace SheruBhai
         void Update()
         {
             if (Player == null) return;
+            if (rentedOutfit >= 0 && Time.unscaledTime >= rentedOutfitUntil)
+            {
+                rentedOutfit = -1;
+                ApplyOutfitLook(OutfitIndex);
+                Hud.Toast("Your borrowed outfit has gone back to the Mall. Buy it to keep it!");
+            }
             UpdateInteraction();
             CheckLowHealthOffer();
         }
@@ -407,15 +454,26 @@ namespace SheruBhai
                     if (nearest != null)
                     {
                         var v = nearest;
-                        prompt = v.def.open ? "RIDE" : "DRIVE";
+                        prompt = !CanUse(v) && v.def.adRent ? "WATCH AD TO DRIVE" : v.def.open ? "RIDE" : "DRIVE";
                         pendingAction = () =>
                         {
-                            if (!OwnedVehicles.Contains((int)v.def.kind))
-                                Hud.Toast(((int)v.def.kind >= 20
-                                    ? "Locked! Buy the " + v.def.name + " at the desk in Sheru's Rare Collection showroom ("
-                                    : "Locked! Buy the " + v.def.name + " at the Garage (") + Hud.Coins(v.def.price) + " coins)");
-                            else if (v.driver != null) { }
-                            else Player.EnterVehicle(v);
+                            if (v.driver != null) return;
+                            if (CanUse(v)) { Player.EnterVehicle(v); return; }
+                            if (v.def.adRent)
+                            {
+                                Hud.Toast("Watching an ad lets you drive the " + v.def.name + " for 10 minutes...");
+                                AdService.ShowRewarded(ok =>
+                                {
+                                    if (!ok) return;
+                                    RentVehicle(v.def.kind);
+                                    Hud.Toast("Enjoy the " + v.def.name + " for 10 minutes! Buy it in the Garage to keep it forever.");
+                                    Player.EnterVehicle(v);
+                                });
+                            }
+                            else
+                                Hud.Toast((int)v.def.kind >= 20
+                                    ? "Locked! Buy the " + v.def.name + " at the desk in Sheru's Rare Collection showroom (" + Hud.Coins(v.def.price) + " coins)"
+                                    : "Locked! Buy the " + v.def.name + " at the Garage (" + Hud.Coins(v.def.price) + " coins)");
                         };
                     }
                     else

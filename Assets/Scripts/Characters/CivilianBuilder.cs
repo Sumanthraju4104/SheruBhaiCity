@@ -38,7 +38,7 @@ namespace SheruBhai
             r.root = root;
             Color fur = Fur(sp);
 
-            var torso = P(PrimitiveType.Cube, root, new Vector3(0, 1.18f, 0), new Vector3(0.52f, 0.66f, 0.3f), shirt, 0.3f);
+            var torso = P(PrimitiveType.Capsule, root, new Vector3(0, 1.18f, 0), new Vector3(0.57f, 0.4f, 0.34f), shirt, 0.3f);
             r.torso = torso.GetComponent<Renderer>();
             r.tie = r.torso;
 
@@ -51,7 +51,7 @@ namespace SheruBhai
                 lp.SetParent(root, false);
                 lp.localPosition = new Vector3(0.14f * side, 0.86f, 0);
                 legs[i] = P(PrimitiveType.Capsule, lp, new Vector3(0, -0.43f, 0), new Vector3(0.21f, 0.43f, 0.21f), pants, 0.3f).GetComponent<Renderer>();
-                P(PrimitiveType.Cube, lp, new Vector3(0, -0.82f, 0.06f), new Vector3(0.2f, 0.1f, 0.3f), new Color(0.25f, 0.15f, 0.1f), 0.4f);
+                P(PrimitiveType.Sphere, lp, new Vector3(0, -0.83f, 0.06f), new Vector3(0.22f, 0.12f, 0.34f), new Color(0.25f, 0.15f, 0.1f), 0.4f);
                 if (i == 0) r.legL = lp; else r.legR = lp;
 
                 var ap = new GameObject(i == 0 ? "ArmL" : "ArmR").transform;
@@ -72,7 +72,7 @@ namespace SheruBhai
                 var cl = P(PrimitiveType.Cube, root, new Vector3(0.06f * sd, 1.5f, 0.15f), new Vector3(0.07f, 0.05f, 0.04f), Color.Lerp(shirt, Color.white, 0.55f), 0.3f);
                 cl.transform.localRotation = Quaternion.Euler(0, 0, 25f * sd);
             }
-            if (!female) P(PrimitiveType.Cube, root, new Vector3(0, 0.88f, 0), new Vector3(0.54f, 0.05f, 0.32f), new Color(0.2f, 0.12f, 0.08f), 0.5f);
+            if (!female) P(PrimitiveType.Cylinder, root, new Vector3(0, 0.88f, 0), new Vector3(0.48f, 0.025f, 0.28f), new Color(0.2f, 0.12f, 0.08f), 0.5f);
             foreach (var armPivot in new[] { r.armL, r.armR })
                 P(PrimitiveType.Cylinder, armPivot, new Vector3(0, -0.55f, 0), new Vector3(0.15f, 0.025f, 0.15f), Color.Lerp(shirt, Color.white, 0.5f), 0.3f);
 

@@ -13,13 +13,16 @@ namespace SheruBhai
         public GameObject gun;
         public ModelAnimator modelAnim;   // set when an imported model replaces the primitive body
 
+        public Color lastJacket = Color.white, lastPants = Color.white, lastAccent = new Color(0.7f, 0.05f, 0.1f);
+
         public void SetOutfit(Color jacket, Color pants, Color accent)
         {
+            lastJacket = jacket; lastPants = pants; lastAccent = accent;
             torso.sharedMaterial = Mat.Get(jacket, 0.35f);
             foreach (var r in arms) r.sharedMaterial = Mat.Get(jacket, 0.35f);
             foreach (var r in legs) r.sharedMaterial = Mat.Get(pants, 0.3f);
             tie.sharedMaterial = Mat.Get(accent, 0.4f);
-            if (modelAnim != null) modelAnim.SetSuitColor(jacket);   // the imported model's white suit takes the outfit colour
+            if (modelAnim != null) modelAnim.SetOutfitColors(jacket, pants, accent);   // the imported model's white suit takes the outfit colour
         }
 
         /// <summary>Shows the gun model for this weapon and puts the muzzle at the end of its barrel.</summary>
@@ -62,11 +65,11 @@ namespace SheruBhai
         {
             switch (t)
             {
-                case CharType.Sheru: return new Spec { fur = new Color(0.9f, 0.65f, 0.25f), jacket = Color.white, pants = Color.white, accent = new Color(0.7f, 0.05f, 0.1f), scale = 1.05f, torsoW = 1f };
+                case CharType.Sheru: return new Spec { fur = new Color(0.9f, 0.65f, 0.25f), jacket = Color.white, pants = Color.white, accent = new Color(0.7f, 0.05f, 0.1f), scale = 1.2f, torsoW = 1f };
                 case CharType.ChotaSheru: return new Spec { fur = new Color(0.95f, 0.75f, 0.35f), jacket = new Color(0.85f, 0.15f, 0.15f), pants = new Color(0.2f, 0.3f, 0.6f), accent = new Color(1f, 0.85f, 0.2f), scale = 0.62f, torsoW = 1f };
-                case CharType.Panther: return new Spec { fur = new Color(0.08f, 0.08f, 0.1f), jacket = new Color(0.035f, 0.035f, 0.04f), pants = new Color(0.035f, 0.035f, 0.04f), accent = Color.white, scale = 1f, torsoW = 1f };
-                case CharType.Cheetah: return new Spec { fur = new Color(0.95f, 0.8f, 0.3f), jacket = new Color(0.035f, 0.035f, 0.04f), pants = new Color(0.035f, 0.035f, 0.04f), accent = Color.white, scale = 0.98f, torsoW = 0.9f };
-                case CharType.Bear: return new Spec { fur = new Color(0.4f, 0.25f, 0.12f), jacket = new Color(0.035f, 0.035f, 0.04f), pants = new Color(0.035f, 0.035f, 0.04f), accent = new Color(1f, 0.8f, 0.2f), scale = 1.18f, torsoW = 1.3f };
+                case CharType.Panther: return new Spec { fur = new Color(0.08f, 0.08f, 0.1f), jacket = new Color(0.035f, 0.035f, 0.04f), pants = new Color(0.035f, 0.035f, 0.04f), accent = Color.white, scale = 0.92f, torsoW = 1f };
+                case CharType.Cheetah: return new Spec { fur = new Color(0.95f, 0.8f, 0.3f), jacket = new Color(0.035f, 0.035f, 0.04f), pants = new Color(0.035f, 0.035f, 0.04f), accent = Color.white, scale = 0.89f, torsoW = 0.9f };
+                case CharType.Bear: return new Spec { fur = new Color(0.4f, 0.25f, 0.12f), jacket = new Color(0.035f, 0.035f, 0.04f), pants = new Color(0.035f, 0.035f, 0.04f), accent = new Color(1f, 0.8f, 0.2f), scale = 1.07f, torsoW = 1.3f };
                 case CharType.HyenaBoss: return new Spec { fur = new Color(0.45f, 0.4f, 0.32f), jacket = new Color(0.08f, 0.08f, 0.08f), pants = new Color(0.15f, 0.1f, 0.1f), accent = new Color(1f, 0.8f, 0.2f), scale = 1.2f, torsoW = 1.2f };
                 default: return new Spec { fur = new Color(0.6f, 0.52f, 0.38f), jacket = new Color(0.5f, 0.1f, 0.1f), pants = new Color(0.3f, 0.25f, 0.2f), accent = Color.black, scale = 1f, torsoW = 1f };
             }
@@ -86,7 +89,7 @@ namespace SheruBhai
             float tw = s.torsoW;
 
             // torso
-            var torso = P(PrimitiveType.Cube, root, new Vector3(0, 1.18f, 0), new Vector3(0.55f * tw, 0.66f, 0.3f * (0.5f + tw * 0.5f)), s.jacket, 0.35f);
+            var torso = P(PrimitiveType.Capsule, root, new Vector3(0, 1.18f, 0), new Vector3(0.6f * tw, 0.4f, 0.34f * (0.5f + tw * 0.5f)), s.jacket, 0.35f);   // rounded torso
             r.torso = torso.GetComponent<Renderer>();
             // tie / shirt accent
             var tie = P(PrimitiveType.Cube, root, new Vector3(0, 1.2f, 0.16f * (0.5f + tw * 0.5f)), new Vector3(0.07f, 0.34f, 0.03f), s.accent, 0.4f);
@@ -102,7 +105,7 @@ namespace SheruBhai
                 pivot.localPosition = new Vector3(0.14f * tw * side, 0.86f, 0);
                 var leg = P(PrimitiveType.Capsule, pivot, new Vector3(0, -0.43f, 0), new Vector3(0.21f * tw, 0.43f, 0.21f), s.pants, 0.3f);
                 legs[i] = leg.GetComponent<Renderer>();
-                P(PrimitiveType.Cube, pivot, new Vector3(0, -0.82f, 0.06f), new Vector3(0.2f * tw, 0.1f, 0.3f), new Color(0.05f, 0.05f, 0.05f), 0.6f);
+                P(PrimitiveType.Sphere, pivot, new Vector3(0, -0.83f, 0.06f), new Vector3(0.22f * tw, 0.12f, 0.34f), new Color(0.05f, 0.05f, 0.05f), 0.6f);   // rounded shoe
                 if (i == 0) r.legL = pivot; else r.legR = pivot;
             }
             r.legs = legs;
@@ -137,7 +140,7 @@ namespace SheruBhai
                     cl.transform.localRotation = Quaternion.Euler(0, 0, 25f * sd);
                 }
                 P(PrimitiveType.Cube, root, new Vector3(0, 1.36f, 0.152f * (0.5f + tw * 0.5f)), new Vector3(0.13f, 0.32f, 0.015f), shirtCol, 0.3f);                       // shirt front
-                P(PrimitiveType.Cube, root, new Vector3(0, 0.88f, 0), new Vector3(0.57f * tw, 0.05f, 0.32f * (0.5f + tw * 0.5f)), new Color(0.05f, 0.04f, 0.04f), 0.6f);   // belt
+                P(PrimitiveType.Cylinder, root, new Vector3(0, 0.88f, 0), new Vector3(0.5f * tw, 0.025f, 0.28f * (0.5f + tw * 0.5f)), new Color(0.05f, 0.04f, 0.04f), 0.6f);   // belt
                 P(PrimitiveType.Cube, root, new Vector3(0, 0.88f, 0.16f * (0.5f + tw * 0.5f)), new Vector3(0.08f, 0.06f, 0.02f), new Color(1f, 0.8f, 0.2f), 0.9f, 1f);   // buckle
                 foreach (var armPivot in new[] { r.armL, r.armR })
                     P(PrimitiveType.Cylinder, armPivot, new Vector3(0, -0.55f, 0), new Vector3(0.15f, 0.025f, 0.15f), shirtCol, 0.3f);                                  // cuffs

@@ -171,15 +171,24 @@ namespace SheruBhai
                 var o = Outfits.All[i];
                 bool owned = GameManager.OwnedOutfits.Contains(i);
                 bool wearing = GameManager.OutfitIndex == i;
-                if (wearing) { Row(o.name, o.desc, "WEARING", false, null); continue; }
+                bool borrowed = GameManager.IsOutfitRented(i);
+                if (wearing && !borrowed) { Row(o.name, o.desc, "WEARING", false, null); continue; }
                 if (owned) { Row(o.name, o.desc, "WEAR", true, () => { GameManager.SetOutfit(idx); Refresh(); }); continue; }
+                if (o.adWear)
+                {
+                    if (borrowed) Row(o.name, o.desc + "  <color=#FFD27F>Borrowed - buy it to keep</color>", "WEARING", false, null);
+                    else Row(o.name, o.desc + "  <color=#FFD27F>Try it free for 10 min</color>", "WATCH AD  WEAR 10 MIN", true,
+                        () => AdService.ShowRewarded(ok => { if (!ok) return; GameManager.WearTemp(idx); Hud.Toast("Wearing " + o.name + " for 10 minutes. Buy it to keep it!"); Refresh(); }), AdOrange);
+                    if (borrowed) { }
+                    // fall through to the buy row below so it can be bought for good
+                }
                 PriceRow(o.name, o.desc, o.price, () =>
                 {
                     if (!GameManager.SpendMoney(o.price)) return;
                     GameManager.OwnedOutfits.Add(idx);
                     GameManager.SetOutfit(idx);
                     Sfx.Cash(Camera.main.transform.position);
-                    Hud.Toast("You bought " + o.name + "!");
+                    Hud.Toast("You bought " + o.name + "! It is yours for good.");
                     Refresh();
                 });
             }
@@ -243,7 +252,8 @@ namespace SheruBhai
                     {
                         if (!GameManager.SpendMoney(def.price)) return;
                         GameManager.OwnedVehicles.Add((int)def.kind);
-                        Hud.Toast(def.name + " is yours! Walk up to it in the showroom and press DRIVE.");
+                        GameManager.ParkOwned();
+                        Hud.Toast(def.name + " is yours! It is parked in your private garage next to the mansion.", 5f);
                         Sfx.Cash(Camera.main.transform.position);
                         Refresh();
                     });
@@ -261,24 +271,30 @@ namespace SheruBhai
                 string stats = def.desc + "  Top speed " + Mathf.RoundToInt(def.maxSpeed * 3.6f) + " km/h";
                 if (owned)
                 {
-                    Row(def.name, stats, "BRING OUT", true, () =>
-                    {
-                        if (!World.GarageVehicles.TryGetValue(def.kind, out var v)) return;
-                        if (v.driver != null) { Hud.Toast("You are already driving it."); return; }
-                        // lay the vehicles out in a row on the forecourt
-                        float x = World.Garage.x - 7.5f + (int)def.kind * 5f;
-                        v.ResetTo(new Vector3(x, 0.3f, World.Garage.z - 14f), 180f);
-                        Hud.Toast(def.name + " is waiting outside!");
-                        Close();
-                    });
+                    Row(def.name, stats + "  <color=#9CFF9C>Parked in your private garage</color>", "OWNED", false, null);
                 }
                 else
                 {
-                    PriceRow(def.name, stats, def.price, () =>
+                    if (def.adRent)
+                    {
+                        if (GameManager.IsRented(def.kind))
+                            Row(def.name + " (ad pass)", "<color=#FFD27F>Usable for " + Mathf.CeilToInt(GameManager.RentLeft(def.kind) / 60f) + " more min - find it at the Sheru Garage</color>", "ACTIVE", false, null);
+                        else
+                            Row(def.name + " (ad pass)", stats + "  <color=#FFD27F>Drive it free for 10 min</color>", "WATCH AD  DRIVE 10 MIN", true,
+                                () => AdService.ShowRewarded(ok =>
+                                {
+                                    if (!ok) return;
+                                    GameManager.RentVehicle(def.kind);
+                                    Hud.Toast("Ad pass active! Take the " + def.name + " from the Sheru Garage for 10 minutes.");
+                                    Refresh();
+                                }), AdOrange);
+                    }
+                    PriceRow(def.name + (def.adRent ? " (own it)" : ""), stats, def.price, () =>
                     {
                         if (!GameManager.SpendMoney(def.price)) return;
                         GameManager.OwnedVehicles.Add((int)def.kind);
-                        Hud.Toast(def.name + " is yours! Press BRING OUT to take it for a spin.");
+                        GameManager.ParkOwned();
+                        Hud.Toast(def.name + " is yours! It is now parked in your private garage next to the mansion.", 5f);
                         Sfx.Cash(Camera.main.transform.position);
                         Refresh();
                     });

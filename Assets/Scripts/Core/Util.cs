@@ -86,6 +86,20 @@ namespace SheruBhai
             return g;
         }
 
+        static Material labelMat;
+        /// <summary>The default font shader ignores depth (text shows through walls). This one is depth-tested.</summary>
+        static Material LabelMaterial(Font font)
+        {
+            if (labelMat == null)
+            {
+                var sh = Shader.Find("Sprites/Default");
+                if (sh == null) return font.material;
+                labelMat = new Material(sh) { name = "LabelDepth" };
+                labelMat.mainTexture = font.material.mainTexture;
+            }
+            return labelMat;
+        }
+
         /// <summary>World-space text label (TextMesh). Readable when looked at from the -Z side.</summary>
         public static GameObject Label(Transform parent, string text, Vector3 pos, float size, Color color, float yaw = 0f)
         {
@@ -105,7 +119,7 @@ namespace SheruBhai
             if (font != null)
             {
                 tm.font = font;
-                g.GetComponent<MeshRenderer>().sharedMaterial = font.material;
+                g.GetComponent<MeshRenderer>().sharedMaterial = LabelMaterial(font);
             }
             return g;
         }

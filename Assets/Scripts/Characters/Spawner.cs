@@ -11,7 +11,7 @@ namespace SheruBhai
             go.transform.position = pos;
 
             // physics body sized to the visual scale of the model
-            float sc = type == CharType.ChotaSheru ? 0.62f : type == CharType.Bear ? 1.18f : type == CharType.HyenaBoss ? 1.2f : type == CharType.Sheru ? 1.05f : 1f;
+            float sc = type == CharType.ChotaSheru ? 0.62f : type == CharType.Bear ? 1.07f : type == CharType.HyenaBoss ? 1.2f : type == CharType.Sheru ? 1.2f : type == CharType.Panther ? 0.92f : type == CharType.Cheetah ? 0.89f : 1f;
             var cc = go.AddComponent<CharacterController>();
             cc.height = 1.95f * sc;
             cc.radius = 0.34f * sc;
