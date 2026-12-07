@@ -132,6 +132,10 @@ namespace SheruBhai
             }
             if (type == CharType.ChotaSheru) r.gun.SetActive(false);
 
+            // optional imported model (Assets/Resources/Models/Sheru.fbx) replaces the primitive body
+            if (type == CharType.Sheru && parent != null)
+                ModelLoader.TryReplace(r, "Sheru", 1.95f);
+
             return r;
         }
 

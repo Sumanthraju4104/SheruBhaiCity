@@ -1,0 +1,150 @@
+using UnityEngine;
+using UnityEngine.Animations;
+using UnityEngine.Playables;
+
+namespace SheruBhai
+{
+    /// <summary>
+    /// Swaps the primitive body of a character for an imported (e.g. Mixamo-rigged) model stored in
+    /// Assets/Resources/Models/{name}.fbx. If the file is missing nothing changes (primitives stay).
+    /// The embedded animation clip in the FBX is used as the walk cycle.
+    /// </summary>
+    public static class ModelLoader
+    {
+        public static bool TryReplace(CharRig rig, string modelName, float targetHeight)
+        {
+            var prefab = Resources.Load<GameObject>("Models/" + modelName);
+            if (prefab == null) return false;
+
+            // hide the primitive body (keep the gun visible)
+            foreach (var r in rig.root.GetComponentsInChildren<Renderer>(true))
+                if (rig.gun == null || r.gameObject != rig.gun) r.enabled = false;
+
+            var model = Object.Instantiate(prefab, rig.root);
+            model.name = "ImportedModel";
+            model.transform.localPosition = Vector3.zero;
+            model.transform.localRotation = Quaternion.identity;
+            int layer = rig.root.gameObject.layer;
+            foreach (var t in model.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = layer;
+            foreach (var c in model.GetComponentsInChildren<Collider>(true)) Object.Destroy(c);
+            foreach (var s in model.GetComponentsInChildren<SkinnedMeshRenderer>(true)) s.updateWhenOffscreen = true;
+
+            // find hips before anything moves (bind pose)
+            Transform hips = null;
+            foreach (var t in model.GetComponentsInChildren<Transform>(true))
+                if (t.name.ToLowerInvariant().Contains("hips")) { hips = t; break; }
+            Transform hand = null;
+            foreach (var t in model.GetComponentsInChildren<Transform>(true))
+                if (t.name.ToLowerInvariant().EndsWith("righthand")) { hand = t; break; }
+
+            // scale to the wanted height and put the feet on the ground
+            var b = Bounds(model);
+            float h = Mathf.Max(0.01f, b.size.y);
+            model.transform.localScale *= targetHeight / h;
+            b = Bounds(model);
+            model.transform.position += Vector3.up * (rig.root.parent.position.y - b.min.y);
+
+            // pick the walk clip
+            AnimationClip clip = null;
+            foreach (var c in Resources.LoadAll<AnimationClip>("Models/" + modelName))
+            {
+                if (c.name.StartsWith("__preview")) continue;
+                if (clip == null || c.length > clip.length) clip = c;
+            }
+
+            var driver = model.AddComponent<ModelAnimator>();
+            driver.Init(rig, model.transform, hips, hand, clip);
+            return true;
+        }
+
+        static Bounds Bounds(GameObject go)
+        {
+            var rs = go.GetComponentsInChildren<Renderer>();
+            if (rs.Length == 0) return new Bounds(go.transform.position, Vector3.one);
+            var b = rs[0].bounds;
+            for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
+            return b;
+        }
+    }
+
+    /// <summary>Plays the model's clip as a walk cycle (speed driven by ProcAnimator) and holds the gun in the right hand.</summary>
+    public class ModelAnimator : MonoBehaviour
+    {
+        CharRig rig;
+        Transform modelRoot, hips, hand, holder;
+        Vector3 hipsBindLocal;
+        PlayableGraph graph;
+        AnimationClipPlayable playable;
+        AnimationClip clip;
+        ProcAnimator proc;
+        float time;
+        bool hasGraph;
+
+        public void Init(CharRig r, Transform root, Transform hipsBone, Transform handBone, AnimationClip walk)
+        {
+            rig = r; modelRoot = root; hips = hipsBone; hand = handBone; clip = walk;
+            if (hips != null) hipsBindLocal = modelRoot.InverseTransformPoint(hips.position);
+
+            // gun follows the right hand instead of the (hidden) primitive arm
+            if (rig.gun != null && rig.muzzle != null)
+            {
+                holder = new GameObject("GunHolder").transform;
+                holder.SetParent(rig.root, false);
+                rig.gun.transform.SetParent(holder, false);
+                rig.muzzle.SetParent(holder, false);
+                rig.SetGun(new Color(0.2f, 0.2f, 0.2f), 0.3f);
+            }
+
+            var anim = GetComponent<Animator>();
+            if (anim == null) anim = gameObject.AddComponent<Animator>();
+            anim.applyRootMotion = false;
+            anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            if (clip != null)
+            {
+                graph = PlayableGraph.Create("SheruModel");
+                graph.SetTimeUpdateMode(DirectorUpdateMode.GameTime);
+                var output = AnimationPlayableOutput.Create(graph, "anim", anim);
+                playable = AnimationClipPlayable.Create(graph, clip);
+                playable.SetSpeed(0);
+                output.SetSourcePlayable(playable);
+                graph.Play();
+                hasGraph = true;
+            }
+            else Debug.LogWarning("ModelLoader: no animation clip found inside the FBX; the model will stay in its bind pose.");
+        }
+
+        void OnDestroy() { if (hasGraph && graph.IsValid()) graph.Destroy(); }
+
+        void Update()
+        {
+            if (proc == null) proc = GetComponentInParent<ProcAnimator>();
+            if (!hasGraph) return;
+            float sp = proc != null ? proc.speed : 0f;
+            if (sp > 0.05f && clip.length > 0.01f)
+                time = (time + Time.deltaTime * Mathf.Lerp(0.6f, 1.15f, Mathf.Clamp01(sp))) % clip.length;
+            else
+                time = Mathf.MoveTowards(time, 0f, Time.deltaTime * 4f);
+            playable.SetTime(time);
+        }
+
+        void LateUpdate()
+        {
+            // cancel the forward travel baked into the clip: keep the hips over the character
+            if (hips != null)
+            {
+                Vector3 p = modelRoot.InverseTransformPoint(hips.position);
+                p.x = hipsBindLocal.x; p.z = hipsBindLocal.z;
+                hips.position = modelRoot.TransformPoint(p);
+            }
+            if (holder != null)
+            {
+                bool aim = proc != null && proc.aiming;
+                Quaternion q = Quaternion.Euler(aim ? -90f : -35f, 0, 0);
+                Vector3 handPos = hand != null ? rig.root.InverseTransformPoint(hand.position)
+                                               : new Vector3(0.45f, 1.0f, 0.05f);
+                holder.localRotation = q;
+                holder.localPosition = handPos + q * new Vector3(0, 0.62f, 0);
+            }
+        }
+    }
+}
