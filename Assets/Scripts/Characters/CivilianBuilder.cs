@@ -64,6 +64,18 @@ namespace SheruBhai
             r.legs = legs;
             r.arms = arms;
 
+            // neck, shoulders, collar, belt and cuffs
+            P(PrimitiveType.Cylinder, root, new Vector3(0, 1.57f, 0), new Vector3(0.14f, 0.07f, 0.14f), fur, 0.1f);
+            foreach (float sd in new[] { -1f, 1f })
+            {
+                P(PrimitiveType.Sphere, root, new Vector3(0.29f * sd, 1.46f, 0), new Vector3(0.19f, 0.16f, 0.2f), shirt, 0.3f);
+                var cl = P(PrimitiveType.Cube, root, new Vector3(0.06f * sd, 1.5f, 0.15f), new Vector3(0.07f, 0.05f, 0.04f), Color.Lerp(shirt, Color.white, 0.55f), 0.3f);
+                cl.transform.localRotation = Quaternion.Euler(0, 0, 25f * sd);
+            }
+            if (!female) P(PrimitiveType.Cube, root, new Vector3(0, 0.88f, 0), new Vector3(0.54f, 0.05f, 0.32f), new Color(0.2f, 0.12f, 0.08f), 0.5f);
+            foreach (var armPivot in new[] { r.armL, r.armR })
+                P(PrimitiveType.Cylinder, armPivot, new Vector3(0, -0.55f, 0), new Vector3(0.15f, 0.025f, 0.15f), Color.Lerp(shirt, Color.white, 0.5f), 0.3f);
+
             // saree / long skirt for women
             if (female)
             {

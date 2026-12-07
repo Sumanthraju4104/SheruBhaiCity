@@ -45,7 +45,7 @@ namespace SheruBhai
 
     public class WeaponDef
     {
-        public string name, desc;
+        public string name, desc, shape = "pistol";
         public float damage, fireRate, range, spread, reload, gunLength;
         public int pellets = 1, mag, price;
         public Color color;
@@ -54,29 +54,29 @@ namespace SheruBhai
     public static class Weapons
     {
         // ---- Sheru's weapons (bought at Sheru Mall) ----
-        public static readonly WeaponDef Pistol = new WeaponDef { name = "Golden Pistol", desc = "Accurate sidearm. Free.", damage = 22, fireRate = 3f, range = 45, spread = 1.2f, mag = 12, reload = 1.1f, price = 0, color = new Color(0.9f, 0.75f, 0.2f), gunLength = 0.28f };
-        public static readonly WeaponDef Smg = new WeaponDef { name = "Desi SMG", desc = "Fast fire, wide spread.", damage = 11, fireRate = 9f, range = 40, spread = 4f, mag = 30, reload = 1.6f, price = 5000, color = new Color(0.2f, 0.2f, 0.22f), gunLength = 0.42f };
-        public static readonly WeaponDef Shotgun = new WeaponDef { name = "Sher Shotgun", desc = "Devastating up close.", damage = 9, pellets = 8, fireRate = 1.1f, range = 22, spread = 7f, mag = 6, reload = 2f, price = 10000, color = new Color(0.45f, 0.28f, 0.12f), gunLength = 0.6f };
-        public static readonly WeaponDef Rifle = new WeaponDef { name = "Royal Rifle", desc = "Long range, strong.", damage = 20, fireRate = 6f, range = 70, spread = 2.2f, mag = 30, reload = 2f, price = 25000, color = new Color(0.15f, 0.25f, 0.15f), gunLength = 0.7f };
+        public static readonly WeaponDef Pistol = new WeaponDef { name = "Golden Pistol", shape = "pistol", desc = "Accurate sidearm. Free.", damage = 22, fireRate = 3f, range = 45, spread = 1.2f, mag = 12, reload = 1.1f, price = 0, color = new Color(0.9f, 0.75f, 0.2f), gunLength = 0.28f };
+        public static readonly WeaponDef Smg = new WeaponDef { name = "Desi SMG", shape = "smg", desc = "Fast fire, wide spread.", damage = 11, fireRate = 9f, range = 40, spread = 4f, mag = 30, reload = 1.6f, price = 5000, color = new Color(0.2f, 0.2f, 0.22f), gunLength = 0.42f };
+        public static readonly WeaponDef Shotgun = new WeaponDef { name = "Sher Shotgun", shape = "shotgun", desc = "Devastating up close.", damage = 9, pellets = 8, fireRate = 1.1f, range = 22, spread = 7f, mag = 6, reload = 2f, price = 10000, color = new Color(0.45f, 0.28f, 0.12f), gunLength = 0.6f };
+        public static readonly WeaponDef Rifle = new WeaponDef { name = "Royal Rifle", shape = "rifle", desc = "Long range, strong.", damage = 20, fireRate = 6f, range = 70, spread = 2.2f, mag = 30, reload = 2f, price = 25000, color = new Color(0.15f, 0.25f, 0.15f), gunLength = 0.7f };
         // more guns for the armory (appended so saved purchase indices stay valid; the shop sorts them by price)
-        public static readonly WeaponDef Revolver = new WeaponDef { name = "Desi Revolver", desc = "Slow but hits very hard.", damage = 45, fireRate = 1.6f, range = 50, spread = 0.8f, mag = 6, reload = 1.8f, price = 3000, color = new Color(0.7f, 0.7f, 0.75f), gunLength = 0.32f };
-        public static readonly WeaponDef MachinePistol = new WeaponDef { name = "Tez Machine Pistol", desc = "Compact and quick.", damage = 13, fireRate = 7f, range = 35, spread = 3f, mag = 20, reload = 1.4f, price = 7500, color = new Color(0.25f, 0.25f, 0.3f), gunLength = 0.34f };
-        public static readonly WeaponDef AutoShotgun = new WeaponDef { name = "Auto Shotgun", desc = "Rapid close-range blasts.", damage = 8, pellets = 7, fireRate = 2.2f, range = 24, spread = 6.5f, mag = 8, reload = 2.2f, price = 18000, color = new Color(0.35f, 0.2f, 0.12f), gunLength = 0.62f };
-        public static readonly WeaponDef Ak = new WeaponDef { name = "Tiger AK", desc = "Reliable assault rifle.", damage = 17, fireRate = 8f, range = 60, spread = 2.8f, mag = 30, reload = 2f, price = 40000, color = new Color(0.3f, 0.2f, 0.1f), gunLength = 0.72f };
-        public static readonly WeaponDef Sniper = new WeaponDef { name = "Eagle Sniper", desc = "One shot, huge range.", damage = 90, fireRate = 0.8f, range = 120, spread = 0.3f, mag = 5, reload = 2.6f, price = 60000, color = new Color(0.12f, 0.2f, 0.12f), gunLength = 0.95f };
-        public static readonly WeaponDef Minigun = new WeaponDef { name = "Sher Minigun", desc = "A wall of bullets.", damage = 8, fireRate = 16f, range = 50, spread = 5f, mag = 120, reload = 4f, price = 100000, color = new Color(0.1f, 0.1f, 0.12f), gunLength = 0.8f };
-        public static readonly WeaponDef GoldRifle = new WeaponDef { name = "Maharaja Gold Rifle", desc = "Gold plated. Best in class.", damage = 30, fireRate = 7f, range = 80, spread = 1.8f, mag = 40, reload = 2f, price = 150000, color = new Color(1f, 0.8f, 0.2f), gunLength = 0.75f };
+        public static readonly WeaponDef Revolver = new WeaponDef { name = "Desi Revolver", shape = "revolver", desc = "Slow but hits very hard.", damage = 45, fireRate = 1.6f, range = 50, spread = 0.8f, mag = 6, reload = 1.8f, price = 3000, color = new Color(0.7f, 0.7f, 0.75f), gunLength = 0.32f };
+        public static readonly WeaponDef MachinePistol = new WeaponDef { name = "Tez Machine Pistol", shape = "smg", desc = "Compact and quick.", damage = 13, fireRate = 7f, range = 35, spread = 3f, mag = 20, reload = 1.4f, price = 7500, color = new Color(0.25f, 0.25f, 0.3f), gunLength = 0.34f };
+        public static readonly WeaponDef AutoShotgun = new WeaponDef { name = "Auto Shotgun", shape = "shotgun", desc = "Rapid close-range blasts.", damage = 8, pellets = 7, fireRate = 2.2f, range = 24, spread = 6.5f, mag = 8, reload = 2.2f, price = 18000, color = new Color(0.35f, 0.2f, 0.12f), gunLength = 0.62f };
+        public static readonly WeaponDef Ak = new WeaponDef { name = "Tiger AK", shape = "ak", desc = "Reliable assault rifle.", damage = 17, fireRate = 8f, range = 60, spread = 2.8f, mag = 30, reload = 2f, price = 40000, color = new Color(0.3f, 0.2f, 0.1f), gunLength = 0.72f };
+        public static readonly WeaponDef Sniper = new WeaponDef { name = "Eagle Sniper", shape = "sniper", desc = "One shot, huge range.", damage = 90, fireRate = 0.8f, range = 120, spread = 0.3f, mag = 5, reload = 2.6f, price = 60000, color = new Color(0.12f, 0.2f, 0.12f), gunLength = 0.95f };
+        public static readonly WeaponDef Minigun = new WeaponDef { name = "Sher Minigun", shape = "minigun", desc = "A wall of bullets.", damage = 8, fireRate = 16f, range = 50, spread = 5f, mag = 120, reload = 4f, price = 100000, color = new Color(0.1f, 0.1f, 0.12f), gunLength = 0.8f };
+        public static readonly WeaponDef GoldRifle = new WeaponDef { name = "Maharaja Gold Rifle", shape = "goldrifle", desc = "Gold plated. Best in class.", damage = 30, fireRate = 7f, range = 80, spread = 1.8f, mag = 40, reload = 2f, price = 150000, color = new Color(1f, 0.8f, 0.2f), gunLength = 0.75f };
         public static readonly WeaponDef[] Player = { Pistol, Smg, Shotgun, Rifle, Revolver, MachinePistol, AutoShotgun, Ak, Sniper, Minigun, GoldRifle };
 
         // ---- Hyena weapons (weaker per hit than Sheru's - they compensate with numbers) ----
-        public static readonly WeaponDef HyenaPistol = new WeaponDef { name = "Rusty Pistol", damage = 8, fireRate = 2.2f, range = 40, spread = 3f, mag = 12, reload = 2f, color = new Color(0.3f, 0.3f, 0.3f), gunLength = 0.28f };
-        public static readonly WeaponDef HyenaSmg = new WeaponDef { name = "Rusty SMG", damage = 5f, fireRate = 7f, range = 35, spread = 5f, mag = 25, reload = 2.5f, color = new Color(0.25f, 0.25f, 0.25f), gunLength = 0.42f };
-        public static readonly WeaponDef HyenaShotgun = new WeaponDef { name = "Boss Shotgun", damage = 5f, pellets = 6, fireRate = 1f, range = 22, spread = 8f, mag = 6, reload = 2.5f, color = new Color(0.1f, 0.1f, 0.1f), gunLength = 0.6f };
+        public static readonly WeaponDef HyenaPistol = new WeaponDef { name = "Rusty Pistol", shape = "pistol", damage = 8, fireRate = 2.2f, range = 40, spread = 3f, mag = 12, reload = 2f, color = new Color(0.3f, 0.3f, 0.3f), gunLength = 0.28f };
+        public static readonly WeaponDef HyenaSmg = new WeaponDef { name = "Rusty SMG", shape = "smg", damage = 5f, fireRate = 7f, range = 35, spread = 5f, mag = 25, reload = 2.5f, color = new Color(0.25f, 0.25f, 0.25f), gunLength = 0.42f };
+        public static readonly WeaponDef HyenaShotgun = new WeaponDef { name = "Boss Shotgun", shape = "shotgun", damage = 5f, pellets = 6, fireRate = 1f, range = 22, spread = 8f, mag = 6, reload = 2.5f, color = new Color(0.1f, 0.1f, 0.1f), gunLength = 0.6f };
 
         // ---- Bodyguard weapons ----
-        public static readonly WeaponDef GuardSmg = new WeaponDef { name = "Guard SMG", damage = 9, fireRate = 7f, range = 40, spread = 4f, mag = 30, reload = 1.8f, color = new Color(0.15f, 0.15f, 0.18f), gunLength = 0.42f };
-        public static readonly WeaponDef GuardPistol = new WeaponDef { name = "Guard Pistol", damage = 14, fireRate = 3.5f, range = 45, spread = 2.5f, mag = 15, reload = 1.4f, color = new Color(0.2f, 0.2f, 0.2f), gunLength = 0.28f };
-        public static readonly WeaponDef GuardShotgun = new WeaponDef { name = "Bear Shotgun", damage = 7, pellets = 7, fireRate = 1.1f, range = 22, spread = 7f, mag = 6, reload = 2f, color = new Color(0.3f, 0.2f, 0.1f), gunLength = 0.6f };
+        public static readonly WeaponDef GuardSmg = new WeaponDef { name = "Guard SMG", shape = "smg", damage = 9, fireRate = 7f, range = 40, spread = 4f, mag = 30, reload = 1.8f, color = new Color(0.15f, 0.15f, 0.18f), gunLength = 0.42f };
+        public static readonly WeaponDef GuardPistol = new WeaponDef { name = "Guard Pistol", shape = "pistol", damage = 14, fireRate = 3.5f, range = 45, spread = 2.5f, mag = 15, reload = 1.4f, color = new Color(0.2f, 0.2f, 0.2f), gunLength = 0.28f };
+        public static readonly WeaponDef GuardShotgun = new WeaponDef { name = "Bear Shotgun", shape = "shotgun", damage = 7, pellets = 7, fireRate = 1.1f, range = 22, spread = 7f, mag = 6, reload = 2f, color = new Color(0.3f, 0.2f, 0.1f), gunLength = 0.6f };
     }
 
     public class Outfit
@@ -108,7 +108,13 @@ namespace SheruBhai
         };
     }
 
-    public enum VehicleKind { Tractor = 0, RoyalEnfield = 1, GoldCar = 2, DiamondCar = 3, Limo = 4, Suv = 5, CivCar = 10, CivBike = 11, CivTractor = 12 }
+    public enum VehicleKind
+    {
+        Tractor = 0, RoyalEnfield = 1, GoldCar = 2, DiamondCar = 3, Limo = 4, Suv = 5,
+        CivCar = 10, CivBike = 11, CivTractor = 12,
+        // rare collection (Sheru's showroom) - very expensive
+        RareMaharaja = 20, RareBlackPearl = 21, RareEmerald = 22, RareVega = 23, RarePlatinum = 24
+    }
 
     public class VehicleDef
     {
@@ -135,6 +141,16 @@ namespace SheruBhai
         public static readonly VehicleDef Limo = new VehicleDef { kind = VehicleKind.Limo, name = "Sheru Royal Limo", desc = "Seats Sheru, Chota Sheru and all bodyguards.", price = 0, maxSpeed = 24f, accel = 8f, turn = 75f, protection = 0.4f, open = false, passengers = 4, seat = new Vector3(0, 0.9f, 0.3f) };
         public static readonly VehicleDef Suv = new VehicleDef { kind = VehicleKind.Suv, name = "Sheru Black SUV", desc = "Seats Sheru and two passengers.", price = 0, maxSpeed = 26f, accel = 10f, turn = 85f, protection = 0.5f, open = false, passengers = 2, seat = new Vector3(0, 1.0f, 0.2f) };
         public static readonly VehicleDef[] Home = { Limo, Suv };
+
+        // ---- Rare collection: displayed in Sheru's showroom, must be bought (very expensive) ----
+        public static readonly VehicleDef[] Rare =
+        {
+            new VehicleDef { kind = VehicleKind.RareBlackPearl, name = "Black Pearl Coupe", desc = "Midnight black, gold trim, purple glow. 55% armor.", price = 400000, maxSpeed = 36f, accel = 12f, turn = 90f, protection = 0.45f, open = false, passengers = 1, seat = new Vector3(0, 0.9f, 0) },
+            new VehicleDef { kind = VehicleKind.RareMaharaja, name = "Maharaja Phantom", desc = "Solid gold with rubies. 70% armor.", price = 750000, maxSpeed = 34f, accel = 11f, turn = 85f, protection = 0.3f, open = false, passengers = 3, seat = new Vector3(0, 0.9f, 0.1f) },
+            new VehicleDef { kind = VehicleKind.RareEmerald, name = "Emerald Royale", desc = "Emerald body, diamond roof. 60% armor.", price = 1200000, maxSpeed = 38f, accel = 13f, turn = 90f, protection = 0.4f, open = false, passengers = 3, seat = new Vector3(0, 0.9f, 0) },
+            new VehicleDef { kind = VehicleKind.RareVega, name = "Diamond Vega Hypercar", desc = "Crystal hypercar. The fastest road car alive.", price = 2000000, maxSpeed = 48f, accel = 17f, turn = 100f, protection = 0.5f, open = false, passengers = 1, seat = new Vector3(0, 0.8f, 0) },
+            new VehicleDef { kind = VehicleKind.RarePlatinum, name = "Platinum Sheru Edition", desc = "One of one. Covered in diamonds. 80% armor.", price = 5000000, maxSpeed = 44f, accel = 15f, turn = 92f, protection = 0.2f, open = false, passengers = 4, seat = new Vector3(0, 0.9f, 0.2f) },
+        };
 
         // village traffic (AI driven, not for sale)
         public static readonly VehicleDef CivCar = new VehicleDef { kind = VehicleKind.CivCar, name = "Village Car", price = 0, maxSpeed = 14f, accel = 5f, turn = 80f, protection = 1f, open = false, seat = new Vector3(0, 0.9f, 0) };

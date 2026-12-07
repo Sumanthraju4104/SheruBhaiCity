@@ -21,6 +21,17 @@ namespace SheruBhai.EditorTools
             Debug.Log("ModelTextureFix: processed " + n + " model(s). If a model is still white, check the Console for messages.");
         }
 
+        /// <summary>The colour map of an imported model must be readable so the suit can be recoloured in game.</summary>
+        void OnPreprocessTexture()
+        {
+            if (!assetPath.StartsWith(Folder) || !Path.GetFileNameWithoutExtension(assetPath).EndsWith("_basecolor")) return;
+            var ti = (TextureImporter)assetImporter;
+            ti.isReadable = true;
+            ti.textureCompression = TextureImporterCompression.Uncompressed;
+            ti.maxTextureSize = 1024;
+            ti.mipmapEnabled = true;
+        }
+
         static void OnPostprocessAllAssets(string[] imported, string[] deleted, string[] moved, string[] movedFrom)
         {
             foreach (var path in imported)

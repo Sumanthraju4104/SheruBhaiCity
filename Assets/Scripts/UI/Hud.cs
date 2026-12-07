@@ -250,6 +250,7 @@ namespace SheruBhai
                 ("SHERU GARAGE", World.Garage, new Color(0.7f, 0.85f, 1f)),
                 ("MANSION", World.Mansion, new Color(1f, 0.9f, 0.4f)),
                 ("PRIVATE GARAGE", World.HomeGaragePos + new Vector3(0, 0, -9f), new Color(1f, 0.9f, 0.4f)),
+                ("RARE CARS", World.Showroom, new Color(0.7f, 0.9f, 1f)),
                 ("HYENA DEN", World.Den, new Color(1f, 0.3f, 0.25f)),
                 ("PLAZA", new Vector3(0, 0, 0), Color.white),
                 ("POND", new Vector3(70, 0, -55), new Color(0.6f, 0.85f, 1f)),

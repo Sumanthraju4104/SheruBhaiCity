@@ -19,15 +19,30 @@ namespace SheruBhai
             foreach (var r in arms) r.sharedMaterial = Mat.Get(jacket, 0.35f);
             foreach (var r in legs) r.sharedMaterial = Mat.Get(pants, 0.3f);
             tie.sharedMaterial = Mat.Get(accent, 0.4f);
+            if (modelAnim != null) modelAnim.SetSuitColor(jacket);   // the imported model's white suit takes the outfit colour
+        }
+
+        /// <summary>Shows the gun model for this weapon and puts the muzzle at the end of its barrel.</summary>
+        public void SetGun(WeaponDef w)
+        {
+            var t = gun.transform;
+            for (int i = t.childCount - 1; i >= 0; i--)
+            {
+                var child = t.GetChild(i);
+                child.SetParent(null);
+                Object.Destroy(child.gameObject);
+            }
+            t.localScale = Vector3.one;
+            t.localRotation = Quaternion.identity;
+            t.localPosition = new Vector3(0, -0.54f, 0);
+            GunBuilder.Build(t, w);
+            muzzle.localPosition = new Vector3(0, -0.54f - w.gunLength, 0);
+            Util.SetLayer(gun, gun.transform.parent != null ? gun.transform.parent.gameObject.layer : 0);
         }
 
         public void SetGun(Color c, float length)
         {
-            gun.GetComponent<Renderer>().sharedMaterial = Mat.Get(c, 0.5f, 0.6f);
-            gun.transform.localScale = new Vector3(0.07f, length, 0.11f);
-            float y = -0.62f - length * 0.5f + 0.08f;
-            gun.transform.localPosition = new Vector3(0, y, 0.0f);
-            muzzle.localPosition = new Vector3(0, -0.62f - length + 0.08f, 0);
+            SetGun(new WeaponDef { shape = "pistol", color = c, gunLength = length });
         }
     }
 
@@ -49,9 +64,9 @@ namespace SheruBhai
             {
                 case CharType.Sheru: return new Spec { fur = new Color(0.9f, 0.65f, 0.25f), jacket = Color.white, pants = Color.white, accent = new Color(0.7f, 0.05f, 0.1f), scale = 1.05f, torsoW = 1f };
                 case CharType.ChotaSheru: return new Spec { fur = new Color(0.95f, 0.75f, 0.35f), jacket = new Color(0.85f, 0.15f, 0.15f), pants = new Color(0.2f, 0.3f, 0.6f), accent = new Color(1f, 0.85f, 0.2f), scale = 0.62f, torsoW = 1f };
-                case CharType.Panther: return new Spec { fur = new Color(0.08f, 0.08f, 0.1f), jacket = new Color(0.2f, 0.2f, 0.25f), pants = new Color(0.15f, 0.15f, 0.18f), accent = new Color(0.8f, 0.1f, 0.1f), scale = 1f, torsoW = 1f };
-                case CharType.Cheetah: return new Spec { fur = new Color(0.95f, 0.8f, 0.3f), jacket = new Color(0.1f, 0.15f, 0.4f), pants = new Color(0.1f, 0.12f, 0.3f), accent = Color.white, scale = 0.98f, torsoW = 0.9f };
-                case CharType.Bear: return new Spec { fur = new Color(0.4f, 0.25f, 0.12f), jacket = new Color(0.1f, 0.3f, 0.2f), pants = new Color(0.1f, 0.2f, 0.15f), accent = new Color(1f, 0.8f, 0.2f), scale = 1.18f, torsoW = 1.3f };
+                case CharType.Panther: return new Spec { fur = new Color(0.08f, 0.08f, 0.1f), jacket = new Color(0.035f, 0.035f, 0.04f), pants = new Color(0.035f, 0.035f, 0.04f), accent = Color.white, scale = 1f, torsoW = 1f };
+                case CharType.Cheetah: return new Spec { fur = new Color(0.95f, 0.8f, 0.3f), jacket = new Color(0.035f, 0.035f, 0.04f), pants = new Color(0.035f, 0.035f, 0.04f), accent = Color.white, scale = 0.98f, torsoW = 0.9f };
+                case CharType.Bear: return new Spec { fur = new Color(0.4f, 0.25f, 0.12f), jacket = new Color(0.035f, 0.035f, 0.04f), pants = new Color(0.035f, 0.035f, 0.04f), accent = new Color(1f, 0.8f, 0.2f), scale = 1.18f, torsoW = 1.3f };
                 case CharType.HyenaBoss: return new Spec { fur = new Color(0.45f, 0.4f, 0.32f), jacket = new Color(0.08f, 0.08f, 0.08f), pants = new Color(0.15f, 0.1f, 0.1f), accent = new Color(1f, 0.8f, 0.2f), scale = 1.2f, torsoW = 1.2f };
                 default: return new Spec { fur = new Color(0.6f, 0.52f, 0.38f), jacket = new Color(0.5f, 0.1f, 0.1f), pants = new Color(0.3f, 0.25f, 0.2f), accent = Color.black, scale = 1f, torsoW = 1f };
             }
@@ -107,8 +122,30 @@ namespace SheruBhai
             }
             r.arms = arms;
 
+            // tailoring details: neck, shoulders, shirt collar, lapels, belt, cuffs (makes the suit read as a real suit)
+            {
+                Color shirtCol = Color.white;
+                Color lapel = Color.Lerp(s.jacket, Color.black, 0.3f);
+                float jw = 0.55f * tw;
+                P(PrimitiveType.Cylinder, root, new Vector3(0, 1.57f, 0), new Vector3(0.15f, 0.07f, 0.15f), s.fur, 0.1f);
+                foreach (float sd in new[] { -1f, 1f })
+                {
+                    P(PrimitiveType.Sphere, root, new Vector3((jw * 0.5f + 0.03f) * sd, 1.46f, 0), new Vector3(0.2f, 0.17f, 0.22f), s.jacket, 0.35f);                    // shoulder
+                    var lp = P(PrimitiveType.Cube, root, new Vector3(0.1f * sd, 1.36f, 0.157f * (0.5f + tw * 0.5f)), new Vector3(0.07f, 0.34f, 0.02f), lapel, 0.4f);   // lapel
+                    lp.transform.localRotation = Quaternion.Euler(0, 0, -22f * sd);
+                    var cl = P(PrimitiveType.Cube, root, new Vector3(0.065f * sd, 1.5f, 0.15f), new Vector3(0.07f, 0.05f, 0.04f), shirtCol, 0.3f);                      // collar
+                    cl.transform.localRotation = Quaternion.Euler(0, 0, 25f * sd);
+                }
+                P(PrimitiveType.Cube, root, new Vector3(0, 1.36f, 0.152f * (0.5f + tw * 0.5f)), new Vector3(0.13f, 0.32f, 0.015f), shirtCol, 0.3f);                       // shirt front
+                P(PrimitiveType.Cube, root, new Vector3(0, 0.88f, 0), new Vector3(0.57f * tw, 0.05f, 0.32f * (0.5f + tw * 0.5f)), new Color(0.05f, 0.04f, 0.04f), 0.6f);   // belt
+                P(PrimitiveType.Cube, root, new Vector3(0, 0.88f, 0.16f * (0.5f + tw * 0.5f)), new Vector3(0.08f, 0.06f, 0.02f), new Color(1f, 0.8f, 0.2f), 0.9f, 1f);   // buckle
+                foreach (var armPivot in new[] { r.armL, r.armR })
+                    P(PrimitiveType.Cylinder, armPivot, new Vector3(0, -0.55f, 0), new Vector3(0.15f, 0.025f, 0.15f), shirtCol, 0.3f);                                  // cuffs
+            }
+
             // gun in right hand
-            var gun = P(PrimitiveType.Cube, r.armR, new Vector3(0, -0.8f, 0), new Vector3(0.07f, 0.3f, 0.11f), Color.gray, 0.5f, 0.6f);
+            var gun = new GameObject("Gun");
+            gun.transform.SetParent(r.armR, false);
             r.gun = gun;
             var muzzle = new GameObject("Muzzle").transform;
             muzzle.SetParent(r.armR, false);
@@ -137,7 +174,7 @@ namespace SheruBhai
             if (type == CharType.Sheru && parent != null)
                 ModelLoader.TryReplace(r, "Sheru", ModelLoader.SheruHeight);
             if (type == CharType.ChotaSheru && parent != null)
-                ModelLoader.TryReplace(r, "Sheru", ModelLoader.ChotaHeight);
+                ModelLoader.TryReplace(r, "Sheru", ModelLoader.ChotaHeight, false);
 
             return r;
         }

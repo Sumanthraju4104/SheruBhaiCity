@@ -41,6 +41,19 @@ namespace SheruBhai
             cache[key] = m;
             return m;
         }
+
+        /// <summary>Glossy material that also glows (windows, neon signs, gems, lights). Works with bloom.</summary>
+        public static Material Glow(Color c, float intensity = 1.5f, float smooth = 0.9f, float metal = 0.2f)
+        {
+            string key = "GLOW" + ColorUtility.ToHtmlStringRGBA(c) + intensity.ToString("F2") + smooth.ToString("F2") + metal.ToString("F2");
+            if (cache.TryGetValue(key, out var m) && m != null) return m;
+            m = new Material(Get(c, smooth, metal));
+            m.EnableKeyword("_EMISSION");
+            if (m.HasProperty("_EmissionColor")) m.SetColor("_EmissionColor", c * intensity);
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            cache[key] = m;
+            return m;
+        }
     }
 
     public static class Prim
@@ -64,6 +77,14 @@ namespace SheruBhai
 
         public static GameObject Box(Transform parent, Vector3 pos, Vector3 scale, Color col, bool collider = true, float smooth = 0.2f, float metal = 0f)
             => Make(PrimitiveType.Cube, parent, pos, scale, col, collider, smooth, metal);
+
+        /// <summary>A primitive with a glowing material (no collider).</summary>
+        public static GameObject Glow(PrimitiveType t, Transform parent, Vector3 pos, Vector3 scale, Color col, float intensity = 1.5f)
+        {
+            var g = Make(t, parent, pos, scale, col, false);
+            g.GetComponent<Renderer>().sharedMaterial = Mat.Glow(col, intensity);
+            return g;
+        }
 
         /// <summary>World-space text label (TextMesh). Readable when looked at from the -Z side.</summary>
         public static GameObject Label(Transform parent, string text, Vector3 pos, float size, Color color, float yaw = 0f)

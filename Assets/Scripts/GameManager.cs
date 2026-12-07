@@ -98,6 +98,7 @@ namespace SheruBhai
             }
             var rig = cam.gameObject.AddComponent<CameraRig>();
             rig.Init(Player.transform);
+            Look.Apply(cam);
         }
 
         void SpawnPlayer()
@@ -262,24 +263,14 @@ namespace SheruBhai
             var p = Player;
             p.health.invulnerableUntil = Time.time + 60f;
             p.BeginSleep(World.BedPos, World.BedYaw);
-            ma.SetSleeping(true);
-
-            if (ma.SleepIsSequence)
-            {
-                // one long clip: lie down, sleep, get up
-                Hud.Toast("Zzz...");
-                yield return new WaitForSeconds(Mathf.Max(3f, ma.SleepClipLength - 0.3f));
-            }
-            else
-            {
-                yield return new WaitForSeconds(1.2f);   // lying down
-                Hud.Toast("Zzz...");
-                yield return new WaitForSeconds(4f);     // sleeping
-            }
+            ma.SetSleeping(true);                        // lying down (clip plays forward)
+            yield return new WaitForSeconds(ma.SleepClipLength);
+            Hud.Toast("Zzz...");
+            yield return new WaitForSeconds(4f);         // asleep (holds the lying pose)
             p.health.Revive();
             Save();
-            ma.SetSleeping(false);                       // getting up
-            yield return new WaitForSeconds(1.2f);
+            ma.SetSleeping(false);                       // getting up (clip plays backwards)
+            yield return new WaitForSeconds(ma.SleepClipLength + 0.3f);
 
             Vector3 side = World.BedPos + new Vector3(3.2f, 0, 0);
             side.y = 0.05f;
@@ -420,7 +411,9 @@ namespace SheruBhai
                         pendingAction = () =>
                         {
                             if (!OwnedVehicles.Contains((int)v.def.kind))
-                                Hud.Toast("Locked! Buy the " + v.def.name + " at the Garage (" + Hud.Coins(v.def.price) + " coins)");
+                                Hud.Toast(((int)v.def.kind >= 20
+                                    ? "Locked! Buy the " + v.def.name + " at the desk in Sheru's Rare Collection showroom ("
+                                    : "Locked! Buy the " + v.def.name + " at the Garage (") + Hud.Coins(v.def.price) + " coins)");
                             else if (v.driver != null) { }
                             else Player.EnterVehicle(v);
                         };

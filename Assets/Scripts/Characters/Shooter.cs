@@ -26,7 +26,7 @@ namespace SheruBhai
             weapon = w;
             ammo = w.mag;
             reloading = false;
-            rig.SetGun(w.color, w.gunLength);
+            rig.SetGun(w);
         }
 
         public void Reload()

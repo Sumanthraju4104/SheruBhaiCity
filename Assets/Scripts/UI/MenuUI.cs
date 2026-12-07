@@ -11,7 +11,7 @@ namespace SheruBhai
     /// </summary>
     public class MenuUI : MonoBehaviour
     {
-        enum Mode { None, Shop, Garage }
+        enum Mode { None, Shop, Garage, Collection }
         enum Tab { Clothes, Weapons, Supplies }
 
         static MenuUI I;
@@ -35,6 +35,7 @@ namespace SheruBhai
 
         public static void OpenShop() { I.Open(Mode.Shop); }
         public static void OpenGarage() { I.Open(Mode.Garage); }
+        public static void OpenCollection() { I.Open(Mode.Collection); }
 
         void Build(Transform canvas)
         {
@@ -129,6 +130,7 @@ namespace SheruBhai
                 else if (tab == Tab.Weapons) BuildWeapons();
                 else BuildSupplies();
             }
+            else if (mode == Mode.Collection) BuildCollection();
             else BuildGarage();
         }
 
@@ -223,6 +225,28 @@ namespace SheruBhai
                     if (!GameManager.SpendMoney(300)) return;
                     p.health.Heal(p.health.max); Sfx.Cash(Camera.main.transform.position); Hud.Toast("Fully healed!"); Refresh();
                 });
+            }
+        }
+
+        // ---------------------------------------------------------------- rare collection (Sheru's showroom)
+        void BuildCollection()
+        {
+            title.text = "RARE COLLECTION";
+            foreach (var d in VehicleDefs.Rare)
+            {
+                var def = d;
+                string stats = def.desc + "  Top speed " + Mathf.RoundToInt(def.maxSpeed * 3.6f) + " km/h";
+                if (GameManager.OwnedVehicles.Contains((int)def.kind))
+                    Row(def.name, stats, "OWNED", false, null);
+                else
+                    PriceRow(def.name, stats, def.price, () =>
+                    {
+                        if (!GameManager.SpendMoney(def.price)) return;
+                        GameManager.OwnedVehicles.Add((int)def.kind);
+                        Hud.Toast(def.name + " is yours! Walk up to it in the showroom and press DRIVE.");
+                        Sfx.Cash(Camera.main.transform.position);
+                        Refresh();
+                    });
             }
         }
 

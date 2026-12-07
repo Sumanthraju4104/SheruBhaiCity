@@ -23,14 +23,15 @@ namespace SheruBhai
         /// <summary>Chota Sheru (the son) uses the same model, just smaller.</summary>
         public const float ChotaHeight = 1.4f;
 
-        public static bool TryReplace(CharRig rig, string modelName, float targetHeight)
+        /// <param name="fullAnims">false = only walking (Chota Sheru); true = idle, jog, shoot and sleep too (Sheru).</param>
+        public static bool TryReplace(CharRig rig, string modelName, float targetHeight, bool fullAnims = true)
         {
             var prefab = Resources.Load<GameObject>("Models/" + modelName);
             if (prefab == null) return false;
 
             // hide the primitive body (keep the gun visible)
             foreach (var r in rig.root.GetComponentsInChildren<Renderer>(true))
-                if (rig.gun == null || r.gameObject != rig.gun) r.enabled = false;
+                if (rig.gun == null || !r.transform.IsChildOf(rig.gun.transform)) r.enabled = false;
 
             var model = Object.Instantiate(prefab, rig.root);
             model.name = "ImportedModel";
@@ -65,11 +66,13 @@ namespace SheruBhai
 
             // Mixamo strips textures from the FBX: put the original colour map next to it as Models/{name}_basecolor.jpg
             var tex = Resources.Load<Texture2D>("Models/" + modelName + "_basecolor");
+            var mats = new System.Collections.Generic.List<Material>();
             if (tex != null)
             {
                 foreach (var r in model.GetComponentsInChildren<Renderer>(true))
                     foreach (var m in r.materials)
                     {
+                        mats.Add(m);
                         if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", Color.white);
                         if (m.HasProperty("_Color")) m.SetColor("_Color", Color.white);
                         if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", tex);
@@ -80,14 +83,15 @@ namespace SheruBhai
             }
 
             // animation clips
-            var idle = FindClip(modelName + "_Idle");
+            var idle = fullAnims ? FindClip(modelName + "_Idle") : null;
             var walk = FindClip(modelName + "_Walk") ?? FindClip(modelName);
-            var jog = FindClip(modelName + "_Jog");
-            var shoot = FindClip(modelName + "_Shoot");
-            var sleep = FindClip(modelName + "_Sleep");
+            var jog = fullAnims ? FindClip(modelName + "_Jog") : null;
+            var shoot = fullAnims ? FindClip(modelName + "_Shoot") : null;
+            var sleep = fullAnims ? FindClip(modelName + "_Sleep") : null;
 
             var driver = model.AddComponent<ModelAnimator>();
             driver.targetHeight = targetHeight;
+            driver.SetTintTargets(tex, mats);
             driver.Init(rig, model.transform, hips, hand, idle, walk, jog, shoot, sleep);
             rig.modelAnim = driver;
             return true;
@@ -158,10 +162,80 @@ namespace SheruBhai
         public bool CanSleep { get { return slots[(int)S.Sleep] != null; } }
         /// <summary>Length of the sleep clip (0 if none).</summary>
         public float SleepClipLength { get { return CanSleep ? slots[(int)S.Sleep].clip.length : 0f; } }
-        /// <summary>A long sleep clip (lie down + sleep + get up in one) plays once; a short one loops while he sleeps.</summary>
-        public bool SleepIsSequence { get { return SleepClipLength > 8f; } }
+        // 0 = awake, 1 = lying down (clip plays forward), 2 = asleep (holds the last pose), 3 = getting up (clip plays backwards)
+        int sleepPhase;
 
-        public void SetSleeping(bool on) { sleepMode = on; }
+        /// <summary>
+        /// true: play the sleep clip forward once (lie down) and hold the last pose.
+        /// false: play it backwards (get up); afterwards he returns to normal animations.
+        /// </summary>
+        // ---- suit recolouring: the white suit pixels of the colour map are multiplied by the outfit colour ----
+        Texture2D baseTex;
+        System.Collections.Generic.List<Material> tintMats;
+        Color32[] basePixels;
+        readonly System.Collections.Generic.Dictionary<string, Texture2D> tintCache = new System.Collections.Generic.Dictionary<string, Texture2D>();
+        Color pendingSuit = Color.white;
+        bool hasPendingSuit;
+
+        public void SetTintTargets(Texture2D tex, System.Collections.Generic.List<Material> mats)
+        {
+            baseTex = tex; tintMats = mats;
+            if (hasPendingSuit) SetSuitColor(pendingSuit);
+        }
+
+        /// <summary>Recolours the white suit (not the fur, face or hands). Needs the colour map to be readable (set by the editor tool).</summary>
+        public void SetSuitColor(Color c)
+        {
+            pendingSuit = c; hasPendingSuit = true;
+            if (baseTex == null || tintMats == null) return;
+            Texture2D use = baseTex;
+            bool isWhite = c.r > 0.93f && c.g > 0.93f && c.b > 0.93f;
+            if (!isWhite)
+            {
+                string key = ColorUtility.ToHtmlStringRGB(c);
+                if (!tintCache.TryGetValue(key, out use) || use == null)
+                {
+                    try
+                    {
+                        if (basePixels == null) basePixels = baseTex.GetPixels32();
+                        var dst = new Color32[basePixels.Length];
+                        for (int i = 0; i < dst.Length; i++)
+                        {
+                            Color32 p = basePixels[i];
+                            int mx = Mathf.Max(p.r, Mathf.Max(p.g, p.b)), mn = Mathf.Min(p.r, Mathf.Min(p.g, p.b));
+                            float v = mx / 255f, s = mx == 0 ? 0f : (mx - mn) / (float)mx;
+                            // white / light-grey pixels = the suit; coloured pixels (fur, skin, mane) are left alone
+                            float k = Mathf.Clamp01((0.30f - s) / 0.14f) * Mathf.Clamp01((v - 0.45f) / 0.15f);
+                            if (k <= 0f) { dst[i] = p; continue; }
+                            float r = Mathf.Lerp(p.r, p.r * c.r, k), g = Mathf.Lerp(p.g, p.g * c.g, k), b = Mathf.Lerp(p.b, p.b * c.b, k);
+                            dst[i] = new Color32((byte)r, (byte)g, (byte)b, p.a);
+                        }
+                        use = new Texture2D(baseTex.width, baseTex.height, TextureFormat.RGBA32, true);
+                        use.SetPixels32(dst);
+                        use.Apply(true, true);
+                        tintCache[key] = use;
+                    }
+                    catch (System.Exception e)
+                    {
+                        Debug.LogWarning("Suit recolour needs a readable texture (run the Sheru Bhai > Fix Model Textures menu): " + e.Message);
+                        return;
+                    }
+                }
+            }
+            foreach (var m in tintMats)
+            {
+                if (m == null) continue;
+                if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", use);
+                if (m.HasProperty("_MainTex")) m.SetTexture("_MainTex", use);
+            }
+        }
+
+        public void SetSleeping(bool on)
+        {
+            if (!CanSleep) return;
+            if (on) { sleepPhase = 1; slots[(int)S.Sleep].time = 0f; }
+            else if (sleepPhase != 0) sleepPhase = 3;
+        }
 
         public void Init(CharRig r, Transform root, Transform hipsBone, Transform handBone,
                          AnimationClip idle, AnimationClip walk, AnimationClip jog, AnimationClip shoot, AnimationClip sleep)
@@ -181,7 +255,6 @@ namespace SheruBhai
                 holder.SetParent(rig.root, false);
                 rig.gun.transform.SetParent(holder, false);
                 rig.muzzle.SetParent(holder, false);
-                rig.SetGun(new Color(0.2f, 0.2f, 0.2f), 0.3f);
             }
 
             var anim = GetComponent<Animator>();
@@ -252,7 +325,7 @@ namespace SheruBhai
 
         S Wanted(float sp, bool aiming)
         {
-            if (sleepMode && slots[(int)S.Sleep] != null) return S.Sleep;
+            if (sleepPhase != 0 && slots[(int)S.Sleep] != null) return S.Sleep;
             if (aiming && sp < 0.1f && slots[(int)S.Shoot] != null) return S.Shoot;
             if (sp > 0.65f && slots[(int)S.Jog] != null) return S.Jog;
             if (sp > 0.05f && slots[(int)S.Walk] != null) return S.Walk;
@@ -268,8 +341,15 @@ namespace SheruBhai
             bool aiming = proc != null && proc.aiming;
             float dt = Time.deltaTime;
 
+            // sleep clip: forward once, hold, then backwards to get up
+            if (sleepPhase != 0)
+            {
+                var sl = slots[(int)S.Sleep];
+                float end = Mathf.Max(0.05f, sl.clip.length - 0.02f);
+                if (sleepPhase == 1) { sl.time += dt; if (sl.time >= end) { sl.time = end; sleepPhase = 2; } }
+                else if (sleepPhase == 3) { sl.time -= dt; if (sl.time <= 0f) { sl.time = 0f; sleepPhase = 0; } }
+            }
             S want = Wanted(sp, aiming);
-            if (want == S.Sleep && prev != S.Sleep) slots[(int)S.Sleep].time = 0f;
             prev = want;
 
             float total = 0f;
@@ -287,14 +367,11 @@ namespace SheruBhai
                 var s = slots[i];
                 if (s == null) continue;
                 float len = Mathf.Max(0.01f, s.clip.length);
-                if (!s.frozen && (s.weight > 0.001f || i == (int)want))
+                if (!s.frozen && i != (int)S.Sleep && (s.weight > 0.001f || i == (int)want))
                 {
                     float rate = 1f;
                     if (i == (int)S.Walk) rate = Mathf.Lerp(0.8f, 1.15f, Mathf.Clamp01(sp));
-                    s.time += dt * rate;
-                    bool sequence = i == (int)S.Sleep && SleepIsSequence;
-                    if (sequence) s.time = Mathf.Min(s.time, len - 0.02f);
-                    else s.time %= len;
+                    s.time = (s.time + dt * rate) % len;
                 }
                 s.playable.SetTime(s.frozen ? 0f : s.time);
                 mixer.SetInputWeight(s.input, s.weight / total);
