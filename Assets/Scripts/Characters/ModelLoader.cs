@@ -113,7 +113,13 @@ namespace SheruBhai
         // Positions below are percent of body height measured from Sheru.fbx (eyes y~91, chest front z~5). Tune here if needed.
         static void AddBling(Transform rootT, Transform model, Transform head, Transform chest, float T, float groundY)
         {
-            if (head == null) return;
+            if (head == null)
+            {
+                foreach (var t in model.GetComponentsInChildren<Transform>(true))
+                    if (t.name.ToLowerInvariant().Contains("head") && !t.name.ToLowerInvariant().Contains("top") && !t.name.ToLowerInvariant().Contains("end")) { head = t; break; }
+            }
+            if (head == null) { Debug.LogWarning("AddBling: no head bone found, no glasses/chain added"); return; }
+            Debug.Log("AddBling: head bone = " + head.name + ", chest bone = " + (chest != null ? chest.name : "none"));
             if (chest == null) chest = head.parent != null ? head.parent : head;
             Vector3 org = model.position;
             Vector3 fw = rootT.forward, rt = rootT.right;
@@ -146,17 +152,17 @@ namespace SheruBhai
                 float x = -0.4f + 7.4f * t;
                 float y = 69.5f + 9.5f * t * t;
                 float surf = y > 77f ? 3.5f : (y > 74f ? 4.6f : (y > 70f ? 5.4f : 5.8f));
-                Part(PrimitiveType.Sphere, W(x, y, surf + 0.7f), new Vector3(1.05f, 1.05f, 0.9f), rootT.rotation, goldMat, chest, "ChainLink");
+                Part(PrimitiveType.Sphere, W(x, y, surf + 0.7f), new Vector3(1.5f, 1.5f, 1.2f), rootT.rotation, goldMat, chest, "ChainLink");
             }
-            Part(PrimitiveType.Cube, W(-0.4f, 68.2f, 6.4f), new Vector3(2.0f, 2.0f, 0.7f), rootT.rotation * Quaternion.Euler(0, 0, 45), goldMat, chest, "ChainPendant");
+            Part(PrimitiveType.Cube, W(-0.4f, 68.2f, 6.4f), new Vector3(2.8f, 2.8f, 0.9f), rootT.rotation * Quaternion.Euler(0, 0, 45), goldMat, chest, "ChainPendant");
             Part(PrimitiveType.Sphere, W(-0.4f, 68.2f, 6.9f), new Vector3(0.9f, 0.9f, 0.6f), rootT.rotation, lensMat, chest, "ChainGem");
 
             // ---- sunglasses ----
-            float ey = 91.2f, front = 5.9f;
+            float ey = 91.2f, front = 6.6f;
             foreach (float sd in new[] { -1f, 1f })
             {
                 float ex = -0.4f + sd * 3.5f;
-                Part(PrimitiveType.Sphere, W(ex, ey, front), new Vector3(5.0f, 3.5f, 0.9f), rootT.rotation, lensMat, head, "Lens");
+                Part(PrimitiveType.Sphere, W(ex, ey, front), new Vector3(5.4f, 3.9f, 1.0f), rootT.rotation, lensMat, head, "Lens");
                 // frame rim
                 Part(PrimitiveType.Cube, W(ex, ey + 1.85f, front - 0.05f), new Vector3(5.4f, 0.4f, 0.8f), rootT.rotation, goldMat, head, "RimTop");
                 Part(PrimitiveType.Cube, W(ex, ey - 1.85f, front - 0.05f), new Vector3(5.0f, 0.3f, 0.8f), rootT.rotation, goldMat, head, "RimBottom");

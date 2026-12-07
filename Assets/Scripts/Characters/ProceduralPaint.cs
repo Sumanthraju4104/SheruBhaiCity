@@ -41,7 +41,7 @@ namespace SheruBhai
         }
 
         readonly List<Part> parts = new List<Part>();
-        const int Res = 1024;
+        const int Res = 2048;   // sharper face detail
         Color jacket = Color.white, pants = Color.white, accent = Color.red;
         int style;
 
@@ -198,7 +198,7 @@ namespace SheruBhai
         // ---------------- head detail (positions are percent of body height; measured from the model's own mesh) ----------------
         static bool IsHeadHair(Vector3 q)
         {
-            return q.y >= 78f || (q.y >= 72f && q.z < -6.5f && Mathf.Abs(q.x) < 22f);   // head, neck-fur and the long hair down the back
+            return q.y >= 78f;   // head, neck-fur and the long hair down the back
         }
 
         static bool IsFace(Vector3 q, float cx)
@@ -329,6 +329,12 @@ namespace SheruBhai
                         {
                             px[idx] = (Color32)HeadColor(pp, p.cx);
                             pr[idx] = (byte)R.Mane;
+                        }
+                        else if (pp.y < 78f && (pr[idx] == (byte)R.Mane || pr[idx] == (byte)R.Fur) && pp.y > 60f && Mathf.Abs(pp.x) > 4f)
+                        {
+                            // hair / fur draped over the shoulders: make it part of the suit instead of an odd orange cape
+                            px[idx] = (Color32)(jacket * (0.96f + 0.08f * p.tone[a]));
+                            pr[idx] = (byte)R.Jacket;
                         }
                     }
             }

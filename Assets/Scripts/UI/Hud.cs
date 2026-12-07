@@ -129,9 +129,9 @@ namespace SheruBhai
 
         void BuildStatus(Transform ct)
         {
-            var bg = UIKit.Box(ct, "HealthBG", new Color(0, 0, 0, 0.55f));
+            var bg = UIKit.RoundBox(ct, "HealthBG", new Color(0, 0, 0, 0.55f));
             UIKit.Place(bg.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(30, -30), new Vector2(480, 44));
-            var fill = UIKit.Box(bg.transform, "HealthFill", new Color(0.85f, 0.15f, 0.15f));
+            var fill = UIKit.RoundBox(bg.transform, "HealthFill", new Color(0.85f, 0.15f, 0.15f));
             healthFill = fill.rectTransform;
             healthFill.anchorMin = Vector2.zero; healthFill.anchorMax = Vector2.one;
             healthFill.offsetMin = new Vector2(4, 4); healthFill.offsetMax = new Vector2(-4, -4);
@@ -167,7 +167,7 @@ namespace SheruBhai
             UIKit.Place((RectTransform)tb.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(30, -300), new Vector2(400, 64));
             teamBtnObj = tb.gameObject;
 
-            var panel = UIKit.Box(ct, "TeamPanel", new Color(0.05f, 0.05f, 0.1f, 0.94f));
+            var panel = UIKit.RoundBox(ct, "TeamPanel", new Color(0.05f, 0.05f, 0.1f, 0.94f));
             UIKit.Place(panel.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(30, -368), new Vector2(400, 6 * 68 + 12));
             teamPanel = panel.gameObject;
             for (int i = 0; i < 6; i++)
@@ -234,7 +234,7 @@ namespace SheruBhai
             closeBtn.onClick.AddListener(CloseMap);
             mapPanel = dim.gameObject;
 
-            var frame = UIKit.Box(dim.transform, "MapFrame", new Color(0.9f, 0.78f, 0.35f));
+            var frame = UIKit.RoundBox(dim.transform, "MapFrame", new Color(0.9f, 0.78f, 0.35f));
             UIKit.Place(frame.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -20), new Vector2(940, 940));
             frame.raycastTarget = false;
             var raw = UIKit.NewRect("Map", frame.transform);
@@ -268,7 +268,7 @@ namespace SheruBhai
 
         void BuildOffer(Transform ct)
         {
-            var panel = UIKit.Box(ct, "OfferPanel", new Color(0.05f, 0.05f, 0.1f, 0.92f));
+            var panel = UIKit.RoundBox(ct, "OfferPanel", new Color(0.05f, 0.05f, 0.1f, 0.92f));
             UIKit.Place(panel.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 40), new Vector2(820, 130));
             offerPanel = panel.gameObject;
             offerText = UIKit.Txt(panel.transform, "", 30, Color.white, TextAnchor.MiddleLeft);

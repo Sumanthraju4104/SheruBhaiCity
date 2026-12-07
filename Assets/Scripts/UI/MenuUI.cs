@@ -43,7 +43,7 @@ namespace SheruBhai
             UIKit.Stretch(dim.rectTransform);
             overlay = dim.gameObject;
 
-            var win = UIKit.Box(overlay.transform, "Window", new Color(0.09f, 0.09f, 0.13f, 0.98f));
+            var win = UIKit.RoundBox(overlay.transform, "Window", new Color(0.09f, 0.09f, 0.13f, 0.98f));
             UIKit.Place(win.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1200, 880));
 
             title = UIKit.Txt(win.transform, "", 52, new Color(1f, 0.85f, 0.25f), TextAnchor.MiddleLeft);
@@ -136,7 +136,7 @@ namespace SheruBhai
 
         void Row(string name, string desc, string btnLabel, bool enabled, Action click, Color? btnColor = null, Action preview = null)
         {
-            var row = UIKit.Box(rows, "Row", new Color(1, 1, 1, 0.07f));
+            var row = UIKit.RoundBox(rows, "Row", new Color(1, 1, 1, 0.07f));
             var le = row.gameObject.AddComponent<LayoutElement>();
             le.preferredHeight = 88;
             var t = UIKit.Txt(row.transform, name + "\n<size=24><color=#AAAAAA>" + desc + "</color></size>", 32, Color.white, TextAnchor.MiddleLeft);
