@@ -165,7 +165,7 @@ namespace SheruBhai
 
         void BuildTeam(Transform ct)
         {
-            var tb = UIKit.Btn(ct, "MY TEAM", 28, new Color(0.2f, 0.35f, 0.7f, 0.95f), new Vector2(400, 64), () => { teamPanel.SetActive(!teamPanel.activeSelf); teamCloseAt = 0f; RefreshTeam(); });
+            var tb = UIKit.Btn(ct, "MY TEAM", 28, new Color(0.2f, 0.35f, 0.7f, 0.95f), new Vector2(400, 64), () => { phonePanel.SetActive(false); teamPanel.SetActive(!teamPanel.activeSelf); teamCloseAt = 0f; RefreshTeam(); });
             UIKit.Place((RectTransform)tb.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(30, -300), new Vector2(400, 64));
             teamBtnObj = tb.gameObject;
 
@@ -210,6 +210,7 @@ namespace SheruBhai
         void TogglePhone()
         {
             if (phonePanel.activeSelf) { phonePanel.SetActive(false); return; }
+            teamPanel.SetActive(false);
             var rt = (RectTransform)phonePanel.transform;
             for (int i = rt.childCount - 1; i >= 0; i--) Destroy(rt.GetChild(i).gameObject);
             var list = GameManager.MyVehicles();
@@ -482,8 +483,30 @@ namespace SheruBhai
             driveObj.SetActive(false);
         }
 
+        static bool Over(GameObject g, Vector2 screen)
+        {
+            if (g == null || !g.activeInHierarchy) return false;
+            var rt = (RectTransform)g.transform;
+            var canvas = rt.GetComponentInParent<Canvas>();
+            Camera cam = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
+            return RectTransformUtility.RectangleContainsScreenPoint(rt, screen, cam);
+        }
+
+        /// <summary>Tapping anywhere outside an open dropdown (MY TEAM / PHONE) closes it.</summary>
+        void CloseDropdownsOnOutsideTap()
+        {
+            var ptr = UnityEngine.InputSystem.Pointer.current;
+            if (ptr == null || !ptr.press.wasPressedThisFrame) return;
+            if (!teamPanel.activeSelf && !phonePanel.activeSelf) return;
+            Vector2 pos = ptr.position.ReadValue();
+            if (Over(teamPanel, pos) || Over(phonePanel, pos) || Over(teamBtnObj, pos) || Over(phoneBtnObj, pos)) return;
+            teamPanel.SetActive(false); teamCloseAt = 0f;
+            phonePanel.SetActive(false);
+        }
+
         void Update()
         {
+            CloseDropdownsOnOutsideTap();
             if (toastText != null && Time.unscaledTime > toastUntil && toastText.text.Length > 0) toastText.text = "";
 
             // offer pop-up lifetime

@@ -128,6 +128,7 @@ namespace SheruBhai
         public void EnterVehicle(Vehicle v)
         {
             vehicle = v;
+            GameManager.NoteTakenOut(v);
             v.SetDriver(this);
             cc.enabled = false;
             rig.root.gameObject.SetActive(v.def.open);

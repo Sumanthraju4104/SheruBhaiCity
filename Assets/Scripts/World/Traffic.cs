@@ -55,6 +55,17 @@ namespace SheruBhai
                 v.ResetTo(new Vector3(p.x, 0.3f, p.z), Quaternion.LookRotation(target - p).eulerAngles.y);
             }
 
+            // never crowd Sheru's vehicle: stop about a turning distance away whenever it is ahead of us
+            var pc = GameManager.Player;
+            if (pc != null && pc.vehicle != null && pc.vehicle != v)
+            {
+                Vector3 d = pc.vehicle.transform.position - transform.position; d.y = 0;
+                float dd = d.magnitude;
+                float keep = 13f + speed * 0.6f;
+                if (dd < keep && dd > 0.01f && Vector3.Dot(transform.forward, d / dd) > 0.1f)
+                    throttle *= Mathf.Clamp01((dd - 7f) / (keep - 7f));
+            }
+
             v.aiInput = new Vector2(steer, throttle);
         }
     }

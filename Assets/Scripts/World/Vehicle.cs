@@ -165,14 +165,17 @@ namespace SheruBhai
             steerVis = Mathf.Lerp(steerVis, steer * 28f, 0.2f);
 
             // run people over
-            if (driver != null && Mathf.Abs(curSpeed) > 6f)
+            if (driver != null && Mathf.Abs(curSpeed) > 3f)
             {
-                var hits = Physics.OverlapSphere(transform.position + transform.forward * 1.6f * Mathf.Sign(curSpeed) + Vector3.up * 0.9f, 1.5f);
+                var hits = Physics.OverlapSphere(transform.position + transform.forward * 1.6f * Mathf.Sign(curSpeed) + Vector3.up * 0.9f, 1.7f);
                 foreach (var c in hits)
                 {
                     var h = c.GetComponentInParent<Health>();
-                    if (h != null && h.team == Team.Hyena && !h.IsDead && Time.time - h.LastDamageTime > 0.4f)
+                    if (h == null || h.IsDead) continue;
+                    if (h.team == Team.Hyena && Mathf.Abs(curSpeed) > 6f && Time.time - h.LastDamageTime > 0.4f)
                         h.Damage(Mathf.Abs(curSpeed) * 6f, driver.gameObject);
+                    else if (h.GetComponentInParent<CivilianAI>() != null)
+                        h.Damage(100000f, driver.gameObject);   // commoners hit by Sheru's vehicle die
                 }
             }
             spin += curSpeed * dt / 0.4f * Mathf.Rad2Deg;

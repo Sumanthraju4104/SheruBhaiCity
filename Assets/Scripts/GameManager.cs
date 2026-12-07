@@ -69,11 +69,36 @@ namespace SheruBhai
             if (!World.HomeVehicles.TryGetValue(kind, out v) && !World.GarageVehicles.TryGetValue(kind, out v)) World.ShowroomVehicles.TryGetValue(kind, out v);
             if (v == null) { Hud.Toast("That vehicle is not available."); return; }
             if (v.driver != null) { Hud.Toast("It is already being driven."); return; }
+            outVehicles.RemoveWhere(x => x == null);
+            NoteTakenOut(v);
+            var previous = new List<Vehicle>();
+            foreach (var o in outVehicles) if (o != v && o.driver == null) previous.Add(o);
             Transform pt = Player.transform;
             Vector3 pos = pt.position + pt.forward * 6f;
             pos.y = 0.3f;
             v.ResetTo(pos, pt.eulerAngles.y);
+            foreach (var o in previous) SendHome(o);       // the earlier vehicle goes back to the garage
             Hud.Toast(v.def.name + " is waiting in front of you. Press " + (v.def.open ? "RIDE" : "DRIVE") + ".", 3.5f);
+        }
+
+        // ---- phone-called / used vehicles: only one stays out with Sheru, the rest go back to the garage ----
+        static readonly HashSet<Vehicle> outVehicles = new HashSet<Vehicle>();
+        static readonly Dictionary<Vehicle, KeyValuePair<Vector3, float>> vehOrigin = new Dictionary<Vehicle, KeyValuePair<Vector3, float>>();
+
+        public static void NoteTakenOut(Vehicle v)
+        {
+            if (v == null || v.stolen || !(OwnedVehicles.Contains((int)v.def.kind) || IsRented(v.def.kind))) return;
+            if (outVehicles.Contains(v)) return;
+            vehOrigin[v] = new KeyValuePair<Vector3, float>(v.transform.position, v.transform.eulerAngles.y);
+            outVehicles.Add(v);
+        }
+
+        static void SendHome(Vehicle v)
+        {
+            outVehicles.Remove(v);
+            if (v == null || v.driver != null) return;
+            if (OwnedVehicles.Contains((int)v.def.kind)) ParkOwned();
+            else if (vehOrigin.TryGetValue(v, out var o)) v.ResetTo(o.Key + Vector3.up * 0.3f, o.Value);
         }
 
         /// <summary>Owned cars live in Sheru's private garage: move each one into its own bay.</summary>
@@ -87,7 +112,7 @@ namespace SheruBhai
                 Vehicle v = null;
                 if (!World.HomeVehicles.TryGetValue(kind, out v) && !World.GarageVehicles.TryGetValue(kind, out v)) World.ShowroomVehicles.TryGetValue(kind, out v);
                 if (v == null) continue;
-                if (v.driver != null) { slot++; continue; }   // currently being driven: leave it be
+                if (v.driver != null || outVehicles.Contains(v)) { slot++; continue; }   // being driven or out with Sheru: leave it be
                 v.ResetTo(World.HomeSlot(slot) + Vector3.up * 0.3f, 0f);
                 slot++;
             }
@@ -100,6 +125,7 @@ namespace SheruBhai
         void Awake()
         {
             I = this;
+            outVehicles.Clear(); vehOrigin.Clear();
             IsDead = false; MenuOpen = false; Kills = 0;
             Time.timeScale = 1f;
             Application.targetFrameRate = 60;
