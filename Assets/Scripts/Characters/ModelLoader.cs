@@ -64,6 +64,23 @@ namespace SheruBhai
                 if (clip == null || c.length > clip.length) clip = c;
             }
 
+            // Mixamo strips textures from the FBX: put the original colour map next to it as Models/{name}_basecolor.jpg
+            var tex = Resources.Load<Texture2D>("Models/" + modelName + "_basecolor");
+            if (tex != null)
+            {
+                foreach (var r in model.GetComponentsInChildren<Renderer>(true))
+                    foreach (var m in r.materials)
+                    {
+                        if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", Color.white);
+                        if (m.HasProperty("_Color")) m.SetColor("_Color", Color.white);
+                        if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", tex);
+                        if (m.HasProperty("_MainTex")) m.SetTexture("_MainTex", tex);
+                        if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.15f);
+                        if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", 0f);
+                    }
+            }
+            else Debug.LogWarning("ModelLoader: no Resources/Models/" + modelName + "_basecolor texture found, the model will be plain white.");
+
             var driver = model.AddComponent<ModelAnimator>();
             driver.Init(rig, model.transform, hips, hand, clip);
             driver.targetHeight = targetHeight;
