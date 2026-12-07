@@ -261,7 +261,7 @@ namespace SheruBhai
             resting = true;
             var p = Player;
             p.health.invulnerableUntil = Time.time + 60f;
-            p.BeginSleep(WorldBuilder.BedPos, WorldBuilder.BedYaw);
+            p.BeginSleep(World.BedPos, World.BedYaw);
             ma.SetSleeping(true);
 
             if (ma.SleepIsSequence)
@@ -281,7 +281,7 @@ namespace SheruBhai
             ma.SetSleeping(false);                       // getting up
             yield return new WaitForSeconds(1.2f);
 
-            Vector3 side = WorldBuilder.BedPos + new Vector3(3.2f, 0, 0);
+            Vector3 side = World.BedPos + new Vector3(3.2f, 0, 0);
             side.y = 0.05f;
             p.EndSleep(side);
             p.health.invulnerableUntil = Time.time + 1.5f;
