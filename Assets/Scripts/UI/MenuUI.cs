@@ -134,31 +134,36 @@ namespace SheruBhai
             else BuildGarage();
         }
 
-        void Row(string name, string desc, string btnLabel, bool enabled, Action click, Color? btnColor = null)
+        void Row(string name, string desc, string btnLabel, bool enabled, Action click, Color? btnColor = null, Action preview = null)
         {
             var row = UIKit.Box(rows, "Row", new Color(1, 1, 1, 0.07f));
             var le = row.gameObject.AddComponent<LayoutElement>();
             le.preferredHeight = 88;
             var t = UIKit.Txt(row.transform, name + "\n<size=24><color=#AAAAAA>" + desc + "</color></size>", 32, Color.white, TextAnchor.MiddleLeft);
             t.supportRichText = true;
-            UIKit.Stretch(t.rectTransform, 22, 0, 340, 0);
+            UIKit.Stretch(t.rectTransform, 22, 0, preview != null ? 560 : 340, 0);
             var b = UIKit.Btn(row.transform, btnLabel, 26, btnColor ?? (enabled ? new Color(0.15f, 0.6f, 0.3f) : new Color(0.3f, 0.3f, 0.3f)), new Vector2(310, 66), enabled ? click : null);
             UIKit.Place((RectTransform)b.transform, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-14, 0), new Vector2(310, 66));
             b.interactable = enabled;
+            if (preview != null)
+            {
+                var pb = UIKit.Btn(row.transform, "PREVIEW", 24, new Color(0.35f, 0.3f, 0.75f), new Vector2(200, 66), preview);
+                UIKit.Place((RectTransform)pb.transform, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-340, 0), new Vector2(200, 66));
+            }
         }
 
         /// <summary>Row for something that costs coins: BUY if affordable, otherwise an in-row WATCH AD button.</summary>
-        void PriceRow(string name, string desc, int price, Action onBuy)
+        void PriceRow(string name, string desc, int price, Action onBuy, Action preview = null)
         {
             if (GameManager.Money >= price)
             {
-                Row(name, desc, "BUY  " + Hud.Coins(price), true, onBuy);
+                Row(name, desc, "BUY  " + Hud.Coins(price), true, onBuy, null, preview);
             }
             else
             {
                 int missing = price - GameManager.Money;
                 string need = "  <color=#FF9999>Costs " + Hud.Coins(price) + " - need " + Hud.Coins(missing) + " more</color>";
-                Row(name, desc + need, "WATCH AD  +" + Hud.Coins(Balance.AdRewardCoins), true, WatchAd, AdOrange);
+                Row(name, desc + need, "WATCH AD  +" + Hud.Coins(Balance.AdRewardCoins), true, WatchAd, AdOrange, preview);
             }
         }
 
@@ -169,16 +174,17 @@ namespace SheruBhai
             {
                 int idx = i;
                 var o = Outfits.All[i];
+                Action pv = () => PreviewOutfit(idx);
                 bool owned = GameManager.OwnedOutfits.Contains(i);
                 bool wearing = GameManager.OutfitIndex == i;
                 bool borrowed = GameManager.IsOutfitRented(i);
                 if (wearing && !borrowed) { Row(o.name, o.desc, "WEARING", false, null); continue; }
-                if (owned) { Row(o.name, o.desc, "WEAR", true, () => { GameManager.SetOutfit(idx); Refresh(); }); continue; }
+                if (owned) { Row(o.name, o.desc, "WEAR", true, () => { GameManager.SetOutfit(idx); Refresh(); }, null, pv); continue; }
                 if (o.adWear)
                 {
                     if (borrowed) Row(o.name, o.desc + "  <color=#FFD27F>Borrowed - buy it to keep</color>", "WEARING", false, null);
                     else Row(o.name, o.desc + "  <color=#FFD27F>Try it free for 10 min</color>", "WATCH AD  WEAR 10 MIN", true,
-                        () => AdService.ShowRewarded(ok => { if (!ok) return; GameManager.WearTemp(idx); Hud.Toast("Wearing " + o.name + " for 10 minutes. Buy it to keep it!"); Refresh(); }), AdOrange);
+                        () => AdService.ShowRewarded(ok => { if (!ok) return; GameManager.WearTemp(idx); Hud.Toast("Wearing " + o.name + " for 10 minutes. Buy it to keep it!"); Refresh(); }), AdOrange, pv);
                     if (borrowed) { }
                     // fall through to the buy row below so it can be bought for good
                 }
@@ -190,8 +196,15 @@ namespace SheruBhai
                     Sfx.Cash(Camera.main.transform.position);
                     Hud.Toast("You bought " + o.name + "! It is yours for good.");
                     Refresh();
-                });
+                }, pv);
             }
+        }
+
+        /// <summary>Closes the shop for a few seconds and turns Sheru round in the outfit so the player can see it.</summary>
+        void PreviewOutfit(int idx)
+        {
+            overlay.SetActive(false);
+            GameManager.PreviewOutfit(idx, () => { overlay.SetActive(true); Refresh(); });
         }
 
         void BuildWeapons()

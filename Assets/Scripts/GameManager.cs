@@ -23,6 +23,7 @@ namespace SheruBhai
         public static HashSet<int> OwnedWeapons = new HashSet<int>();
         public static HashSet<int> OwnedVehicles = new HashSet<int>();
         public static int Kills;
+        public static bool Unarmed;   // empty hands (the GUN button cycles through the guns, then empty hands)
 
         // ---- ad rentals (session only): watch an ad to use a car / wear an outfit for a while; buy it to keep it for good
         public const float RentSeconds = 600f;
@@ -87,6 +88,7 @@ namespace SheruBhai
             SetupLighting();
             World.Build();
             SpawnPlayer();
+            Player.shooter.SetUnarmed(Unarmed);
             SpawnCompanions();
             foreach (var tt in TeamTypes) ApplyFollower(tt, false);
             World.SpawnHyenas();
@@ -227,6 +229,7 @@ namespace SheruBhai
             Money = PlayerPrefs.GetInt("sb_money", Balance.StartMoney);
             OutfitIndex = Mathf.Clamp(PlayerPrefs.GetInt("sb_outfit", 0), 0, Outfits.All.Length - 1);
             WeaponIndex = Mathf.Clamp(PlayerPrefs.GetInt("sb_weapon", 0), 0, Weapons.Player.Length - 1);
+            Unarmed = PlayerPrefs.GetInt("sb_unarmed", 0) == 1;
             OwnedOutfits = Parse(PlayerPrefs.GetString("sb_outfits"), 0);
             OwnedWeapons = Parse(PlayerPrefs.GetString("sb_weapons"), 0);
             OwnedVehicles = Parse(PlayerPrefs.GetString("sb_vehicles"), (int)VehicleKind.Tractor, (int)VehicleKind.Limo, (int)VehicleKind.Suv);
@@ -239,6 +242,7 @@ namespace SheruBhai
             PlayerPrefs.SetInt("sb_money", Money);
             PlayerPrefs.SetInt("sb_outfit", OutfitIndex);
             PlayerPrefs.SetInt("sb_weapon", WeaponIndex);
+            PlayerPrefs.SetInt("sb_unarmed", Unarmed ? 1 : 0);
             PlayerPrefs.SetString("sb_outfits", Join(OwnedOutfits));
             PlayerPrefs.SetString("sb_weapons", Join(OwnedWeapons));
             PlayerPrefs.SetString("sb_vehicles", Join(OwnedVehicles));
@@ -265,20 +269,62 @@ namespace SheruBhai
             Save();
         }
 
+        /// <summary>Shows an outfit on Sheru for a few seconds while he turns round (shop preview). Nothing is bought or saved.</summary>
+        public static void PreviewOutfit(int idx, System.Action done)
+        {
+            if (Player == null || I == null) { done?.Invoke(); return; }
+            I.StartCoroutine(PreviewRoutine(idx, done));
+        }
+
+        static IEnumerator PreviewRoutine(int idx, System.Action done)
+        {
+            var p = Player;
+            ApplyOutfitLook(idx);
+            bool oldAuto = CameraRig.AutoFollow;
+            CameraRig.AutoFollow = false;
+            var start = p.transform.rotation;
+            Hud.Toast("Preview: " + Outfits.All[idx].name, 7f);
+            float t = 0f, dur = 7f;
+            while (t < dur)
+            {
+                t += Time.unscaledDeltaTime;
+                p.transform.rotation = start * Quaternion.Euler(0f, 360f * Mathf.Clamp01(t / dur), 0f);
+                yield return null;
+            }
+            p.transform.rotation = start;
+            CameraRig.AutoFollow = oldAuto;
+            ApplyOutfitLook(rentedOutfit >= 0 && Time.unscaledTime < rentedOutfitUntil ? rentedOutfit : OutfitIndex);
+            done?.Invoke();
+        }
+
         public static void EquipWeapon(int idx)
         {
             WeaponIndex = idx;
+            Unarmed = false;
+            Player.shooter.SetUnarmed(false);
             Player.shooter.SetWeapon(Weapons.Player[idx]);
             Save();
         }
 
+        /// <summary>GUN button: next weapon, ... last weapon, then empty hands, then back to the first weapon.</summary>
         public static void CycleWeapon()
         {
-            var owned = OwnedWeapons.OrderBy(x => x).ToList();
-            if (owned.Count < 2) { Hud.Toast("Buy more weapons at Sheru Mall!"); return; }
-            int next = owned[(owned.IndexOf(WeaponIndex) + 1) % owned.Count];
-            EquipWeapon(next);
-            Hud.Toast(Weapons.Player[next].name);
+            var seq = OwnedWeapons.OrderBy(x => x).ToList();
+            seq.Add(-1);   // -1 = empty hands
+            int cur = Unarmed ? -1 : WeaponIndex;
+            int next = seq[(seq.IndexOf(cur) + 1) % seq.Count];
+            if (next == -1)
+            {
+                Unarmed = true;
+                Player.shooter.SetUnarmed(true);
+                Hud.Toast("Empty hands");
+                Save();
+            }
+            else
+            {
+                EquipWeapon(next);
+                Hud.Toast(Weapons.Player[next].name);
+            }
         }
 
         public static void SetMenuOpen(bool open)

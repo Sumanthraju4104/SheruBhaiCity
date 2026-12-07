@@ -351,8 +351,28 @@ namespace SheruBhai
             UIKit.Place((RectTransform)rel.transform, new Vector2(1, 0), new Vector2(0.5f, 0.5f), new Vector2(-440, 120), new Vector2(150, 150));
 
             // switch weapon
-            var sw = UIKit.Btn(ct, "GUN", 28, new Color(0.9f, 0.6f, 0.1f, 0.8f), new Vector2(150, 150), () => GameInput.PressSwitch(), true);
+            var sw = UIKit.Btn(ct, "", 28, new Color(0.9f, 0.6f, 0.1f, 0.8f), new Vector2(150, 150), () => GameInput.PressSwitch(), true);
             UIKit.Place((RectTransform)sw.transform, new Vector2(1, 0), new Vector2(0.5f, 0.5f), new Vector2(-120, 420), new Vector2(150, 150));
+            // gun symbol drawn from simple shapes: barrel, slide, grip, trigger guard
+            gunIcon = new Image[4];
+            (Vector2 pos, Vector2 size, float rot)[] parts =
+            {
+                (new Vector2(6, 14), new Vector2(86, 20), 0f),      // slide / barrel
+                (new Vector2(-6, 2), new Vector2(60, 16), 0f),      // frame
+                (new Vector2(-20, -18), new Vector2(22, 44), -14f), // grip
+                (new Vector2(2, -6), new Vector2(18, 6), 0f),       // trigger guard
+            };
+            for (int i = 0; i < 4; i++)
+            {
+                var piece = UIKit.Box(sw.transform, "GunPart" + i, Color.white);
+                piece.raycastTarget = false;
+                UIKit.Place(piece.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), parts[i].pos, parts[i].size);
+                piece.rectTransform.localRotation = Quaternion.Euler(0, 0, parts[i].rot);
+                gunIcon[i] = piece;
+            }
+            gunCaption = UIKit.Txt(sw.transform, "PISTOL", 17, Color.white);
+            gunCaption.raycastTarget = false;
+            UIKit.Place(gunCaption.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 8), new Vector2(150, 26));
 
             // context action (enter vehicle / shop / garage / rest)
             var act = UIKit.Btn(ct, "ACTION", 30, new Color(0.15f, 0.65f, 0.3f, 0.9f), new Vector2(210, 210), () => GameInput.PressInteract(), true);
@@ -361,6 +381,9 @@ namespace SheruBhai
             promptText = act.GetComponentInChildren<Text>();
             promptBtn.SetActive(false);
         }
+
+        Image[] gunIcon;
+        Text gunCaption;
 
         void Update()
         {
@@ -383,7 +406,9 @@ namespace SheruBhai
             suitText.text = o.name + "  (" + Mathf.RoundToInt(o.armor * 100f) + "% armor)";
 
             var sh = p.shooter;
-            weaponText.text = sh.weapon.name + "   " + sh.ammo + "/" + sh.weapon.mag + (sh.IsReloading ? "   RELOADING..." : "");
+            weaponText.text = sh.unarmed ? "EMPTY HANDS" : sh.weapon.name + "   " + sh.ammo + "/" + sh.weapon.mag + (sh.IsReloading ? "   RELOADING..." : "");
+            if (gunCaption != null) gunCaption.text = sh.unarmed ? "EMPTY" : sh.weapon.name.ToUpperInvariant();
+            if (gunIcon != null) foreach (var gi in gunIcon) gi.color = sh.unarmed ? new Color(1f, 1f, 1f, 0.3f) : Color.white;
 
             dangerText.gameObject.SetActive(!GameManager.IsDead && World.InDen(p.transform.position));
 

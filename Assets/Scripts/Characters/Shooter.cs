@@ -21,12 +21,23 @@ namespace SheruBhai
         public bool IsReloading => reloading;
         public Vector3 MuzzlePos => rig.muzzle.position;
 
+        /// <summary>Empty hands: no gun shown, nothing fires.</summary>
+        public bool unarmed;
+
+        public void SetUnarmed(bool u)
+        {
+            unarmed = u;
+            reloading = false;
+            if (rig != null && rig.gun != null) rig.gun.SetActive(!u);
+        }
+
         public void SetWeapon(WeaponDef w)
         {
             weapon = w;
             ammo = w.mag;
             reloading = false;
             rig.SetGun(w);
+            if (unarmed && rig.gun != null) rig.gun.SetActive(false);
         }
 
         public void Reload()
@@ -48,7 +59,7 @@ namespace SheruBhai
         /// <summary>Fire towards aimPoint. extraSpread (degrees) is added to the weapon's own spread.</summary>
         public bool TryFire(Vector3 aimPoint, float extraSpread = 0f)
         {
-            if (weapon == null || reloading) return false;
+            if (weapon == null || reloading || unarmed) return false;
             if (ammo <= 0) { Reload(); return false; }
             if (Time.time < nextFire) return false;
             nextFire = Time.time + 1f / weapon.fireRate;

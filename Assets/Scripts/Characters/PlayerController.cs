@@ -25,7 +25,7 @@ namespace SheruBhai
             anim = GetComponent<ProcAnimator>();
         }
 
-        float latchedYaw;
+        float latchedYaw, nextHint;
         bool stickWasActive;
 
         void Update()
@@ -63,7 +63,12 @@ namespace SheruBhai
             if (GameInput.ReloadPressed) shooter.Reload();
             if (GameInput.SwitchPressed) GameManager.CycleWeapon();
 
-            if (GameInput.Fire)
+            if (GameInput.Fire && shooter.unarmed && Time.time > nextHint)
+            {
+                nextHint = Time.time + 3f;
+                Hud.Toast("Your hands are empty - tap the GUN button to take out a weapon");
+            }
+            if (GameInput.Fire && !shooter.unarmed)
             {
                 Vector3 aim, face;
                 if (target != null)

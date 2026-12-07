@@ -397,6 +397,53 @@ namespace SheruBhai
         Transform[] skel;
         float soleBelow = -1f, sleepBlend;
 
+        // sitting in a vehicle: no sit clip is needed, the legs and arms are bent after the animation each frame
+        Transform lUp, rUp, lLeg, rLeg, lArm, rArm, lFore, rFore;
+        float seatBlend;
+
+        void FindSeatBones()
+        {
+            foreach (var t in modelRoot.GetComponentsInChildren<Transform>(true))
+            {
+                string n = t.name.ToLowerInvariant();
+                int c = n.LastIndexOf(':'); if (c >= 0) n = n.Substring(c + 1);
+                switch (n)
+                {
+                    case "leftupleg": lUp = t; break;
+                    case "rightupleg": rUp = t; break;
+                    case "leftleg": lLeg = t; break;
+                    case "rightleg": rLeg = t; break;
+                    case "leftarm": lArm = t; break;
+                    case "rightarm": rArm = t; break;
+                    case "leftforearm": lFore = t; break;
+                    case "rightforearm": rFore = t; break;
+                }
+            }
+        }
+
+        static void Bend(Transform t, float deg, Vector3 axis, float w)
+        {
+            if (t == null) return;
+            t.rotation = Quaternion.Slerp(t.rotation, Quaternion.AngleAxis(deg, axis) * t.rotation, w);
+        }
+
+        /// <summary>Thighs forward, shins down, hands on the wheel; pelvis at seat height.</summary>
+        void SeatPose()
+        {
+            if (lUp == null && rUp == null) FindSeatBones();
+            Vector3 right = modelRoot.right;
+            float w = seatBlend;
+            Bend(lUp, -88f, right, w); Bend(rUp, -88f, right, w);
+            Bend(lLeg, 86f, right, w); Bend(rLeg, 86f, right, w);
+            Bend(lArm, -50f, right, w); Bend(rArm, -50f, right, w);
+            Bend(lFore, -30f, right, w); Bend(rFore, -30f, right, w);
+            if (hips != null)
+            {
+                float target = rig.root.parent.position.y + 0.86f * rig.root.localScale.y;
+                modelRoot.position += Vector3.up * (target - hips.position.y) * Mathf.Clamp01(0.3f + w * 0.6f);
+            }
+        }
+
         void MeasureSoles()
         {
             var list = new System.Collections.Generic.List<Transform>();
@@ -427,7 +474,9 @@ namespace SheruBhai
                 for (int i = 1; i < bones.Length; i++) // index 0 is the model root
                     if (bones[i] != null) bones[i].localScale = bindScales[i];
 
-            KeepOnGround();
+            bool seated = proc != null && proc.seated && sleepPhase == 0;
+            seatBlend = Mathf.MoveTowards(seatBlend, seated ? 1f : 0f, Time.unscaledDeltaTime * 6f);
+            if (seatBlend > 0.01f) SeatPose(); else KeepOnGround();
 
             // cancel the forward travel baked into the clip: keep the hips over the character
             if (hips != null)
@@ -438,6 +487,7 @@ namespace SheruBhai
             }
             if (holder != null)
             {
+                holder.gameObject.SetActive(seatBlend < 0.5f);   // no gun in hand while driving
                 bool aim = proc != null && proc.aiming;
                 Quaternion q = Quaternion.Euler(aim ? -90f : -35f, 0, 0);
                 Vector3 handPos = hand != null ? rig.root.InverseTransformPoint(hand.position)
