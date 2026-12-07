@@ -621,6 +621,7 @@ namespace SheruBhai
             Prim.Label(root, "SHERU MALL", c + new Vector3(0, 8.1f, -8.9f), 1.6f, Color.white);
             Prim.Label(root, "DRESSES  *  WEAPONS  *  MEDICINE", c + new Vector3(0, 6.6f, -8.9f), 0.45f, new Color(1f, 0.9f, 0.4f));
             Block(c, 30, 18, 4);
+            Block(c + new Vector3(0, 0, -20f), 28, 24, 8);      // keep the whole approach to the entrance free of houses and trees
             // parking forecourt
             Deco(c + new Vector3(0, 0.03f, -16f), new Vector3(24, 0.06f, 14), new Color(0.35f, 0.35f, 0.38f), 0.1f);
 

@@ -257,7 +257,7 @@ namespace SheruBhai
             foreach (var d in VehicleDefs.Rare)
             {
                 var def = d;
-                string stats = def.desc + "  Top speed " + Mathf.RoundToInt(def.maxSpeed * 3.6f) + " km/h";
+                string stats = def.desc + "  Top speed " + Mathf.RoundToInt(def.maxSpeed * Balance.VehicleSpeed * 3.6f) + " km/h";
                 if (GameManager.OwnedVehicles.Contains((int)def.kind))
                     Row(def.name, stats, "OWNED", false, null);
                 else
@@ -281,7 +281,7 @@ namespace SheruBhai
             {
                 var def = d;
                 bool owned = GameManager.OwnedVehicles.Contains((int)def.kind);
-                string stats = def.desc + "  Top speed " + Mathf.RoundToInt(def.maxSpeed * 3.6f) + " km/h";
+                string stats = def.desc + "  Top speed " + Mathf.RoundToInt(def.maxSpeed * Balance.VehicleSpeed * 3.6f) + " km/h";
                 if (owned)
                 {
                     Row(def.name, stats + "  <color=#9CFF9C>Parked in your private garage</color>", "OWNED", false, null);

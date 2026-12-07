@@ -39,8 +39,11 @@ namespace SheruBhai
 
         void Awake() { rb = GetComponent<Rigidbody>(); }
 
+        bool traffic;
+
         void Start()
         {
+            traffic = GetComponent<TrafficAI>() != null;
             // bullets that hit an occupied vehicle are partly absorbed, the rest reaches the driver
             health.Damaged += (amount, src) =>
             {
@@ -96,11 +99,12 @@ namespace SheruBhai
                 steer = GameInput.Move.x;
             }
 
-            float target = throttle * (throttle > 0f ? def.maxSpeed : def.maxSpeed * 0.4f);
-            float rate = Mathf.Abs(throttle) > 0.05f ? def.accel : def.accel * 1.5f;
+            float mul = (aiControlled && traffic) ? 1f : Balance.VehicleSpeed;
+            float target = throttle * (throttle > 0f ? def.maxSpeed * mul : def.maxSpeed * mul * 0.4f);
+            float rate = (Mathf.Abs(throttle) > 0.05f ? def.accel : def.accel * 1.5f) * (mul > 1f ? 1.3f : 1f);
             if (Time.time < boostUntil)
             {
-                target = Mathf.Max(target, Mathf.Min(def.maxSpeed * 1.3f, 38f));
+                target = Mathf.Max(target, Mathf.Min(def.maxSpeed * mul * 1.3f, 52f));
                 rate *= 3f;
             }
             if (!airborne) curSpeed = Mathf.MoveTowards(curSpeed, target, rate * dt);

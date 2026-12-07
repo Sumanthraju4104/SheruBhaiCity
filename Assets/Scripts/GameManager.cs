@@ -50,6 +50,32 @@ namespace SheruBhai
             Player.health.damageMultiplier = 1f - o.armor;
         }
 
+        /// <summary>Every vehicle Sheru may use right now: bought ones plus ad-rented ones.</summary>
+        public static List<VehicleDef> MyVehicles()
+        {
+            var list = new List<VehicleDef>();
+            foreach (var arr in new[] { VehicleDefs.Home, VehicleDefs.All, VehicleDefs.Rare })
+                foreach (var d in arr)
+                    if ((OwnedVehicles.Contains((int)d.kind) || IsRented(d.kind)) && !list.Exists(x => x.kind == d.kind)) list.Add(d);
+            return list;
+        }
+
+        /// <summary>Phone: bring one of Sheru's vehicles to stand right in front of him, ready to drive.</summary>
+        public static void CallVehicle(VehicleKind kind)
+        {
+            if (Player == null) return;
+            if (Player.vehicle != null) { Hud.Toast("Get out of the vehicle first."); return; }
+            Vehicle v;
+            if (!World.HomeVehicles.TryGetValue(kind, out v) && !World.GarageVehicles.TryGetValue(kind, out v)) World.ShowroomVehicles.TryGetValue(kind, out v);
+            if (v == null) { Hud.Toast("That vehicle is not available."); return; }
+            if (v.driver != null) { Hud.Toast("It is already being driven."); return; }
+            Transform pt = Player.transform;
+            Vector3 pos = pt.position + pt.forward * 6f;
+            pos.y = 0.3f;
+            v.ResetTo(pos, pt.eulerAngles.y);
+            Hud.Toast(v.def.name + " is waiting in front of you. Press " + (v.def.open ? "RIDE" : "DRIVE") + ".", 3.5f);
+        }
+
         /// <summary>Owned cars live in Sheru's private garage: move each one into its own bay.</summary>
         public static void ParkOwned()
         {
@@ -202,7 +228,7 @@ namespace SheruBhai
             var go = Spawner.Create(t, pos, Team.Sheru, hp, w, out _);
             go.name = t == CharType.ChotaSheru ? "Chota Sheru" : t.ToString();
             var ai = go.AddComponent<CompanionAI>();
-            ai.fights = fights; ai.slotAngle = angle; ai.slotDist = dist; ai.runSpeed = speed;
+            ai.fights = fights; ai.slotAngle = angle; ai.slotDist = dist; ai.runSpeed = speed * 1.4f;
             // where each one walks: Chota level with Sheru on his right, guards just behind him, fanned out so the camera sees them
             switch (t)
             {

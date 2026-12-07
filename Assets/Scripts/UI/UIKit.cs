@@ -184,6 +184,26 @@ namespace SheruBhai
         }
     }
 
+    /// <summary>Held on-screen driving button: 0 = steer left, 1 = steer right, 2 = accelerator, 3 = reverse.</summary>
+    public class DriveButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler
+    {
+        public int which;
+        void Set(bool v)
+        {
+            switch (which)
+            {
+                case 0: GameInput.DriveLeft = v; break;
+                case 1: GameInput.DriveRight = v; break;
+                case 2: GameInput.DriveGas = v; break;
+                default: GameInput.DriveRev = v; break;
+            }
+        }
+        public void OnPointerDown(PointerEventData e) { Set(true); }
+        public void OnPointerUp(PointerEventData e) { Set(false); }
+        public void OnPointerExit(PointerEventData e) { Set(false); }
+        void OnDisable() { Set(false); }
+    }
+
     /// <summary>On-screen virtual joystick.</summary>
     public class Joystick : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler
     {

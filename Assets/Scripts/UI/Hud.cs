@@ -115,6 +115,7 @@ namespace SheruBhai
             BuildControls(ct);
             BuildOffer(ct);
             BuildTeam(ct);
+            BuildPhone(ct);
 
             toastText = UIKit.Txt(ct, "", 44, Color.white);
             UIKit.Place(toastText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -150), new Vector2(1300, 80));
@@ -157,13 +158,14 @@ namespace SheruBhai
 
         // ---- "MY TEAM" dropdown: choose who follows Sheru ----
         GameObject teamBtnObj, teamPanel;
+        float teamCloseAt;     // the dropdown closes itself 3 s after the last selection
         Text[] teamRowText = new Text[6];
         Button[] teamRowBtn = new Button[6];
         static readonly string[] TeamNames = { "Panther", "Cheetah", "Bear", "Chota Sheru (son)", "EVERYONE FOLLOWS", "NOBODY FOLLOWS" };
 
         void BuildTeam(Transform ct)
         {
-            var tb = UIKit.Btn(ct, "MY TEAM  v", 28, new Color(0.2f, 0.35f, 0.7f, 0.95f), new Vector2(400, 64), () => { teamPanel.SetActive(!teamPanel.activeSelf); RefreshTeam(); });
+            var tb = UIKit.Btn(ct, "MY TEAM", 28, new Color(0.2f, 0.35f, 0.7f, 0.95f), new Vector2(400, 64), () => { teamPanel.SetActive(!teamPanel.activeSelf); teamCloseAt = 0f; RefreshTeam(); });
             UIKit.Place((RectTransform)tb.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(30, -300), new Vector2(400, 64));
             teamBtnObj = tb.gameObject;
 
@@ -181,10 +183,59 @@ namespace SheruBhai
             teamPanel.SetActive(false);
         }
 
+        // ---- PHONE: lists Sheru's vehicles; tapping one brings it to him ----
+        GameObject phoneBtnObj, phonePanel;
+
+        void BuildPhone(Transform ct)
+        {
+            var pb = UIKit.Btn(ct, "PHONE", 26, new Color(0.15f, 0.55f, 0.55f, 0.95f), new Vector2(200, 64), () => TogglePhone());
+            UIKit.Place((RectTransform)pb.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(450, -300), new Vector2(200, 64));
+            phoneBtnObj = pb.gameObject;
+            var label = pb.GetComponentInChildren<Text>();
+            if (label != null) UIKit.Place(label.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(18, 0), new Vector2(150, 50));
+            // little phone icon
+            var body = UIKit.RoundBox(pb.transform, "PhoneIcon", Color.white);
+            body.raycastTarget = false;
+            UIKit.Place(body.rectTransform, new Vector2(0, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(34, 0), new Vector2(26, 44));
+            var screen = UIKit.RoundBox(body.transform, "Screen", new Color(0.1f, 0.2f, 0.25f));
+            screen.raycastTarget = false;
+            UIKit.Place(screen.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 2), new Vector2(20, 32));
+
+            var panel = UIKit.RoundBox(ct, "PhonePanel", new Color(0.05f, 0.05f, 0.1f, 0.95f));
+            UIKit.Place(panel.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(450, -368), new Vector2(420, 100));
+            phonePanel = panel.gameObject;
+            phonePanel.SetActive(false);
+        }
+
+        void TogglePhone()
+        {
+            if (phonePanel.activeSelf) { phonePanel.SetActive(false); return; }
+            var rt = (RectTransform)phonePanel.transform;
+            for (int i = rt.childCount - 1; i >= 0; i--) Destroy(rt.GetChild(i).gameObject);
+            var list = GameManager.MyVehicles();
+            int cols = list.Count > 8 ? 2 : 1;
+            int perCol = Mathf.Max(1, Mathf.CeilToInt(list.Count / (float)cols));
+            rt.sizeDelta = new Vector2(cols * 400 + 20, perCol * 68 + 12);
+            for (int i = 0; i < list.Count; i++)
+            {
+                var def = list[i];
+                int c = i / perCol, r = i % perCol;
+                string name = def.name + (GameManager.OwnedVehicles.Contains((int)def.kind) ? "" : "  (rented)");
+                var b = UIKit.Btn(rt, name, 22, new Color(0.2f, 0.4f, 0.45f), new Vector2(380, 60), () =>
+                {
+                    GameManager.CallVehicle(def.kind);
+                    phonePanel.SetActive(false);
+                });
+                UIKit.Place((RectTransform)b.transform, new Vector2(0, 1), new Vector2(0.5f, 0.5f), new Vector2(10 + c * 400 + 190, -8 - r * 68 - 30), new Vector2(380, 60));
+            }
+            phonePanel.SetActive(true);
+        }
+
         void TeamClick(int i)
         {
             if (i < 4) GameManager.SetFollower(GameManager.TeamTypes[i], !GameManager.IsFollower(GameManager.TeamTypes[i]));
             else foreach (var t in GameManager.TeamTypes) GameManager.SetFollower(t, i == 4);
+            teamCloseAt = Time.unscaledTime + 3f;
             RefreshTeam();
         }
 
@@ -338,6 +389,7 @@ namespace SheruBhai
             var knob = UIKit.Box(jb.transform, "Knob", new Color(1, 1, 1, 0.5f), true);
             UIKit.Place(knob.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(140, 140));
             knob.raycastTarget = false;
+            joyObj = jb.gameObject;
             var js = jb.gameObject.AddComponent<Joystick>();
             js.baseRect = jb.rectTransform; js.knob = knob.rectTransform;
 
@@ -345,14 +397,18 @@ namespace SheruBhai
             var fire = UIKit.Btn(ct, "FIRE", 40, new Color(0.85f, 0.15f, 0.12f, 0.8f), new Vector2(250, 250), null, true);
             UIKit.Place((RectTransform)fire.transform, new Vector2(1, 0), new Vector2(0.5f, 0.5f), new Vector2(-200, 200), new Vector2(250, 250));
             fire.gameObject.AddComponent<HoldButton>();
+            fireObj = fire.gameObject;
 
             // reload
             var rel = UIKit.Btn(ct, "RELOAD", 26, new Color(0.2f, 0.4f, 0.8f, 0.8f), new Vector2(150, 150), () => GameInput.PressReload(), true);
             UIKit.Place((RectTransform)rel.transform, new Vector2(1, 0), new Vector2(0.5f, 0.5f), new Vector2(-440, 120), new Vector2(150, 150));
+            relObj = rel.gameObject;
 
             // switch weapon
             var sw = UIKit.Btn(ct, "", 28, new Color(0.9f, 0.6f, 0.1f, 0.8f), new Vector2(150, 150), () => GameInput.PressSwitch(), true);
             UIKit.Place((RectTransform)sw.transform, new Vector2(1, 0), new Vector2(0.5f, 0.5f), new Vector2(-120, 420), new Vector2(150, 150));
+            swObj = sw.gameObject;
+            BuildDriveControls(ct);
             // gun symbol drawn from simple shapes: barrel, slide, grip, trigger guard
             gunIcon = new Image[4];
             (Vector2 pos, Vector2 size, float rot)[] parts =
@@ -384,6 +440,47 @@ namespace SheruBhai
 
         Image[] gunIcon;
         Text gunCaption;
+        GameObject joyObj, fireObj, relObj, swObj, driveObj;
+
+        /// <summary>Arrow made of two bars; rotation 0 = points right, 90 = up, 180 = left, 270 = down.</summary>
+        static void Chevron(Transform parent, float rot, float scale = 1f)
+        {
+            var holder = UIKit.NewRect("Arrow", parent);
+            UIKit.Place(holder, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(10, 10));
+            holder.localRotation = Quaternion.Euler(0, 0, rot);
+            for (int i = 0; i < 2; i++)
+            {
+                var bar = UIKit.RoundBox(holder, "Bar", Color.white);
+                bar.raycastTarget = false;
+                UIKit.Place(bar.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-8, i == 0 ? 22 : -22) * scale, new Vector2(78, 18) * scale);
+                bar.rectTransform.localRotation = Quaternion.Euler(0, 0, i == 0 ? -45f : 45f);
+            }
+        }
+
+        GameObject DrivePad(Transform parent, string label, int which, Color col, Vector2 anchor, Vector2 pos, Vector2 size, float arrowRot)
+        {
+            var b = UIKit.Btn(parent, label, 26, col, size, null);
+            UIKit.Place((RectTransform)b.transform, anchor, new Vector2(0.5f, 0.5f), pos, size);
+            b.gameObject.AddComponent<DriveButton>().which = which;
+            Chevron(b.transform, arrowRot, size.x > 230 ? 1f : 0.85f);
+            var t = b.GetComponentInChildren<Text>();
+            if (t != null) UIKit.Place(t.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 8), new Vector2(size.x, 34));
+            return b.gameObject;
+        }
+
+        /// <summary>Shown only while driving: steering on the left hand, accelerator and reverse on the right hand.</summary>
+        void BuildDriveControls(Transform ct)
+        {
+            var g = UIKit.NewRect("DriveControls", ct);
+            UIKit.Stretch(g);
+            driveObj = g.gameObject;
+            var steer = new Color(0.25f, 0.35f, 0.6f, 0.85f);
+            DrivePad(g, "", 0, steer, new Vector2(0, 0), new Vector2(190, 240), new Vector2(270, 270), 180f);
+            DrivePad(g, "", 1, steer, new Vector2(0, 0), new Vector2(500, 240), new Vector2(270, 270), 0f);
+            DrivePad(g, "GAS", 2, new Color(0.15f, 0.7f, 0.3f, 0.9f), new Vector2(1, 0), new Vector2(-160, 440), new Vector2(240, 290), 90f);
+            DrivePad(g, "REVERSE", 3, new Color(0.85f, 0.45f, 0.1f, 0.9f), new Vector2(1, 0), new Vector2(-160, 150), new Vector2(240, 190), 270f);
+            driveObj.SetActive(false);
+        }
 
         void Update()
         {
@@ -396,6 +493,16 @@ namespace SheruBhai
             if (autoViewText != null) autoViewText.text = CameraRig.AutoFollow ? "VIEW: AUTO TURN" : "VIEW: MANUAL";
             var p = GameManager.Player;
             if (p == null) return;
+            // driving: pedals and steering buttons replace the joystick and gun buttons
+            bool driving = p.vehicle != null;
+            if (driveObj != null && driveObj.activeSelf != driving)
+            {
+                driveObj.SetActive(driving);
+                joyObj.SetActive(!driving);
+                fireObj.SetActive(!driving);
+                relObj.SetActive(!driving);
+                swObj.SetActive(!driving);
+            }
             var hp = p.health;
             float f = Mathf.Clamp01(hp.current / hp.max);
             healthFill.anchorMax = new Vector2(f, 1f);
@@ -416,7 +523,11 @@ namespace SheruBhai
             bool menu = GameManager.MenuOpen;
             freeBtn.gameObject.SetActive(!GameManager.IsDead && !menu);
             teamBtnObj.SetActive(!GameManager.IsDead && !menu);
+            bool phoneOk = !GameManager.IsDead && !menu && p.vehicle == null;
+            phoneBtnObj.SetActive(phoneOk);
+            if (!phoneOk && phonePanel.activeSelf) phonePanel.SetActive(false);
             if ((GameManager.IsDead || menu) && teamPanel.activeSelf) teamPanel.SetActive(false);
+            if (teamPanel.activeSelf && teamCloseAt > 0f && Time.unscaledTime >= teamCloseAt) { teamPanel.SetActive(false); teamCloseAt = 0f; }
             float wait = AdService.NextFreeCoinsAt - Time.unscaledTime;
             if (wait > 0f)
             {

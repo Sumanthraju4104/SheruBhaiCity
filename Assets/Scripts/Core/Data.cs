@@ -11,14 +11,15 @@ namespace SheruBhai
     {
         // Sheru
         public const float PlayerHealth = 100f;
-        public const float PlayerSpeed = 5.5f;
+        public const float PlayerSpeed = 8f;
+        public const float VehicleSpeed = 1.35f;     // multiplier on every vehicle's top speed and acceleration (village traffic excluded)
         public const float RegenDelay = 7f;      // seconds without damage before regen starts
         public const float RegenPerSec = 3f;
         public const float DeathMoneyLossPct = 0.10f;
         public const int StartMoney = 500;
 
         // Rewarded ads
-        public const int AdRewardCoins = 1000;       // coins per rewarded ad
+        public const int AdRewardCoins = 5000;       // coins per rewarded ad
         public const float FreeCoinsCooldown = 15f;  // seconds before the HUD "free coins" button can be used again
         public const float OfferCooldown = 45f;      // minimum seconds between pop-up ad offers
 

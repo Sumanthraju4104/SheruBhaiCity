@@ -13,6 +13,8 @@ namespace SheruBhai
     {
         public static Vector2 UiMove;
         public static bool UiFire;
+        // driving pedals (on-screen): steer left/right on the left side, accelerator/reverse on the right side
+        public static bool DriveLeft, DriveRight, DriveGas, DriveRev;
         public static Vector2 UiLook;           // accumulated drag pixels, consumed every frame
         static bool pendInteract, pendReload, pendSwitch;
 
@@ -39,6 +41,9 @@ namespace SheruBhai
             Vector2 look = UiLook;
             pendInteract = pendReload = pendSwitch = false;
             UiLook = Vector2.zero;
+
+            if (DriveLeft || DriveRight || DriveGas || DriveRev)
+                mv = new Vector2((DriveRight ? 1 : 0) - (DriveLeft ? 1 : 0), (DriveGas ? 1 : 0) - (DriveRev ? 1 : 0));
 
             if (kb != null)
             {
