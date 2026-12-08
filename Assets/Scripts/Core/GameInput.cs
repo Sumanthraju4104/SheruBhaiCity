@@ -14,7 +14,7 @@ namespace SheruBhai
         public static Vector2 UiMove;
         public static bool UiFire;
         // driving pedals (on-screen): steer left/right on the left side, accelerator/reverse on the right side
-        public static bool DriveLeft, DriveRight, DriveGas, DriveRev, DriveNitro, DriveUp, DriveDown;
+        public static bool DriveLeft, DriveRight, DriveGas, DriveRev, DriveNitro, DriveUp, DriveDown, DriveBrake;
         public static Vector2 UiLook;           // accumulated drag pixels, consumed every frame
         static bool pendInteract, pendReload, pendSwitch, pendJump, pendHorn;
 
@@ -26,6 +26,7 @@ namespace SheruBhai
         public static bool JumpPressed { get; private set; }
         public static bool HornPressed { get; private set; }
         public static bool Nitro { get; private set; }
+        public static bool Brake { get; private set; }
         public static bool FlyUp { get; private set; }
         public static bool FlyDown { get; private set; }
         public static Vector2 LookDelta { get; private set; }
@@ -47,7 +48,7 @@ namespace SheruBhai
             bool inter = pendInteract, rel = pendReload, sw = pendSwitch, jump = pendJump, horn = pendHorn;
             Vector2 look = UiLook;
             pendInteract = pendReload = pendSwitch = pendJump = pendHorn = false;
-            bool nitro = DriveNitro, up = DriveUp, down = DriveDown;
+            bool nitro = DriveNitro, up = DriveUp, down = DriveDown, brake = DriveBrake;
             UiLook = Vector2.zero;
 
             if (DriveLeft || DriveRight || DriveGas || DriveRev)
@@ -64,6 +65,7 @@ namespace SheruBhai
                 if (kb.qKey.wasPressedThisFrame) sw = true;
                 if (kb.hKey.wasPressedThisFrame) horn = true;
                 if (kb.nKey.isPressed) nitro = true;
+                if (kb.bKey.isPressed) brake = true;
                 if (kb.zKey.isPressed) up = true;
                 if (kb.xKey.isPressed) down = true;
                 if (kb.jKey.wasPressedThisFrame || kb.leftShiftKey.wasPressedThisFrame) jump = true;
@@ -71,7 +73,7 @@ namespace SheruBhai
             if (ms != null && ms.rightButton.isPressed)
                 look += ms.delta.ReadValue();
 
-            if (Blocked) { mv = Vector2.zero; fire = false; inter = rel = sw = jump = horn = nitro = up = down = false; look = Vector2.zero; }
+            if (Blocked) { mv = Vector2.zero; fire = false; inter = rel = sw = jump = horn = nitro = up = down = brake = false; look = Vector2.zero; }
 
             Move = Vector2.ClampMagnitude(mv, 1f);
             Fire = fire;
@@ -80,7 +82,7 @@ namespace SheruBhai
             SwitchPressed = sw;
             JumpPressed = jump;
             HornPressed = horn;
-            Nitro = nitro; FlyUp = up; FlyDown = down;
+            Nitro = nitro; FlyUp = up; FlyDown = down; Brake = brake;
             LookDelta = look;
         }
     }

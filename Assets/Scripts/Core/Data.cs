@@ -31,7 +31,7 @@ namespace SheruBhai
         public const float HyenaReaction = 0.8f;      // seconds before they open fire after spotting you
         public const float HyenaAggroRadius = 26f;
         public const float HyenaLoseRadius = 45f;
-        public static bool HyenasRespawn = true;       // set to false if you want killed hyenas to stay dead
+        public static bool HyenasRespawn = false;       // set to false if you want killed hyenas to stay dead
         public const float HyenaRespawnDelay = 30f;    // seconds after death before reinforcements arrive
         public const float HyenaRespawnMinDistance = 22f; // they never appear closer than this to Sheru
         public const int HyenaBounty = 150;

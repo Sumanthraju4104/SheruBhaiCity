@@ -438,6 +438,14 @@ namespace SheruBhai
             }
         }
 
+        /// <summary>Weapon wheel: bare fists.</summary>
+        public static void EquipFists()
+        {
+            Unarmed = true;
+            Player.shooter.SetUnarmed(true);
+            Save();
+        }
+
         public static void SetMenuOpen(bool open)
         {
             MenuOpen = open;
@@ -500,12 +508,6 @@ namespace SheruBhai
             Kills++;
             bool anyAlive = false;
             foreach (var h in HyenaAI.All) if (!h.health.IsDead) { anyAlive = true; break; }
-            if (!anyAlive && Time.time - lastDenClear > 180f)
-            {
-                lastDenClear = Time.time;
-                AddMoney(2000);
-                Hud.Toast("HYENA DEN CLEARED! +" + Hud.Coins(2000) + " coins. They will be back...", 5f);
-            }
             if (boss)
             {
                 Hud.Toast("You defeated the Hyena Boss! +" + Hud.Coins(Balance.BossBounty) + " coins", 4f);

@@ -184,6 +184,31 @@ namespace SheruBhai
         }
     }
 
+    /// <summary>A quick tap does one thing, holding the button down for about half a second does another.</summary>
+    public class TapOrHold : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler
+    {
+        public System.Action onTap, onHold;
+        public float holdTime = 0.45f;
+        bool down, fired;
+        float t0;
+        public void OnPointerDown(PointerEventData e) { down = true; fired = false; t0 = Time.unscaledTime; }
+        public void OnPointerUp(PointerEventData e)
+        {
+            if (down && !fired && onTap != null) onTap();
+            down = false;
+        }
+        public void OnPointerExit(PointerEventData e) { down = false; }
+        void OnDisable() { down = false; }
+        void Update()
+        {
+            if (down && !fired && Time.unscaledTime - t0 >= holdTime)
+            {
+                fired = true;
+                if (onHold != null) onHold();
+            }
+        }
+    }
+
     /// <summary>Reports where on the map a tap landed (used to drop the destination pin).</summary>
     public class MapTap : MonoBehaviour, IPointerClickHandler, IDragHandler
     {
@@ -207,6 +232,7 @@ namespace SheruBhai
                 case 3: GameInput.DriveRev = v; break;
                 case 4: GameInput.DriveNitro = v; break;
                 case 5: GameInput.DriveUp = v; break;
+                case 7: GameInput.DriveBrake = v; break;
                 default: GameInput.DriveDown = v; break;
             }
         }

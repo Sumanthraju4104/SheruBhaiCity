@@ -241,14 +241,6 @@ namespace SheruBhai
             PointLight(c + new Vector3(-14, 4f, 12), new Color(0.35f, 1f, 0.4f), 16f, 1.4f);
             PointLight(c + new Vector3(14, 4f, -12), new Color(0.8f, 0.1f, 0.9f), 16f, 1.2f);
 
-            // red eyes watching from the dark shack windows
-            foreach (var e in new[] { new Vector3(-18.5f, 2.3f, -12.45f), new Vector3(-13.5f, 2.6f, -12.45f), new Vector3(14f, 2.2f, -14.95f), new Vector3(18f, 2.0f, -14.95f) })
-            {
-                Prim.Box(root, c + e + new Vector3(0, 0, -0.02f), new Vector3(1.4f, 1.0f, 0.05f), new Color(0.02f, 0.02f, 0.02f), false);
-                foreach (float dx in new[] { -0.25f, 0.25f })
-                    Prim.Glow(PrimitiveType.Sphere, root, c + e + new Vector3(dx, 0, 0.02f), new Vector3(0.18f, 0.1f, 0.06f), redEye, 3f);
-            }
-
             // tattered black-and-red flags on tall poles at the corners
             foreach (var fp in new[] { new Vector2(-DenHalf, -DenHalf), new Vector2(-DenHalf, DenHalf), new Vector2(DenHalf, -DenHalf) })
             {

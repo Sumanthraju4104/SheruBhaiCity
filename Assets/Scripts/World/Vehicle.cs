@@ -128,6 +128,7 @@ namespace SheruBhai
                 target = Mathf.Max(target, Mathf.Min(def.maxSpeed * mul * 1.3f, 52f));
                 rate *= 3f;
             }
+            if (!aiControlled && driver != null && GameInput.Brake) { target = 0f; rate = Mathf.Max(rate, def.accel * 4f); }   // BRAKE button
             if (!airborne) curSpeed = Mathf.MoveTowards(curSpeed, target, rate * dt);
 
             float yawRate = airborne ? 0f : steer * def.turn * Mathf.Clamp(curSpeed / 4f, -1f, 1f);

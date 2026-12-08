@@ -100,6 +100,32 @@ namespace SheruBhai
             anim.aiming = Time.time < aimUntil;
         }
 
+        /// <summary>Where a shot fired right now would land (the first thing in the line of fire), for the on-screen crosshair.</summary>
+        public bool AimInfo(out Vector3 point, out bool onTarget)
+        {
+            point = Vector3.zero; onTarget = false;
+            if (vehicle != null || sleeping || shooter == null || shooter.unarmed || shooter.weapon == null || rig == null || rig.muzzle == null) return false;
+            Vector3 origin = shooter.MuzzlePos;
+            Vector3 aim;
+            if (target != null && !target.IsDead) { aim = target.AimPoint; onTarget = true; }
+            else aim = origin + Quaternion.Euler(0, CameraRig.Yaw, 0) * Vector3.forward * 30f;
+            Vector3 dir = aim - origin;
+            if (dir.sqrMagnitude < 0.01f) return false;
+            dir.Normalize();
+            float range = Mathf.Min(shooter.weapon.range, 60f);
+            float best = range;
+            var hits = Physics.RaycastAll(origin, dir, range, ~0, QueryTriggerInteraction.Ignore);
+            foreach (var h in hits)
+            {
+                if (h.collider.transform.IsChildOf(transform)) continue;
+                var hp = h.collider.GetComponentInParent<Health>();
+                if (hp != null && hp.team == health.team) continue;
+                if (h.distance < best) best = h.distance;
+            }
+            point = origin + dir * best;
+            return true;
+        }
+
         void LateUpdate()
         {
             // while driving, Sheru rides along with the vehicle (enemies keep targeting him there)

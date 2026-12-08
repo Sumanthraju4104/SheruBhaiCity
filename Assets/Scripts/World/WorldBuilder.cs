@@ -725,40 +725,24 @@ namespace SheruBhai
         static void DenBuilding()
         {
             var c = Den;
-            Prim.Box(root, c + new Vector3(0, 0.025f, 0), new Vector3(DenHalf * 2, 0.05f, DenHalf * 2), new Color(0.22f, 0.17f, 0.14f), false, 0.02f);
+            Prim.Box(root, c + new Vector3(0, 0.025f, 0), new Vector3(DenHalf * 2, 0.05f, DenHalf * 2), new Color(0.2f, 0.27f, 0.14f), false, 0.02f);
             var wood = new Color(0.45f, 0.3f, 0.15f);
             var wood2 = new Color(0.35f, 0.24f, 0.12f);
             Vector2[] spawnPts = { new Vector2(-20, 20), new Vector2(20, -20), new Vector2(-20, -20), new Vector2(0, 22), new Vector2(-22, 2), new Vector2(2, -22), new Vector2(22, -4) };
             foreach (var sp in spawnPts) DenSpawnPoints.Add(c + new Vector3(sp.x, 0.1f, sp.y));
 
-            // crate fence with a gap on the north-east corner (the entrance)
-            for (int i = -5; i <= 5; i++)
+            // no crates or shacks: an open grove of trees instead
+            var placedTrees = new List<Vector2>();
+            for (int tries = 0; tries < 400 && placedTrees.Count < 30; tries++)
             {
-                float o = i * 5f;
-                Vector3[] ps = { new Vector3(o, 0, DenHalf), new Vector3(o, 0, -DenHalf), new Vector3(DenHalf, 0, o), new Vector3(-DenHalf, 0, o) };
-                foreach (var p in ps)
-                {
-                    if (p.x > 10 && p.z > 10) continue;
-                    var cr = Prim.Box(root, c + p + new Vector3(0, 1.2f, 0), new Vector3(2.6f, 2.4f, 2.6f), (i & 1) == 0 ? wood : wood2, true, 0.1f);
-                    cr.transform.rotation = Quaternion.Euler(0, R(-12, 12), 0);
-                }
+                float tx = R(-DenHalf + 3f, DenHalf - 3f), tz = R(-DenHalf + 3f, DenHalf - 3f);
+                if (tx > 6f && tz > 6f) continue;                     // keep the entrance corner open
+                bool ok = true;
+                foreach (var q in placedTrees) if ((q - new Vector2(tx, tz)).sqrMagnitude < 36f) { ok = false; break; }
+                if (!ok) continue;
+                placedTrees.Add(new Vector2(tx, tz));
+                MakeTree(c + new Vector3(tx, 0, tz), R(0.9f, 1.5f), rng.Next(10));
             }
-            // cover inside the den (works for both sides)
-            Vector2[] cover = { new Vector2(-8, 6), new Vector2(6, -6), new Vector2(12, 8), new Vector2(-14, -2), new Vector2(0, 12), new Vector2(-4, -14), new Vector2(14, -12), new Vector2(-18, 14), new Vector2(5, 2) };
-            for (int i = 0; i < cover.Length; i++)
-            {
-                var p = c + new Vector3(cover[i].x, 0, cover[i].y);
-                if (i % 3 == 2) Prim.Make(PrimitiveType.Cylinder, root, p + Vector3.up * 0.9f, new Vector3(1.4f, 0.9f, 1.4f), new Color(0.7f, 0.15f, 0.1f), true, 0.5f, 0.4f); // barrel
-                else Prim.Box(root, p + Vector3.up * 0.9f, new Vector3(2.2f, 1.8f, 2.2f), i % 2 == 0 ? wood : wood2, true, 0.1f);
-            }
-            // shacks
-            Prim.Box(root, c + new Vector3(-16, 2f, -16), new Vector3(10, 4, 7), new Color(0.25f, 0.2f, 0.18f), true, 0.1f);
-            Prim.Box(root, c + new Vector3(-16, 4.2f, -16), new Vector3(11, 0.4f, 8), new Color(0.15f, 0.1f, 0.08f), false, 0.1f);
-            Prim.Box(root, c + new Vector3(16, 1.8f, -18), new Vector3(7, 3.6f, 6), new Color(0.3f, 0.22f, 0.18f), true, 0.1f);
-            Prim.Box(root, c + new Vector3(16, 3.8f, -18), new Vector3(8, 0.4f, 7), new Color(0.15f, 0.1f, 0.08f), false, 0.1f);
-            // red banner
-            Prim.Box(root, c + new Vector3(-2, 3f, 0), new Vector3(0.2f, 6f, 0.2f), new Color(0.2f, 0.2f, 0.2f), true);
-            Prim.Box(root, c + new Vector3(-0.8f, 5f, 0), new Vector3(2.4f, 1.6f, 0.05f), new Color(0.75f, 0.05f, 0.05f), false);
             // entrance sign (faces the village side)
             Prim.Box(root, c + new Vector3(DenHalf - 1, 1.6f, DenHalf - 8), new Vector3(0.3f, 3.2f, 0.3f), wood2, true);
             Prim.Box(root, c + new Vector3(DenHalf - 9, 1.6f, DenHalf - 0), new Vector3(0.3f, 3.2f, 0.3f), wood2, true);
@@ -767,30 +751,10 @@ namespace SheruBhai
             CreepyDen();
         }
 
+        /// <summary>Starts the hyena wave levels (see HyenaWaves).</summary>
         public static void SpawnHyenas()
         {
-            var c = Den;
-            // three packs of three + the boss
-            Vector2[][] packs =
-            {
-                new[] { new Vector2(-14, 10), new Vector2(-10, 14), new Vector2(-18, 12) },
-                new[] { new Vector2(8, -10), new Vector2(12, -6), new Vector2(4, -14) },
-                new[] { new Vector2(-3, 3), new Vector2(3, 5), new Vector2(0, -3) },
-            };
-            foreach (var pack in packs)
-                for (int i = 0; i < pack.Length; i++)
-                {
-                    var wp = i == 2 ? Weapons.HyenaSmg : Weapons.HyenaPistol;
-                    var go = Spawner.Create(CharType.Hyena, c + new Vector3(pack[i].x, 0.1f, pack[i].y), Team.Hyena, Balance.HyenaHealth, wp, out _);
-                    var ai = go.AddComponent<HyenaAI>();
-                    ai.Setup();
-                }
-            var boss = Spawner.Create(CharType.HyenaBoss, c + new Vector3(-12, 0.1f, -6), Team.Hyena, Balance.HyenaBossHealth, Weapons.HyenaShotgun, out _);
-            var bai = boss.AddComponent<HyenaAI>();
-            bai.bounty = Balance.BossBounty;
-            bai.isBoss = true;
-            bai.Setup();
-            boss.name = "Hyena Boss";
+            new GameObject("HyenaWaves").AddComponent<HyenaWaves>();
         }
 
         // ------------------------------------------------------------------ scenery

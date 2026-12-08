@@ -124,6 +124,12 @@ namespace SheruBhai
             dangerText = UIKit.Txt(ct, "HYENA TERRITORY - DANGER!", 52, new Color(1f, 0.2f, 0.15f));
             UIKit.Place(dangerText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -230), new Vector2(1200, 80));
             dangerText.gameObject.SetActive(false);
+            waveText = UIKit.Txt(ct, "", 34, new Color(1f, 0.85f, 0.3f));
+            UIKit.Place(waveText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -110), new Vector2(1000, 50));
+            BuildReticle(ct);
+            BuildWheel(ct);
+            speedText = UIKit.Txt(ct, "", 46, Color.white, TextAnchor.MiddleLeft);
+            UIKit.Place(speedText.rectTransform, new Vector2(0, 0), new Vector2(0, 0), new Vector2(40, 330), new Vector2(400, 60));
 
             BuildDownPanel(ct);
             BuildMap(ct);
@@ -601,7 +607,10 @@ namespace SheruBhai
             relObj = rel.gameObject;
 
             // switch weapon
-            var sw = UIKit.Btn(ct, "", 28, new Color(0.9f, 0.6f, 0.1f, 0.8f), new Vector2(115, 115), () => GameInput.PressSwitch(), true);
+            var sw = UIKit.Btn(ct, "", 28, new Color(0.9f, 0.6f, 0.1f, 0.8f), new Vector2(115, 115), null, true);
+            var toh = sw.gameObject.AddComponent<TapOrHold>();
+            toh.onTap = () => GameInput.PressSwitch();
+            toh.onHold = OpenWheel;
             UIKit.Place((RectTransform)sw.transform, new Vector2(1, 0), new Vector2(0.5f, 0.5f), new Vector2(-95, 320), new Vector2(115, 115));
             swObj = sw.gameObject;
             var jump = UIKit.Btn(ct, "JUMP", 20, new Color(0.3f, 0.5f, 0.9f, 0.85f), new Vector2(105, 105), () => GameInput.PressJump(), true);
@@ -657,14 +666,14 @@ namespace SheruBhai
             return holder;
         }
 
-        GameObject DrivePad(Transform parent, string label, int which, Color col, Vector2 anchor, Vector2 pos, Vector2 size, float arrowRot, bool round = false)
+        GameObject DrivePad(Transform parent, string label, int which, Color col, Vector2 anchor, Vector2 pos, Vector2 size, float arrowRot, bool round = true)
         {
             var b = UIKit.Btn(parent, label, round ? 15 : 20, col, size, null, round);
             UIKit.Place((RectTransform)b.transform, anchor, new Vector2(0.5f, 0.5f), pos, size);
             b.gameObject.AddComponent<DriveButton>().which = which;
-            Chevron(b.transform, arrowRot, size.x >= 190 ? 0.75f : 0.62f);
+            if (!float.IsNaN(arrowRot)) Chevron(b.transform, arrowRot, size.x >= 160 ? 0.75f : 0.55f);
             var t = b.GetComponentInChildren<Text>();
-            if (t != null) UIKit.Place(t.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 6), new Vector2(size.x, 28));
+            if (t != null && !float.IsNaN(arrowRot)) UIKit.Place(t.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 6), new Vector2(size.x, 28));
             return b.gameObject;
         }
 
@@ -674,11 +683,13 @@ namespace SheruBhai
             var g = UIKit.NewRect("DriveControls", ct);
             UIKit.Stretch(g);
             driveObj = g.gameObject;
-            var steer = new Color(0.25f, 0.35f, 0.6f, 0.85f);
-            DrivePad(g, "", 0, steer, new Vector2(0, 0), new Vector2(120, 140), new Vector2(170, 170), 180f);
-            DrivePad(g, "", 1, steer, new Vector2(0, 0), new Vector2(320, 140), new Vector2(170, 170), 0f);
-            DrivePad(g, "GAS", 2, new Color(0.15f, 0.7f, 0.3f, 0.9f), new Vector2(1, 0), new Vector2(-110, 300), new Vector2(150, 185), 90f);
-            DrivePad(g, "REVERSE", 3, new Color(0.85f, 0.45f, 0.1f, 0.9f), new Vector2(1, 0), new Vector2(-110, 105), new Vector2(150, 125), 270f);
+            var steer = new Color(0.4f, 0.37f, 0.33f, 0.72f);
+            var grey = steer;
+            DrivePad(g, "", 0, steer, new Vector2(0, 0), new Vector2(120, 140), new Vector2(150, 150), 180f);
+            DrivePad(g, "", 1, steer, new Vector2(0, 0), new Vector2(310, 140), new Vector2(150, 150), 0f);
+            DrivePad(g, "GAS", 2, grey, new Vector2(1, 0), new Vector2(-110, 300), new Vector2(160, 160), 90f);
+            DrivePad(g, "REVERSE", 3, grey, new Vector2(1, 0), new Vector2(-110, 120), new Vector2(125, 125), 270f);
+            brakeObj = DrivePad(g, "BRAKE", 7, new Color(0.75f, 0.2f, 0.18f, 0.8f), new Vector2(1, 0), new Vector2(-440, 105), new Vector2(105, 105), float.NaN);
             // horn, nitro (hold), helicopter climb / descend
             var hornB = UIKit.Btn(g, "HORN", 20, new Color(0.9f, 0.75f, 0.1f, 0.92f), new Vector2(90, 90), () => GameInput.PressHorn(), true);
             UIKit.Place((RectTransform)hornB.transform, new Vector2(1, 0), new Vector2(0.5f, 0.5f), new Vector2(-300, 395), new Vector2(90, 90));
@@ -716,7 +727,146 @@ namespace SheruBhai
             driveObj.SetActive(false);
         }
 
-        GameObject nitroBtnObj, upObj, downObj, nitroBarObj, tuneBtnObj, tunePanel;
+        // ---- weapon wheel (tap the GUN button): pick any owned weapon or bare fists ----
+        GameObject wheelPanel;
+        RectTransform wheelRing;
+        Text wheelInfo;
+
+        void BuildWheel(Transform ct)
+        {
+            var dim = UIKit.Box(ct, "WeaponWheel", new Color(0, 0, 0, 0.62f));
+            UIKit.Stretch(dim.rectTransform);
+            var closeBtn = dim.gameObject.AddComponent<Button>();
+            closeBtn.targetGraphic = dim;
+            closeBtn.transition = Selectable.Transition.None;
+            closeBtn.onClick.AddListener(CloseWheel);
+            wheelPanel = dim.gameObject;
+            var disc = UIKit.Box(dim.transform, "Disc", new Color(0.12f, 0.12f, 0.16f, 0.9f), true);
+            disc.sprite = UIKit.GlossyCircle;
+            disc.raycastTarget = false;
+            UIKit.Place(disc.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(720, 720));
+            wheelRing = disc.rectTransform;
+            wheelInfo = UIKit.Txt(disc.transform, "", 28, Color.white);
+            UIKit.Place(wheelInfo.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(300, 140));
+            wheelPanel.SetActive(false);
+        }
+
+        void OpenWheel()
+        {
+            if (GameManager.MenuOpen || GameManager.IsDead) return;
+            var p = GameManager.Player;
+            if (p == null || p.vehicle != null) return;
+            for (int i = wheelRing.childCount - 1; i >= 0; i--)
+                if (wheelRing.GetChild(i).name.StartsWith("Slot")) Destroy(wheelRing.GetChild(i).gameObject);
+            var owned = new System.Collections.Generic.List<int>(GameManager.OwnedWeapons);
+            owned.Sort();
+            int n = owned.Count + 1;            // + bare fists
+            float radius = n > 8 ? 285f : 255f;
+            float size = n > 8 ? 112f : 130f;
+            for (int i = 0; i < n; i++)
+            {
+                float a = (360f * i / n) * Mathf.Deg2Rad;
+                Vector2 pos = new Vector2(Mathf.Sin(a), Mathf.Cos(a)) * radius;
+                bool fist = i == n - 1;
+                int idx = fist ? -1 : owned[i];
+                bool current = fist ? GameManager.Unarmed : (!GameManager.Unarmed && GameManager.WeaponIndex == idx);
+                string name = fist ? "FISTS" : Weapons.Player[idx].name;
+                Color col = current ? new Color(0.95f, 0.7f, 0.1f, 0.95f) : new Color(0.3f, 0.32f, 0.4f, 0.95f);
+                var b = UIKit.Btn(wheelRing, name, 15, col, new Vector2(size, size), () =>
+                {
+                    if (fist) GameManager.EquipFists(); else GameManager.EquipWeapon(idx);
+                    Toast(fist ? "Empty hands" : Weapons.Player[idx].name);
+                    CloseWheel();
+                }, true);
+                b.gameObject.name = "Slot" + i;
+                UIKit.Place((RectTransform)b.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos, new Vector2(size, size));
+                var t = b.GetComponentInChildren<Text>();
+                if (t != null)
+                {
+                    t.horizontalOverflow = HorizontalWrapMode.Wrap;
+                    UIKit.Place(t.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 10), new Vector2(size - 10, 44));
+                }
+                // little gun silhouette (length follows the gun) above the name
+                var bar = UIKit.Box(b.transform, "Gun", fist ? new Color(1f, 0.85f, 0.7f) : Color.Lerp(Color.white, Weapons.Player[idx].color, 0.35f));
+                bar.raycastTarget = false;
+                float len = fist ? 26f : Mathf.Clamp(Weapons.Player[idx].gunLength * 120f, 34f, 78f);
+                UIKit.Place(bar.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 16), new Vector2(len, fist ? 26f : 12f));
+                if (!fist)
+                {
+                    var grip = UIKit.Box(b.transform, "Grip", bar.color);
+                    grip.raycastTarget = false;
+                    UIKit.Place(grip.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-len * 0.25f, 4), new Vector2(10, 18));
+                }
+            }
+            var sh = p.shooter;
+            wheelInfo.text = "WEAPONS
+" + (sh.unarmed ? "Fists" : sh.weapon.name + "
+" + sh.ammo + " / " + sh.weapon.mag);
+            wheelPanel.transform.SetAsLastSibling();
+            wheelPanel.SetActive(true);
+            GameManager.SetMenuOpen(true);
+        }
+
+        void CloseWheel()
+        {
+            if (!wheelPanel.activeSelf) return;
+            wheelPanel.SetActive(false);
+            GameManager.SetMenuOpen(false);
+        }
+
+        Text waveText, speedText;
+        RectTransform reticle;
+        Image[] reticleParts;
+
+        /// <summary>Aiming crosshair: drawn on screen where the bullet will go; turns red when locked on a hyena.</summary>
+        void BuildReticle(Transform ct)
+        {
+            reticle = UIKit.NewRect("Crosshair", ct);
+            UIKit.Place(reticle, new Vector2(0, 0), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(10, 10));
+            reticleParts = new Image[6];
+            var ring = UIKit.Box(reticle, "Ring", new Color(1f, 1f, 1f, 0.28f), true);
+            ring.raycastTarget = false;
+            UIKit.Place(ring.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(46, 46));
+            reticleParts[0] = ring;
+            var dot = UIKit.Box(reticle, "Dot", Color.white, true);
+            dot.raycastTarget = false;
+            UIKit.Place(dot.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(7, 7));
+            reticleParts[1] = dot;
+            for (int i = 0; i < 4; i++)
+            {
+                bool horiz = i < 2;
+                float sgn = i % 2 == 0 ? 1f : -1f;
+                var bar = UIKit.Box(reticle, "Tick", Color.white);
+                bar.raycastTarget = false;
+                UIKit.Place(bar.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), horiz ? new Vector2(sgn * 22f, 0) : new Vector2(0, sgn * 22f), horiz ? new Vector2(14, 3) : new Vector2(3, 14));
+                reticleParts[2 + i] = bar;
+            }
+            reticle.gameObject.SetActive(false);
+        }
+
+        void UpdateReticle(PlayerController p)
+        {
+            Vector3 pt = Vector3.zero; bool onT = false;
+            var c = Camera.main;
+            bool show = !GameManager.IsDead && !GameManager.MenuOpen && c != null && p.AimInfo(out pt, out onT);
+            if (show)
+            {
+                Vector3 sp = c.WorldToScreenPoint(pt);
+                if (sp.z <= 0f) show = false;
+                else
+                {
+                    var canvas = reticle.GetComponentInParent<Canvas>();
+                    float k = canvas != null ? canvas.scaleFactor : 1f;
+                    reticle.anchoredPosition = new Vector2(sp.x, sp.y) / k;
+                    Color col = onT ? new Color(1f, 0.2f, 0.2f) : Color.white;
+                    for (int i = 1; i < reticleParts.Length; i++) reticleParts[i].color = col;
+                    reticleParts[0].color = new Color(col.r, col.g, col.b, 0.3f);
+                }
+            }
+            if (reticle.gameObject.activeSelf != show) reticle.gameObject.SetActive(show);
+        }
+
+        GameObject nitroBtnObj, brakeObj, upObj, downObj, nitroBarObj, tuneBtnObj, tunePanel;
         RectTransform nitroFill;
         Text[] tuneTexts;
         bool tuneOpen;
@@ -730,6 +880,8 @@ namespace SheruBhai
             bool tunable = dv != null && Tuning.Customisable(dv.def.kind);
             bool heli = dv != null && dv.IsHeli, boat = dv != null && dv.IsBoat;
             nitroBtnObj.SetActive(dv != null && !heli);
+            brakeObj.SetActive(dv != null && !heli);
+            speedText.text = dv != null ? Mathf.RoundToInt(dv.Speed * 3.6f) + " Km/h" : "";
             nitroBarObj.SetActive(dv != null && !heli);
             upObj.SetActive(heli); downObj.SetActive(heli);
             tuneBtnObj.SetActive(tunable);
@@ -789,6 +941,8 @@ namespace SheruBhai
                 jumpObj.SetActive(!driving);
             }
             UpdateDriveExtras(p.vehicle);
+            UpdateReticle(p);
+            waveText.text = HyenaWaves.Status;
             var hp = p.health;
             float f = Mathf.Clamp01(hp.current / hp.max);
             healthFill.anchorMax = new Vector2(f, 1f);
