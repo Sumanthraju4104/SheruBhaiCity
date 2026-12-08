@@ -799,9 +799,7 @@ namespace SheruBhai
                 }
             }
             var sh = p.shooter;
-            wheelInfo.text = "WEAPONS
-" + (sh.unarmed ? "Fists" : sh.weapon.name + "
-" + sh.ammo + " / " + sh.weapon.mag);
+            wheelInfo.text = "WEAPONS\n" + (sh.unarmed ? "Fists" : sh.weapon.name + "\n" + sh.ammo + " / " + sh.weapon.mag);
             wheelPanel.transform.SetAsLastSibling();
             wheelPanel.SetActive(true);
             GameManager.SetMenuOpen(true);
