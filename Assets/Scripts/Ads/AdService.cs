@@ -103,7 +103,7 @@ namespace SheruBhai
             GameManager.AddMoney(Balance.AdRewardCoins);
             GameManager.Save();
             Sfx.Cash(Camera.main != null ? Camera.main.transform.position : Vector3.zero);
-            Hud.Toast("+" + Balance.AdRewardCoins.ToString("N0") + " coins! Thank you!");
+            Hud.Toast("+" + Balance.AdRewardCoins.ToString("N0") + " Ghop Ghop Bit Coins! Thank you!");
         }
 
         /// <summary>Watch an ad, get Balance.AdRewardCoins coins.</summary>

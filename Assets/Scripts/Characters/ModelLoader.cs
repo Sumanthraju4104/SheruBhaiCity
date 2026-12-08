@@ -467,7 +467,31 @@ namespace SheruBhai
 
         // sitting in a vehicle: no sit clip is needed, the legs and arms are bent after the animation each frame
         Transform lUp, rUp, lLeg, rLeg, lArm, rArm, lFore, rFore;
-        float seatBlend, jumpBlend;
+        float seatBlend, jumpBlend, swimBlend, swimPhase;
+        Quaternion baseRot; bool baseSaved, tilted;
+
+        /// <summary>Swimming: body tipped face-down on the water, arms reaching alternately forward, legs fluttering.</summary>
+        void SwimPose()
+        {
+            if (lUp == null && rUp == null) FindSeatBones();
+            if (!baseSaved) { baseRot = modelRoot.localRotation; baseSaved = true; }
+            tilted = true;
+            float w = swimBlend;
+            modelRoot.localRotation = baseRot * Quaternion.Euler(72f * w, 0, 0);
+            swimPhase += Time.deltaTime * (4f + (proc != null ? Mathf.Clamp01(proc.speed) : 0f) * 5f);
+            Vector3 right = modelRoot.right;
+            float st = Mathf.Sin(swimPhase) * 80f;
+            Bend(lArm, -100f - st, right, w); Bend(rArm, -100f + st, right, w);
+            Bend(lFore, -15f, right, w); Bend(rFore, -15f, right, w);
+            float kick = Mathf.Sin(swimPhase * 2.5f) * 22f;
+            Bend(lUp, kick, right, w); Bend(rUp, -kick, right, w);
+            Bend(lLeg, 12f, right, w); Bend(rLeg, 12f, right, w);
+            if (hips != null)
+            {
+                float target = rig.root.parent.position.y + 0.85f * rig.root.localScale.y;
+                modelRoot.position += Vector3.up * (target - hips.position.y) * Mathf.Clamp01(0.3f + w * 0.6f);
+            }
+        }
 
         /// <summary>Jump: knees tucked up, shins kicked back, arms swung forward (no clip needed).</summary>
         void JumpPose()
@@ -557,7 +581,10 @@ namespace SheruBhai
             bool seated = proc != null && proc.seated && sleepPhase == 0;
             seatBlend = Mathf.MoveTowards(seatBlend, seated ? 1f : 0f, Time.unscaledDeltaTime * 6f);
             jumpBlend = Mathf.MoveTowards(jumpBlend, (proc != null && proc.airborne && seatBlend < 0.01f) ? 1f : 0f, Time.deltaTime * 9f);
+            swimBlend = Mathf.MoveTowards(swimBlend, (proc != null && proc.swimming && seatBlend < 0.01f) ? 1f : 0f, Time.deltaTime * 5f);
+            if (swimBlend <= 0.001f && tilted) { modelRoot.localRotation = baseRot; tilted = false; }
             if (seatBlend > 0.01f) SeatPose();
+            else if (swimBlend > 0.001f) SwimPose();
             else
             {
                 if (jumpBlend > 0.01f) JumpPose();
@@ -573,7 +600,7 @@ namespace SheruBhai
             }
             if (holder != null)
             {
-                holder.gameObject.SetActive(seatBlend < 0.5f);   // no gun in hand while driving
+                holder.gameObject.SetActive(seatBlend < 0.5f && swimBlend < 0.5f);   // no gun in hand while driving
                 bool aim = proc != null && proc.aiming;
                 Quaternion q = Quaternion.Euler(aim ? -90f : -35f, 0, 0);
                 Vector3 handPos = hand != null ? rig.root.InverseTransformPoint(hand.position)

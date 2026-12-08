@@ -9,6 +9,8 @@ namespace SheruBhai
         public static float Pitch = 18f;
         /// <summary>Camera swings round to where Sheru is heading, so the view turns with him.</summary>
         public static bool AutoFollow = true;
+        /// <summary>Shop outfit preview: the camera comes in close so Sheru fills the screen.</summary>
+        public static bool PreviewMode;
 
         public Transform followPlayer;
         float lastLookTime, moveTime;
@@ -48,11 +50,13 @@ namespace SheruBhai
             if (veh != null && Time.unscaledTime - lastLookTime > 1.2f)
                 Yaw = Mathf.LerpAngle(Yaw, veh.transform.eulerAngles.y, 1f - Mathf.Exp(-2f * Time.deltaTime));
 
-            float wantDist = veh != null ? (veh.def.open ? 8f : 10f) : 6f;
-            dist = Mathf.Lerp(dist, wantDist, 1f - Mathf.Exp(-3f * Time.deltaTime));
+            float wantDist = PreviewMode ? 3.6f : veh != null ? (veh.def.open ? 8f : 10f) : 6f;
+            float cdt = PreviewMode ? Time.unscaledDeltaTime : Time.deltaTime;   // the game is paused in the shop
+            dist = Mathf.Lerp(dist, wantDist, 1f - Mathf.Exp(-(PreviewMode ? 5f : 3f) * cdt));
 
-            Vector3 focus = (veh != null ? veh.transform.position : followPlayer.position) + Vector3.up * (veh != null ? 1.6f : 1.7f);
-            Quaternion rot = Quaternion.Euler(Pitch, Yaw, 0);
+            // while previewing, look at his middle and a little low so he sits above the price bar
+            Vector3 focus = (veh != null ? veh.transform.position : followPlayer.position) + Vector3.up * (PreviewMode ? 0.75f : veh != null ? 1.6f : 1.7f);
+            Quaternion rot = Quaternion.Euler(PreviewMode ? 8f : Pitch, Yaw, 0);
             Vector3 desired = focus - rot * Vector3.forward * dist;
 
             // stop the camera going through walls

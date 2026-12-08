@@ -47,7 +47,7 @@ namespace SheruBhai
                 waveRunning = false;
                 int reward = 500 * Wave;
                 GameManager.AddMoney(reward);
-                Say("WAVE " + Wave + " CLEARED!  +" + Hud.Coins(reward) + " coins.   Next wave: " + CountFor(Wave + 1) + " hyenas" + ((Wave + 1) % 5 == 0 ? " + BOSS" : "") + "...");
+                Say("WAVE " + Wave + " CLEARED!  +" + Hud.Coins(reward) + " Ghop Ghop Bit Coins.   Next wave: " + CountFor(Wave + 1) + " hyenas" + ((Wave + 1) % 5 == 0 ? " + BOSS" : "") + "...");
                 nextWaveAt = Time.time + BetweenWaves;
                 Status = "NEXT WAVE COMING...";
             }

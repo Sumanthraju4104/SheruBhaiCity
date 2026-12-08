@@ -56,8 +56,8 @@ namespace SheruBhai
             UIKit.Place((RectTransform)close.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-30, -30), new Vector2(190, 70));
 
             // always-visible earn button
-            var ad = UIKit.Btn(win.transform, "WATCH AD  +" + Balance.AdRewardCoins.ToString("N0") + " COINS", 30, AdOrange, new Vector2(470, 90), WatchAd);
-            UIKit.Place((RectTransform)ad.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-240, -20), new Vector2(470, 90));
+            var ad = UIKit.Btn(win.transform, "WATCH AD  +" + Balance.AdRewardCoins.ToString("N0") + " GHOP GHOP BIT COINS", 22, AdOrange, new Vector2(520, 90), WatchAd);
+            UIKit.Place((RectTransform)ad.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-240, -20), new Vector2(520, 90));
 
             // tabs (shop only)
             var tb = UIKit.NewRect("Tabs", win.transform);
@@ -121,7 +121,7 @@ namespace SheruBhai
         void Refresh()
         {
             foreach (Transform c in rows) { c.gameObject.SetActive(false); Destroy(c.gameObject); }
-            moneyLabel.text = "COINS  " + Hud.Coins(GameManager.Money);
+            moneyLabel.text = "GHOP GHOP BIT COINS  " + Hud.Coins(GameManager.Money);
             tabBar.SetActive(mode == Mode.Shop);
             if (mode == Mode.Shop)
             {
@@ -165,7 +165,7 @@ namespace SheruBhai
             else
             {
                 int missing = price - GameManager.Money;
-                string need = "  <color=#FF9999>Costs " + Hud.Coins(price) + " - need " + Hud.Coins(missing) + " more</color>";
+                string need = "  <color=#FF9999>Costs " + Hud.Coins(price) + " Ghop Ghop Bit Coins - need " + Hud.Coins(missing) + " more</color>";
                 Row(name, desc + need, "WATCH AD  +" + Hud.Coins(Balance.AdRewardCoins), true, WatchAd, AdOrange, preview);
             }
         }
@@ -249,13 +249,13 @@ namespace SheruBhai
             }
             else if (GameManager.Money >= o.price)
             {
-                previewText.text = o.name + "\n<size=28>You need <color=#FFD84A>" + Hud.Coins(o.price) + " coins</color> to own this suit - you have enough!</size>";
+                previewText.text = o.name + "\n<size=28>You need <color=#FFD84A>" + Hud.Coins(o.price) + " Ghop Ghop Bit Coins</color> to own this suit - you have enough!</size>";
                 previewBuyText.text = "BUY  " + Hud.Coins(o.price);
                 previewBuy.image.color = new Color(0.15f, 0.6f, 0.3f);
             }
             else
             {
-                previewText.text = o.name + "\n<size=28>You need <color=#FFD84A>" + Hud.Coins(o.price) + " coins</color> to own this suit.\n<color=#FF9999>You have " + Hud.Coins(GameManager.Money) + " - " + Hud.Coins(o.price - GameManager.Money) + " more needed</color></size>";
+                previewText.text = o.name + "\n<size=28>You need <color=#FFD84A>" + Hud.Coins(o.price) + " Ghop Ghop Bit Coins</color> to own this suit.\n<color=#FF9999>You have " + Hud.Coins(GameManager.Money) + " - " + Hud.Coins(o.price - GameManager.Money) + " more needed</color></size>";
                 previewBuyText.text = "WATCH AD  +" + Hud.Coins(Balance.AdRewardCoins);
                 previewBuy.image.color = AdOrange;
             }
@@ -367,12 +367,12 @@ namespace SheruBhai
                         if (GameManager.IsRented(def.kind))
                             Row(def.name + " (ad pass)", "<color=#FFD27F>Usable for " + Mathf.CeilToInt(GameManager.RentLeft(def.kind) / 60f) + " more min - find it at " + VehicleDefs.Where(def.kind) + "</color>", "ACTIVE", false, null);
                         else
-                            Row(def.name + " (ad pass)", stats + "  <color=#FFD27F>Drive it free for 10 min</color>", "WATCH AD  DRIVE 10 MIN", true,
+                            Row(def.name + " (ad pass)", stats + "  <color=#FFD27F>Use it free for " + GameManager.RentMinutes(def.kind) + " min</color>", "WATCH AD  " + GameManager.RentMinutes(def.kind) + " MIN", true,
                                 () => AdService.ShowRewarded(ok =>
                                 {
                                     if (!ok) return;
                                     GameManager.RentVehicle(def.kind);
-                                    Hud.Toast("Ad pass active! Take the " + def.name + " from " + VehicleDefs.Where(def.kind) + " for 10 minutes.");
+                                    Hud.Toast("Ad pass active! Take the " + def.name + " from " + VehicleDefs.Where(def.kind) + " for " + GameManager.RentMinutes(def.kind) + " minutes.");
                                     Refresh();
                                 }), AdOrange);
                     }

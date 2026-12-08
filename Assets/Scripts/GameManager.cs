@@ -33,7 +33,10 @@ namespace SheruBhai
 
         public static bool IsRented(VehicleKind k) => vehicleRent.TryGetValue((int)k, out float t) && Time.unscaledTime < t;
         public static float RentLeft(VehicleKind k) => vehicleRent.TryGetValue((int)k, out float t) ? Mathf.Max(0f, t - Time.unscaledTime) : 0f;
-        public static void RentVehicle(VehicleKind k) { vehicleRent[(int)k] = Time.unscaledTime + RentSeconds; }
+        /// <summary>The boat and helicopter ad pass lasts a full hour (and is remembered between sessions); other rentals 10 minutes.</summary>
+        public static float RentDuration(VehicleKind k) { return VehicleDefs.IsSpecial(k) ? 3600f : RentSeconds; }
+        public static int RentMinutes(VehicleKind k) { return Mathf.RoundToInt(RentDuration(k) / 60f); }
+        public static void RentVehicle(VehicleKind k) { vehicleRent[(int)k] = Time.unscaledTime + RentDuration(k); Save(); }
         public static bool CanUse(Vehicle v) => OwnedVehicles.Contains((int)v.def.kind) || v.stolen || IsRented(v.def.kind);
 
         public static bool IsOutfitRented(int idx) => rentedOutfit == idx && Time.unscaledTime < rentedOutfitUntil;
@@ -176,7 +179,7 @@ namespace SheruBhai
             MenuUI.Create(Hud.I.canvas.transform);
             SetOutfit(OutfitIndex);
             ParkOwned();
-            Hud.Toast("Welcome to Sheru Bhai City! Earn coins by fighting hyenas or tap FREE COINS, then shop at the Mall!", 6f);
+            Hud.Toast("Welcome to Sheru Bhai City! Earn Ghop Ghop Bit Coins by fighting hyenas or tap the FREE button, then shop at the Mall!", 6f);
         }
 
         void SetupLighting()
@@ -348,10 +351,17 @@ namespace SheruBhai
             OwnedVehicles = Parse(PlayerPrefs.GetString("sb_vehicles"), (int)VehicleKind.Tractor, (int)VehicleKind.Limo, (int)VehicleKind.Suv);
             if (!OwnedWeapons.Contains(WeaponIndex)) WeaponIndex = 0;
             if (PlayerPrefs.HasKey("sb_team")) Followers = Parse(PlayerPrefs.GetString("sb_team"));
+            // ad passes for the boat and helicopter carry over between sessions
+            foreach (var d in VehicleDefs.Special)
+            {
+                float left = PlayerPrefs.GetFloat("sb_rentleft_" + (int)d.kind, 0f);
+                if (left > 1f) vehicleRent[(int)d.kind] = Time.unscaledTime + left;
+            }
         }
 
         public static void Save()
         {
+            foreach (var d in VehicleDefs.Special) PlayerPrefs.SetFloat("sb_rentleft_" + (int)d.kind, RentLeft(d.kind));
             PlayerPrefs.SetInt("sb_money", Money);
             PlayerPrefs.SetInt("sb_outfit", OutfitIndex);
             PlayerPrefs.SetInt("sb_weapon", WeaponIndex);
@@ -397,6 +407,7 @@ namespace SheruBhai
         {
             var p = Player;
             previewing = true;
+            CameraRig.PreviewMode = true;
             ApplyOutfitLook(idx);
             bool oldAuto = CameraRig.AutoFollow;
             CameraRig.AutoFollow = false;
@@ -410,6 +421,7 @@ namespace SheruBhai
                 yield return null;
             }
             p.transform.rotation = start;
+            CameraRig.PreviewMode = false;
             CameraRig.AutoFollow = oldAuto;
             ApplyOutfitLook(rentedOutfit >= 0 && Time.unscaledTime < rentedOutfitUntil ? rentedOutfit : OutfitIndex);
             done?.Invoke();
@@ -505,7 +517,7 @@ namespace SheruBhai
         {
             int loss = Mathf.Min(Money, 300);
             Money -= loss;
-            Hud.Toast("You hurt a villager! Fine: -" + Hud.Coins(loss) + " coins");
+            Hud.Toast("You hurt a villager! Fine: -" + Hud.Coins(loss) + " Ghop Ghop Bit Coins");
         }
 
         static float lastDenClear = -999f;
@@ -517,11 +529,11 @@ namespace SheruBhai
             foreach (var h in HyenaAI.All) if (!h.health.IsDead) { anyAlive = true; break; }
             if (boss)
             {
-                Hud.Toast("You defeated the Hyena Boss! +" + Hud.Coins(Balance.BossBounty) + " coins", 4f);
+                Hud.Toast("You defeated the Hyena Boss! +" + Hud.Coins(Balance.BossBounty) + " Ghop Ghop Bit Coins", 4f);
                 Hud.Offer("Hyena Boss down! Double the bounty?", "WATCH AD  +" + Hud.Coins(Balance.BossBounty), () =>
                 {
                     AddMoney(Balance.BossBounty); Save();
-                    Hud.Toast("Bounty doubled! +" + Hud.Coins(Balance.BossBounty) + " coins");
+                    Hud.Toast("Bounty doubled! +" + Hud.Coins(Balance.BossBounty) + " Ghop Ghop Bit Coins");
                 });
             }
             else if (Kills % 5 == 0)
@@ -581,7 +593,7 @@ namespace SheruBhai
                 Money -= loss;
                 Save();
                 Player.Respawn(World.Spawn, 2f);
-                Hud.Toast("The doctors fixed you up. Hospital bill: " + Hud.Coins(loss) + " coins", 4f);
+                Hud.Toast("The doctors fixed you up. Hospital bill: " + Hud.Coins(loss) + " Ghop Ghop Bit Coins", 4f);
             }
             IsDead = false;
             Hud.ShowDown(false);
@@ -644,19 +656,19 @@ namespace SheruBhai
                             if (CanUse(v)) { Player.EnterVehicle(v); return; }
                             if (v.def.adRent)
                             {
-                                Hud.Toast("Watching an ad lets you drive the " + v.def.name + " for 10 minutes...");
+                                Hud.Toast("Watching an ad lets you use the " + v.def.name + " for " + RentMinutes(v.def.kind) + " minutes...");
                                 AdService.ShowRewarded(ok =>
                                 {
                                     if (!ok) return;
                                     RentVehicle(v.def.kind);
-                                    Hud.Toast("Enjoy the " + v.def.name + " for 10 minutes! Buy it in the Garage to keep it forever.");
+                                    Hud.Toast("Enjoy the " + v.def.name + " for " + RentMinutes(v.def.kind) + " minutes - no more ads until then! Buy it in the Garage to keep it forever.");
                                     Player.EnterVehicle(v);
                                 });
                             }
                             else
                                 Hud.Toast((int)v.def.kind >= 20
-                                    ? "Locked! Buy the " + v.def.name + " at the desk in Sheru's Rare Collection showroom (" + Hud.Coins(v.def.price) + " coins)"
-                                    : "Locked! Buy the " + v.def.name + " at the Garage (" + Hud.Coins(v.def.price) + " coins)");
+                                    ? "Locked! Buy the " + v.def.name + " at the desk in Sheru's Rare Collection showroom (" + Hud.Coins(v.def.price) + " Ghop Ghop Bit Coins)"
+                                    : "Locked! Buy the " + v.def.name + " at the Garage (" + Hud.Coins(v.def.price) + " Ghop Ghop Bit Coins)");
                         };
                     }
                     else

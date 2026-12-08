@@ -12,6 +12,9 @@ namespace SheruBhai
         public bool dead;
         public bool armed = true;
         public bool airborne;     // jumping / falling
+        public bool swimming;     // front crawl in water
+        float swimPhase;
+        bool wasSwimming;
         float airBlend;
 
         public bool kneel;        // villagers saluting Sheru
@@ -34,6 +37,28 @@ namespace SheruBhai
             if (deadBlend > 0f)
             {
                 deadBlend = 0f;
+                rig.root.localRotation = Quaternion.identity;
+                rig.root.localPosition = Vector3.zero;
+            }
+
+            if (swimming && !seated)
+            {
+                // front crawl: body tilted face-down, arms alternately reaching forward, legs fluttering
+                wasSwimming = true;
+                swimPhase += dt * (4f + Mathf.Clamp01(speed) * 5f);
+                rig.root.localRotation = Quaternion.Slerp(rig.root.localRotation, Quaternion.Euler(72f, 0, 0), 1f - Mathf.Exp(-10f * dt));
+                float st = Mathf.Sin(swimPhase) * 80f;
+                rig.armL.localRotation = Quaternion.Euler(-100f - st, 0, 0);
+                rig.armR.localRotation = Quaternion.Euler(-100f + st, 0, 0);
+                float kick = Mathf.Sin(swimPhase * 2.5f) * 22f;
+                rig.legL.localRotation = Quaternion.Euler(kick, 0, 0);
+                rig.legR.localRotation = Quaternion.Euler(-kick, 0, 0);
+                rig.root.localPosition = new Vector3(0, 0.55f, 0);
+                return;
+            }
+            if (wasSwimming)
+            {
+                wasSwimming = false;
                 rig.root.localRotation = Quaternion.identity;
                 rig.root.localPosition = Vector3.zero;
             }

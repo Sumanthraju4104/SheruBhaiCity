@@ -25,6 +25,57 @@ namespace SheruBhai
             anim = GetComponent<ProcAnimator>();
         }
 
+        // ---- swimming: in the pond or the sea Sheru floats at the surface and paddles instead of sinking ----
+        bool swimming;
+        float swimBob;
+        const float SwimSpeed = 3.6f;
+
+        bool InWater(Vector3 p) { return World.InSea(p) || World.InPond(p, 0f); }
+
+        /// <summary>Returns true while Sheru is swimming (and handles getting in and climbing out).</summary>
+        bool UpdateSwim()
+        {
+            Vector3 p = transform.position;
+            if (!swimming)
+            {
+                if (!InWater(p)) return false;
+                swimming = true;
+                anim.swimming = true;
+                cc.enabled = false;
+                vy = 0f;
+                Hud.Toast("Sheru is swimming! Head for the shore.", 3f);
+            }
+            else if (!World.InSea(p) && !World.InPond(p, -0.4f))
+            {
+                // reached the shore: stand up on the land
+                swimming = false;
+                anim.swimming = false;
+                p.x = Mathf.Clamp(p.x, -World.Bound + 2f, World.Bound - 2f);
+                p.z = Mathf.Clamp(p.z, -World.Bound + 2f, World.Bound - 2f);
+                p.y = 0.05f;
+                transform.position = p;
+                cc.enabled = true;
+                anim.airborne = false;
+                return false;
+            }
+
+            Vector2 mv = GameInput.Move;
+            Vector3 dir = Quaternion.Euler(0, CameraRig.Yaw, 0) * new Vector3(mv.x, 0, mv.y);
+            p += dir * SwimSpeed * Time.deltaTime;
+            float lim = World.Bound + 40f;                       // a short way out to sea only
+            p.x = Mathf.Clamp(p.x, -lim, lim);
+            p.z = Mathf.Clamp(p.z, -lim, lim);
+            swimBob += Time.deltaTime * 2.2f;
+            float surface = World.InSea(p) ? -0.05f : 0.08f;
+            p.y = surface - 1.05f + Mathf.Sin(swimBob) * 0.05f;   // chest-deep: head and shoulders above the water
+            transform.position = p;
+            if (dir.sqrMagnitude > 0.01f) Nav.FaceFlat(transform, dir, 8f);
+            anim.speed = Mathf.Clamp01(mv.magnitude) * 0.55f;      // slow paddling strokes
+            anim.airborne = false;
+            anim.aiming = false;
+            return true;
+        }
+
         float latchedYaw, nextHint, vy, airTime;
         bool stickWasActive;
 
@@ -44,6 +95,7 @@ namespace SheruBhai
                 return;
             }
             anim.seated = false;
+            if (UpdateSwim()) return;
 
             Vector2 mv = GameInput.Move;
             Quaternion camRot = Quaternion.Euler(0, CameraRig.Yaw, 0);
@@ -104,24 +156,17 @@ namespace SheruBhai
             onTarget = false;
             if (target != null && !target.IsDead) { onTarget = true; return target.AimPoint; }
             Vector3 origin = shooter.MuzzlePos;
-            Vector3 flatFwd = Quaternion.Euler(0, CameraRig.Yaw, 0) * Vector3.forward;
-            Vector3 fallback = origin + flatFwd * 30f;
+            // shoot straight out in front of Sheru; dragging the camera up or down tilts the aim up or down a little
+            float pitch = 12f;
             var c = Camera.main;
-            if (c == null) return fallback;
-            Ray ray = c.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
-            float best = 120f;
-            var hits = Physics.RaycastAll(ray, 120f, ~0, QueryTriggerInteraction.Ignore);
-            foreach (var h in hits)
+            if (c != null)
             {
-                if (h.collider.transform.IsChildOf(transform)) continue;
-                var hp = h.collider.GetComponentInParent<Health>();
-                if (hp != null && hp.team == health.team) continue;
-                if (h.distance < best) best = h.distance;
+                pitch = c.transform.eulerAngles.x;
+                if (pitch > 180f) pitch -= 360f;      // positive = camera looking down
             }
-            Vector3 pt = ray.origin + ray.direction * best;
-            // a point behind or right beside Sheru is useless: shoot straight ahead instead
-            if (Vector3.Dot(pt - origin, flatFwd) < 2f) return fallback;
-            return pt;
+            float aimPitch = Mathf.Clamp((pitch - 12f) * 0.8f, -25f, 20f);
+            Vector3 dir = Quaternion.Euler(aimPitch, CameraRig.Yaw, 0) * Vector3.forward;
+            return origin + dir * 40f;
         }
 
         /// <summary>Where a shot fired right now would land (the first thing in the line of fire), for the on-screen crosshair.</summary>
@@ -183,6 +228,7 @@ namespace SheruBhai
         public void EnterVehicle(Vehicle v)
         {
             vehicle = v;
+            swimming = false; anim.swimming = false;
             GameManager.NoteTakenOut(v);
             v.SetDriver(this);
             cc.enabled = false;
@@ -240,6 +286,7 @@ namespace SheruBhai
         public void Respawn(Vector3 pos, float graceSeconds = 0f)
         {
             if (vehicle != null) ExitVehicle();
+            swimming = false; anim.swimming = false;
             cc.enabled = false;
             transform.position = pos;
             transform.rotation = Quaternion.identity;

@@ -153,13 +153,13 @@ namespace SheruBhai
             weaponText = UIKit.Txt(ct, "", 30, Color.white, TextAnchor.MiddleLeft);
             UIKit.Place(weaponText.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(34, -172), new Vector2(800, 40));
 
-            // always-available "watch an ad, get coins" button
-            freeBtn = UIKit.Btn(ct, "", 20, new Color(0.95f, 0.6f, 0.05f, 0.95f), new Vector2(340, 50), () =>
+            // always-available "watch an ad, get Ghop Ghop Bit Coins" button
+            freeBtn = UIKit.Btn(ct, "", 20, new Color(0.95f, 0.6f, 0.05f, 0.95f), new Vector2(460, 50), () =>
             {
-                if (Time.unscaledTime < AdService.NextFreeCoinsAt) { Toast("Next free coins in " + Mathf.CeilToInt(AdService.NextFreeCoinsAt - Time.unscaledTime) + "s"); return; }
+                if (Time.unscaledTime < AdService.NextFreeCoinsAt) { Toast("Next free Ghop Ghop Bit Coins in " + Mathf.CeilToInt(AdService.NextFreeCoinsAt - Time.unscaledTime) + "s"); return; }
                 AdService.WatchForCoins();
             });
-            UIKit.Place((RectTransform)freeBtn.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(24, -212), new Vector2(340, 50));
+            UIKit.Place((RectTransform)freeBtn.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(24, -212), new Vector2(460, 50));
             freeText = freeBtn.GetComponentInChildren<Text>();
         }
 
@@ -541,7 +541,7 @@ namespace SheruBhai
             });
             UIKit.Place((RectTransform)reviveBtn.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 20), new Vector2(720, 120));
 
-            var hosp = UIKit.Btn(dp.transform, "GO TO HOSPITAL  (lose 10% coins)", 32, new Color(0.35f, 0.35f, 0.4f), new Vector2(720, 90), () => GameManager.ChooseRespawn(2));
+            var hosp = UIKit.Btn(dp.transform, "GO TO HOSPITAL  (lose 10% Ghop Ghop Bit Coins)", 32, new Color(0.35f, 0.35f, 0.4f), new Vector2(720, 90), () => GameManager.ChooseRespawn(2));
             UIKit.Place((RectTransform)hosp.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -110), new Vector2(720, 90));
             downPanel.SetActive(false);
         }
@@ -954,7 +954,7 @@ namespace SheruBhai
             float f = Mathf.Clamp01(hp.current / hp.max);
             healthFill.anchorMax = new Vector2(f, 1f);
             healthText.text = "HEALTH  " + Mathf.CeilToInt(hp.current) + " / " + Mathf.CeilToInt(hp.max);
-            moneyText.text = "COINS  " + Coins(GameManager.Money);
+            moneyText.text = "GHOP GHOP BIT COINS  " + Coins(GameManager.Money);
 
             var o = Outfits.All[GameManager.OutfitIndex];
             suitText.text = o.name + "  (" + Mathf.RoundToInt(o.armor * 100f) + "% armor)";
@@ -980,13 +980,13 @@ namespace SheruBhai
             float wait = AdService.NextFreeCoinsAt - Time.unscaledTime;
             if (wait > 0f)
             {
-                freeText.text = "Next free coins in " + Mathf.CeilToInt(wait) + "s";
+                freeText.text = "Next free Ghop Ghop Bit Coins in " + Mathf.CeilToInt(wait) + "s";
                 freeBtn.image.color = new Color(0.4f, 0.4f, 0.4f, 0.8f);
                 freeBtn.transform.localScale = Vector3.one;
             }
             else
             {
-                freeText.text = "FREE " + Coins(Balance.AdRewardCoins) + " COINS - WATCH AD";
+                freeText.text = "FREE " + Coins(Balance.AdRewardCoins) + " GHOP GHOP BIT COINS - AD";
                 freeBtn.image.color = new Color(0.95f, 0.6f, 0.05f, 0.95f);
                 freeBtn.transform.localScale = Vector3.one * (1f + 0.05f * Mathf.Sin(Time.unscaledTime * 5f));
             }

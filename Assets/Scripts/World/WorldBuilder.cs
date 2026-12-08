@@ -511,7 +511,7 @@ namespace SheruBhai
                 Prim.Make(PrimitiveType.Cylinder, root, pc + new Vector3(0, 0.15f, 0), new Vector3(4.8f, 0.04f, 4.8f), new Color(0.05f, 0.05f, 0.08f), false, 1f, 0.8f);
                 var v = VehicleBuilder.Spawn(def, pc + new Vector3(0, 0.3f, 0), 0f);
                 ShowroomVehicles[def.kind] = v;
-                Prim.Label(root, def.name + "\n" + def.price.ToString("N0") + " coins", pc + new Vector3(0, 3.0f, 3.3f), 0.42f, gold).AddComponent<Billboard>();
+                Prim.Label(root, def.name + "\n" + def.price.ToString("N0") + " Ghop Ghop Bit Coins", pc + new Vector3(0, 3.0f, 3.3f), 0.42f, gold).AddComponent<Billboard>();
             }
 
             // collection desk (opens the buy menu)

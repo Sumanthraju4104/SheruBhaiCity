@@ -22,7 +22,7 @@ namespace SheruBhai
             var p = g.AddComponent<Pickup>();
             p.kind = Kind.Cash; p.amount = amount;
             p.visual = Prim.Box(g.transform, Vector3.zero, new Vector3(0.5f, 0.12f, 0.3f), new Color(0.2f, 0.75f, 0.3f), false, 0.4f);
-            Prim.Label(g.transform, amount + " coins", new Vector3(0, 0.6f, 0), 0.6f, new Color(0.7f, 1f, 0.7f)).AddComponent<Billboard>();
+            Prim.Label(g.transform, amount + " Ghop Ghop Bit Coins", new Vector3(0, 0.6f, 0), 0.6f, new Color(0.7f, 1f, 0.7f)).AddComponent<Billboard>();
             p.basePos = g.transform.position;
         }
 
@@ -65,7 +65,7 @@ namespace SheruBhai
             {
                 GameManager.AddMoney(amount);
                 Sfx.Cash(basePos);
-                Hud.Toast("+" + amount.ToString("N0") + " coins");
+                Hud.Toast("+" + amount.ToString("N0") + " Ghop Ghop Bit Coins");
                 Destroy(gameObject);
             }
             else if (pl.health.current < pl.health.max)
