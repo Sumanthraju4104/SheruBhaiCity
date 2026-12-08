@@ -9,6 +9,21 @@ namespace SheruBhai
         public static readonly Vector3 PondCenter = new Vector3(70, 0, -55);
         /// <summary>Half-width (x) and half-depth (z) of the oval pond.</summary>
         public static readonly Vector2 PondRadius = new Vector2(27f, 21f);
+        /// <summary>How far boats and the helicopter may go out to sea (square, centred on the village).</summary>
+        public const float SeaLimit = 500f;
+        public static readonly Vector3 SeaDock = new Vector3(Bound + 3.6f, 0.05f, -150f);
+
+        public static bool InPond(Vector3 p, float margin)
+        {
+            float qx = (p.x - PondCenter.x) / (PondRadius.x - margin), qz = (p.z - PondCenter.z) / (PondRadius.y - margin);
+            return qx * qx + qz * qz <= 1f;
+        }
+        /// <summary>Open water outside the land, up to the sea limit.</summary>
+        public static bool InSea(Vector3 p)
+        {
+            return (Mathf.Abs(p.x) > Bound + 2.5f || Mathf.Abs(p.z) > Bound + 2.5f) && Mathf.Abs(p.x) < SeaLimit && Mathf.Abs(p.z) < SeaLimit;
+        }
+
         public static readonly Vector3 Helipad = new Vector3(197, 0, 196);
         public static readonly System.Collections.Generic.Dictionary<VehicleKind, Vehicle> SpecialVehicles = new System.Collections.Generic.Dictionary<VehicleKind, Vehicle>();
 
@@ -27,8 +42,20 @@ namespace SheruBhai
             Prim.Label(root, "BOAT DOCK", d + new Vector3(-1.5f, 2.6f, 0), 0.9f, gold, 90f);
             var boat = VehicleBuilder.Spawn(VehicleDefs.Boat, PondCenter + new Vector3(-PondRadius.x + 8f, 0.05f, 3.5f), 90f);
             boat.transform.SetParent(root, true);
-            SpecialVehicles[VehicleKind.SpeedBoat] = boat;
             Blip.Add(boat.transform, new Color(0.2f, 0.8f, 1f), 7f);
+
+            // sea dock on the east shore: a pier on the land and a speedboat waiting in the open water beside it
+            blocked.Add(new Rect(Bound - 18f, SeaDock.z - 10f, 22f, 20f));
+            for (float x = Bound - 12f; x <= Bound - 0.4f; x += 2f)
+                Prim.Box(root, new Vector3(x, 0.4f, SeaDock.z), new Vector3(2f, 0.15f, 4f), wood, false, 0.1f);
+            foreach (float z in new[] { SeaDock.z - 1.9f, SeaDock.z + 1.9f })
+                for (float x = Bound - 11f; x <= Bound - 1f; x += 5f)
+                    Prim.Box(root, new Vector3(x, 0.4f, z), new Vector3(0.25f, 1.2f, 0.25f), dark, false, 0.1f);
+            Prim.Label(root, "SEA DOCK\nBOATS GO OUT TO SEA", new Vector3(Bound - 6f, 3.2f, SeaDock.z - 3f), 0.7f, gold, 180f);
+            var seaBoat = VehicleBuilder.Spawn(VehicleDefs.Boat, SeaDock, 90f);
+            seaBoat.transform.SetParent(root, true);
+            SpecialVehicles[VehicleKind.SpeedBoat] = seaBoat;
+            Blip.Add(seaBoat.transform, new Color(0.2f, 0.8f, 1f), 7f);
 
             // helipad
             var pad = new Color(0.2f, 0.2f, 0.23f);
@@ -41,6 +68,11 @@ namespace SheruBhai
             var heli = VehicleBuilder.Spawn(VehicleDefs.Heli, Helipad + new Vector3(0, 0.1f, 0), 270f);
             heli.transform.SetParent(root, true);
             SpecialVehicles[VehicleKind.Helicopter] = heli;
+            // tall light beams and signs so both can be spotted from far away
+            Prim.Glow(PrimitiveType.Cylinder, root, Helipad + new Vector3(0, 25f, 0), new Vector3(0.8f, 25f, 0.8f), new Color(1f, 0.8f, 0.2f), 2.2f);
+            Prim.Label(root, "SHERU HELICOPTER", Helipad + new Vector3(0, 7f, 0), 1.2f, gold).AddComponent<Billboard>();
+            Prim.Glow(PrimitiveType.Cylinder, root, SeaDock + new Vector3(0, 18f, 0), new Vector3(0.6f, 18f, 0.6f), new Color(0.2f, 0.9f, 1f), 2.2f);
+            Prim.Label(root, "SHERU SPEEDBOAT", SeaDock + new Vector3(0, 5f, 0), 1.0f, gold).AddComponent<Billboard>();
             Blip.Add(heli.transform, new Color(1f, 0.8f, 0.2f), 7f);
         }
 
@@ -399,4 +431,7 @@ namespace SheruBhai
             tr.AddComponent<StuntHoop>();
         }
     }
+
+    /// <summary>Marks the invisible edge-of-island walls: they stop people and land vehicles, but boats and helicopters pass through.</summary>
+    public class WaterWall : MonoBehaviour { }
 }

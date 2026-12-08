@@ -182,7 +182,7 @@ namespace SheruBhai
         }
 
         public static bool IsSpecial(VehicleKind k) { return k == VehicleKind.SpeedBoat || k == VehicleKind.Helicopter; }
-        public static string Where(VehicleKind k) { return k == VehicleKind.SpeedBoat ? "the pond dock" : k == VehicleKind.Helicopter ? "the helipad in the Stunt Park" : "the Sheru Garage"; }
+        public static string Where(VehicleKind k) { return k == VehicleKind.SpeedBoat ? "the Sea Dock on the east shore" : k == VehicleKind.Helicopter ? "the helipad in the Stunt Park" : "the Sheru Garage"; }
 
         // village traffic (AI driven, not for sale)
         public static readonly VehicleDef CivCar = new VehicleDef { kind = VehicleKind.CivCar, name = "Village Car", price = 0, maxSpeed = 14f, accel = 5f, turn = 80f, protection = 1f, open = false, seat = new Vector3(0, 0.9f, 0) };

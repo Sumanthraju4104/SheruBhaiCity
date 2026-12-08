@@ -217,7 +217,17 @@ namespace SheruBhai
         // ------------------------------------------------------------------ terrain
         static void Ground()
         {
-            Prim.Box(root, new Vector3(0, -0.5f, 0), new Vector3(760, 1, 760), new Color(0.33f, 0.58f, 0.24f), true, 0.05f);
+            // the village is an island: land out to the boundary, open sea (looks endless in the fog) all around
+            float landSize = (Bound + 1.5f) * 2f;
+            Prim.Box(root, new Vector3(0, -0.5f, 0), new Vector3(landSize, 1, landSize), new Color(0.33f, 0.58f, 0.24f), true, 0.05f);
+            Prim.Make(PrimitiveType.Cube, root, new Vector3(0, -0.1f, 0), new Vector3(30000f, 0.1f, 30000f), new Color(0.1f, 0.4f, 0.62f), false, 0.95f, 0.15f, "Sea");
+            // sandy shore line just inside the edge
+            var sand = new Color(0.85f, 0.78f, 0.55f);
+            foreach (float s in new[] { -1f, 1f })
+            {
+                Prim.Box(root, new Vector3(0, 0.02f, s * (Bound - 1f)), new Vector3(landSize, 0.04f, 5f), sand, false, 0.05f);
+                Prim.Box(root, new Vector3(s * (Bound - 1f), 0.022f, 0), new Vector3(5f, 0.04f, landSize), sand, false, 0.05f);
+            }
             // farmland patches
             for (int i = 0; i < 6; i++)
             {
@@ -825,20 +835,12 @@ namespace SheruBhai
             {
                 var g = new GameObject("Wall" + i);
                 g.transform.SetParent(wallsRoot, false);
+                g.AddComponent<WaterWall>();   // boats and helicopters pass through, everything else is stopped
                 var bc = g.AddComponent<BoxCollider>();
                 bool ns = i < 2;
                 float sign = (i % 2 == 0) ? 1 : -1;
                 g.transform.position = ns ? new Vector3(0, 10, sign * (b + 1)) : new Vector3(sign * (b + 1), 10, 0);
                 bc.size = ns ? new Vector3(2 * b + 10, 20, 2) : new Vector3(2, 20, 2 * b + 10);
-            }
-            // mountains behind the walls
-            for (int i = 0; i < 40; i++)
-            {
-                float a = i * Mathf.PI * 2f / 40f;
-                float r = Bound + 40f + R(-8, 8);
-                float h = R(25, 55);
-                Color c = Color.Lerp(new Color(0.35f, 0.4f, 0.3f), new Color(0.55f, 0.55f, 0.58f), R(0f, 1f));
-                Prim.Make(PrimitiveType.Sphere, root, new Vector3(Mathf.Cos(a) * r, h * 0.2f, Mathf.Sin(a) * r), new Vector3(R(70, 100), h, R(70, 100)), c, false, 0.02f);
             }
         }
 

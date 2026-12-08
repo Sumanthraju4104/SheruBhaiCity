@@ -57,6 +57,8 @@ namespace SheruBhai
         }
 
         /// <summary>Fire towards aimPoint. extraSpread (degrees) is added to the weapon's own spread.</summary>
+        bool? isPlayerShooter;
+
         public bool TryFire(Vector3 aimPoint, float extraSpread = 0f)
         {
             if (weapon == null || reloading || unarmed) return false;
@@ -70,7 +72,8 @@ namespace SheruBhai
             if (dir.sqrMagnitude < 0.01f) dir = transform.forward;
             dir.Normalize();
 
-            float spread = weapon.spread + extraSpread;
+            if (isPlayerShooter == null) isPlayerShooter = GetComponent<PlayerController>() != null;
+            float spread = (isPlayerShooter.Value ? weapon.spread * 0.3f : weapon.spread) + extraSpread;   // Sheru shoots much tighter than the gangs
             Color tracer = team == Team.Hyena ? new Color(1f, 0.45f, 0.1f) : new Color(1f, 0.95f, 0.4f);
             for (int i = 0; i < weapon.pellets; i++)
             {

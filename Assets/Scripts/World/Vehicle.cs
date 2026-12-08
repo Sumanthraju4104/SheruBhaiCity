@@ -30,7 +30,7 @@ namespace SheruBhai
         public bool IsBoat { get { return def.kind == VehicleKind.SpeedBoat; } }
         public float Agl { get { return agl; } }
         public float RotorSpeed { get { return rotorSpeed; } }
-        float agl, rotorSpeed, hover, rollVis, nextHonk;
+        float agl, rotorSpeed, hover, rollVis, nextHonk, nextSeaToast;
         Transform vis;
 
         Rigidbody rb;
@@ -153,9 +153,17 @@ namespace SheruBhai
             if (IsBoat)
             {
                 // the speedboat stays inside the pond
-                var pc = World.PondCenter; var pr = World.PondRadius;
-                float qx = (np.x - pc.x) / (pr.x - 3f), qz = (np.z - pc.z) / (pr.y - 3f);
-                if (qx * qx + qz * qz > 1f) { np = pos; curSpeed *= -0.25f; }
+                // boats stay on the water: the pond, or the open sea around the village (up to the sea limit)
+                if (!(World.InPond(np, 3f) || World.InSea(np)))
+                {
+                    np = pos; curSpeed *= -0.25f;
+                    if (driver != null && Time.time > nextSeaToast) { nextSeaToast = Time.time + 4f; Hud.Toast("Stay on the water - turn back!", 2f); }
+                }
+            }
+            else if (World.InPond(np, -1f) && !World.InPond(pos, -1f))
+            {
+                np = pos; curSpeed = 0f;   // road vehicles never drive into the pond
+                if (driver != null && Time.time > nextSeaToast) { nextSeaToast = Time.time + 4f; Hud.Toast("That is water - use the speedboat!", 2f); }
             }
             float gy = 0f;
             if (Physics.Raycast(new Vector3(np.x, pos.y + 2f, np.z), Vector3.down, out var gh, 60f, Util.WorldMask, QueryTriggerInteraction.Ignore))
@@ -213,6 +221,7 @@ namespace SheruBhai
         /// <summary>Sheru's own escort cars are never an obstacle for him (and he is never one for them).</summary>
         bool PassThrough(Collider c)
         {
+            if (c.GetComponent<WaterWall>() != null) return IsBoat || IsHeli;   // the edge of the island only stops land vehicles
             var o = c.GetComponentInParent<Vehicle>();
             if (o == null || o == this) return false;
             return GetComponent<ConvoyAI>() != null || o.GetComponent<ConvoyAI>() != null;
@@ -258,8 +267,8 @@ namespace SheruBhai
             { curSpeed = 0f; move = Vector3.zero; }
 
             Vector3 np = pos + move;
-            np.x = Mathf.Clamp(np.x, -World.Bound + 3f, World.Bound - 3f);
-            np.z = Mathf.Clamp(np.z, -World.Bound + 3f, World.Bound - 3f);
+            np.x = Mathf.Clamp(np.x, -World.SeaLimit + 3f, World.SeaLimit - 3f);
+            np.z = Mathf.Clamp(np.z, -World.SeaLimit + 3f, World.SeaLimit - 3f);
             float wantPitch = Mathf.Clamp(curSpeed / Mathf.Max(1f, def.maxSpeed * mul) * 14f, -8f, 14f);
             float wantRoll = -steer * 12f * Mathf.Clamp01(agl / 3f);
             pitchVis = Mathf.Lerp(pitchVis, wantPitch, 0.1f);

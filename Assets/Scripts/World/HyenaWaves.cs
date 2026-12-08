@@ -17,6 +17,15 @@ namespace SheruBhai
         float nextWaveAt;
         bool waveRunning;
 
+        /// <summary>Wave messages only matter while Sheru is in or close to the Hyena Den.</summary>
+        public static bool NearDen(Vector3 p) { return Util.FlatDist(p, World.Den) < World.DenHalf + 35f; }
+
+        static void Say(string msg)
+        {
+            var pl = GameManager.Player;
+            if (pl != null && NearDen(pl.transform.position)) Hud.Toast(msg, 5f);
+        }
+
         public static int CountFor(int wave) { return Mathf.Min(3 + (wave - 1) * 2, 26); }
 
         void Awake() { Wave = 0; Status = ""; nextWaveAt = Time.time + FirstDelay; }
@@ -38,7 +47,7 @@ namespace SheruBhai
                 waveRunning = false;
                 int reward = 500 * Wave;
                 GameManager.AddMoney(reward);
-                Hud.Toast("WAVE " + Wave + " CLEARED!  +" + Hud.Coins(reward) + " coins.   Next wave: " + CountFor(Wave + 1) + " hyenas" + ((Wave + 1) % 5 == 0 ? " + BOSS" : "") + "...", 5f);
+                Say("WAVE " + Wave + " CLEARED!  +" + Hud.Coins(reward) + " coins.   Next wave: " + CountFor(Wave + 1) + " hyenas" + ((Wave + 1) % 5 == 0 ? " + BOSS" : "") + "...");
                 nextWaveAt = Time.time + BetweenWaves;
                 Status = "NEXT WAVE COMING...";
             }
@@ -75,7 +84,7 @@ namespace SheruBhai
                 alive.Add(bai);
             }
             waveRunning = true;
-            Hud.Toast("HYENA WAVE " + Wave + "!   " + n + " hyenas" + (Wave % 5 == 0 ? " and the BOSS" : "") + " in the Den", 5f);
+            Say("HYENA WAVE " + Wave + "!   " + n + " hyenas" + (Wave % 5 == 0 ? " and the BOSS" : "") + " in the Den");
         }
 
         /// <summary>A random spot inside the den, not at the entrance corner and not next to Sheru.</summary>

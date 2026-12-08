@@ -57,6 +57,8 @@ namespace SheruBhai
             foreach (var arr in new[] { VehicleDefs.Home, VehicleDefs.All, VehicleDefs.Rare, VehicleDefs.Special })
                 foreach (var d in arr)
                     if ((OwnedVehicles.Contains((int)d.kind) || IsRented(d.kind)) && !list.Exists(x => x.kind == d.kind)) list.Add(d);
+            // the boat and helicopter are always listed so the phone can mark where they are on the map
+            foreach (var d in VehicleDefs.Special) if (!list.Exists(x => x.kind == d.kind)) list.Add(d);
             return list;
         }
 
@@ -387,19 +389,24 @@ namespace SheruBhai
             I.StartCoroutine(PreviewRoutine(idx, done));
         }
 
+        static bool previewing;
+        /// <summary>Ends the shop preview (the outfit goes back to what Sheru really wears).</summary>
+        public static void StopPreview() { previewing = false; }
+
         static IEnumerator PreviewRoutine(int idx, System.Action done)
         {
             var p = Player;
+            previewing = true;
             ApplyOutfitLook(idx);
             bool oldAuto = CameraRig.AutoFollow;
             CameraRig.AutoFollow = false;
             var start = p.transform.rotation;
-            Hud.Toast("Preview: " + Outfits.All[idx].name, 7f);
-            float t = 0f, dur = 7f;
-            while (t < dur)
+            float t = 0f;
+            // Sheru turns slowly round in the outfit until the player closes the preview
+            while (previewing)
             {
                 t += Time.unscaledDeltaTime;
-                p.transform.rotation = start * Quaternion.Euler(0f, 360f * Mathf.Clamp01(t / dur), 0f);
+                p.transform.rotation = start * Quaternion.Euler(0f, 360f * ((t / 8f) % 1f), 0f);
                 yield return null;
             }
             p.transform.rotation = start;

@@ -239,7 +239,7 @@ namespace SheruBhai
             {
                 var def = list[i];
                 int c = i / perCol, r = i % perCol;
-                string name = def.name + (GameManager.OwnedVehicles.Contains((int)def.kind) ? "" : "  (rented)");
+                string name = def.name + (GameManager.OwnedVehicles.Contains((int)def.kind) ? "" : GameManager.IsRented(def.kind) ? "  (rented)" : "  (show on map)");
                 var b = UIKit.Btn(rt, name, 17, new Color(0.2f, 0.4f, 0.45f), new Vector2(300, 46), () =>
                 {
                     GameManager.CallVehicle(def.kind);
@@ -454,6 +454,8 @@ namespace SheruBhai
                 ("PLAZA", new Vector3(0, 0, 0), Color.white),
                 ("STUNT PARK", World.StuntPark, new Color(1f, 0.6f, 0.2f)),
                 ("POND", new Vector3(70, 0, -55), new Color(0.6f, 0.85f, 1f)),
+                ("HELIPAD", World.Helipad, new Color(1f, 0.85f, 0.3f)),
+                ("SEA DOCK", new Vector3(World.Bound - 6f, 0, World.SeaDock.z), new Color(0.6f, 0.85f, 1f)),
             };
             foreach (var pl in places)
             {
@@ -709,8 +711,8 @@ namespace SheruBhai
             nt.raycastTarget = false;
             UIKit.Stretch(nt.rectTransform);
 
-            // TUNE: opens the customisation list (paint, neon, wheels, spoiler) for the car being driven
-            var tb = UIKit.Btn(g, "TUNE", 20, new Color(0.55f, 0.25f, 0.7f, 0.95f), new Vector2(210, 46), () => { tuneOpen = !tuneOpen; });
+            // MODIFY VEHICLE: opens the customisation list (paint, neon, wheels, spoiler) for the car being driven
+            var tb = UIKit.Btn(g, "MODIFY VEHICLE", 18, new Color(0.55f, 0.25f, 0.7f, 0.95f), new Vector2(210, 46), () => { tuneOpen = !tuneOpen; });
             UIKit.Place((RectTransform)tb.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(24, -322), new Vector2(210, 46));
             tuneBtnObj = tb.gameObject;
             var tp = UIKit.RoundBox(g, "TunePanel", new Color(0.05f, 0.05f, 0.1f, 0.95f));
@@ -906,11 +908,18 @@ namespace SheruBhai
         {
             var ptr = UnityEngine.InputSystem.Pointer.current;
             if (ptr == null || !ptr.press.wasPressedThisFrame) return;
-            if (!teamPanel.activeSelf && !phonePanel.activeSelf) return;
+            bool tuneShown = tunePanel != null && tunePanel.activeSelf;
+            if (!teamPanel.activeSelf && !phonePanel.activeSelf && !tuneShown) return;
             Vector2 pos = ptr.position.ReadValue();
+            // any tap outside the TUNE menu (even on another button) closes it
+            if (tuneShown && !Over(tunePanel, pos) && !Over(tuneBtnObj, pos)) { tuneOpen = false; tunePanel.SetActive(false); tuneShown = false; }
+            if (!teamPanel.activeSelf && !phonePanel.activeSelf) return;
+            // taps on an open menu (or its own button) are left alone; a tap anywhere else closes MY TEAM / PHONE / TUNE
             if (Over(teamPanel, pos) || Over(phonePanel, pos) || Over(teamBtnObj, pos) || Over(phoneBtnObj, pos)) return;
+
             teamPanel.SetActive(false); teamCloseAt = 0f;
             phonePanel.SetActive(false);
+
         }
 
         void Update()
@@ -940,7 +949,7 @@ namespace SheruBhai
             }
             UpdateDriveExtras(p.vehicle);
             UpdateReticle(p);
-            waveText.text = HyenaWaves.Status;
+            waveText.text = HyenaWaves.NearDen(p.transform.position) ? HyenaWaves.Status : "";
             var hp = p.health;
             float f = Mathf.Clamp01(hp.current / hp.max);
             healthFill.anchorMax = new Vector2(f, 1f);

@@ -77,20 +77,15 @@ namespace SheruBhai
             }
             if (GameInput.Fire && !shooter.unarmed)
             {
-                Vector3 aim, face;
-                if (target != null)
-                {
-                    aim = target.AimPoint;
-                    face = aim - transform.position;
-                }
-                else
-                {
-                    face = camRot * Vector3.forward;
-                    aim = shooter.MuzzlePos + face * 30f;
-                }
-                Nav.FaceFlat(transform, face, 18f);
+                bool onT;
+                Vector3 aim = ComputeAim(out onT);
+                Vector3 face = Util.Flat(aim - transform.position);
+                if (face.sqrMagnitude < 0.01f) face = camRot * Vector3.forward;
+                // turn to the aim point almost instantly so the shot leaves exactly where the crosshair is
+                Quaternion look = Quaternion.LookRotation(face, Vector3.up);
+                transform.rotation = Quaternion.RotateTowards(transform.rotation, look, 1100f * Time.deltaTime);
                 aimUntil = Time.time + 0.5f;
-                if (Vector3.Angle(Util.Flat(transform.forward), Util.Flat(face)) < 25f)
+                if (Quaternion.Angle(transform.rotation, look) < 4f)
                     shooter.TryFire(aim);
             }
             else if (dir.sqrMagnitude > 0.01f)
@@ -100,15 +95,42 @@ namespace SheruBhai
             anim.aiming = Time.time < aimUntil;
         }
 
+        /// <summary>
+        /// The point the bullets are sent to: a locked hyena, otherwise whatever is under the middle of the screen
+        /// (so aiming up, down and at distant targets works, not just straight ahead).
+        /// </summary>
+        Vector3 ComputeAim(out bool onTarget)
+        {
+            onTarget = false;
+            if (target != null && !target.IsDead) { onTarget = true; return target.AimPoint; }
+            Vector3 origin = shooter.MuzzlePos;
+            Vector3 flatFwd = Quaternion.Euler(0, CameraRig.Yaw, 0) * Vector3.forward;
+            Vector3 fallback = origin + flatFwd * 30f;
+            var c = Camera.main;
+            if (c == null) return fallback;
+            Ray ray = c.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+            float best = 120f;
+            var hits = Physics.RaycastAll(ray, 120f, ~0, QueryTriggerInteraction.Ignore);
+            foreach (var h in hits)
+            {
+                if (h.collider.transform.IsChildOf(transform)) continue;
+                var hp = h.collider.GetComponentInParent<Health>();
+                if (hp != null && hp.team == health.team) continue;
+                if (h.distance < best) best = h.distance;
+            }
+            Vector3 pt = ray.origin + ray.direction * best;
+            // a point behind or right beside Sheru is useless: shoot straight ahead instead
+            if (Vector3.Dot(pt - origin, flatFwd) < 2f) return fallback;
+            return pt;
+        }
+
         /// <summary>Where a shot fired right now would land (the first thing in the line of fire), for the on-screen crosshair.</summary>
         public bool AimInfo(out Vector3 point, out bool onTarget)
         {
             point = Vector3.zero; onTarget = false;
             if (vehicle != null || sleeping || shooter == null || shooter.unarmed || shooter.weapon == null || rig == null || rig.muzzle == null) return false;
             Vector3 origin = shooter.MuzzlePos;
-            Vector3 aim;
-            if (target != null && !target.IsDead) { aim = target.AimPoint; onTarget = true; }
-            else aim = origin + Quaternion.Euler(0, CameraRig.Yaw, 0) * Vector3.forward * 30f;
+            Vector3 aim = ComputeAim(out onTarget);
             Vector3 dir = aim - origin;
             if (dir.sqrMagnitude < 0.01f) return false;
             dir.Normalize();

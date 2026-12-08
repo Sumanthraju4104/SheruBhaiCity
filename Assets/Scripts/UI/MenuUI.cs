@@ -93,6 +93,7 @@ namespace SheruBhai
             sr.scrollSensitivity = 45f;
 
             overlay.SetActive(false);
+            BuildPreviewBar(canvas);
         }
 
         void Open(Mode m)
@@ -139,16 +140,18 @@ namespace SheruBhai
             var row = UIKit.RoundBox(rows, "Row", new Color(1, 1, 1, 0.07f));
             var le = row.gameObject.AddComponent<LayoutElement>();
             le.preferredHeight = 88;
-            var t = UIKit.Txt(row.transform, name + "\n<size=24><color=#AAAAAA>" + desc + "</color></size>", 32, Color.white, TextAnchor.MiddleLeft);
+            var t = UIKit.Txt(row.transform, name + "\n<size=24><color=#AAAAAA>" + desc + "</color>" + (preview != null ? "  <color=#B8A8FF>(tap to preview)</color>" : "") + "</size>", 32, Color.white, TextAnchor.MiddleLeft);
             t.supportRichText = true;
-            UIKit.Stretch(t.rectTransform, 22, 0, preview != null ? 560 : 340, 0);
+            UIKit.Stretch(t.rectTransform, 22, 0, 340, 0);
             var b = UIKit.Btn(row.transform, btnLabel, 26, btnColor ?? (enabled ? new Color(0.15f, 0.6f, 0.3f) : new Color(0.3f, 0.3f, 0.3f)), new Vector2(310, 66), enabled ? click : null);
             UIKit.Place((RectTransform)b.transform, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-14, 0), new Vector2(310, 66));
             b.interactable = enabled;
             if (preview != null)
             {
-                var pb = UIKit.Btn(row.transform, "PREVIEW", 24, new Color(0.35f, 0.3f, 0.75f), new Vector2(200, 66), preview);
-                UIKit.Place((RectTransform)pb.transform, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-340, 0), new Vector2(200, 66));
+                // tap anywhere on the row to see the item on Sheru; the price is shown in the preview bar
+                var rb = row.gameObject.AddComponent<Button>();
+                rb.targetGraphic = row;
+                rb.onClick.AddListener(() => preview());
             }
         }
 
@@ -204,7 +207,78 @@ namespace SheruBhai
         void PreviewOutfit(int idx)
         {
             overlay.SetActive(false);
-            GameManager.PreviewOutfit(idx, () => { overlay.SetActive(true); Refresh(); });
+            previewIdx = idx;
+            GameManager.PreviewOutfit(idx, () => { previewBar.SetActive(false); overlay.SetActive(true); Refresh(); });
+            UpdatePreviewBar();
+            previewBar.transform.SetAsLastSibling();
+            previewBar.SetActive(true);
+        }
+
+        // ---- preview bar: shown at the bottom while Sheru models an outfit; says what it costs and lets the player buy it ----
+        GameObject previewBar;
+        Text previewText, previewBuyText;
+        Button previewBuy;
+        int previewIdx;
+
+        void BuildPreviewBar(Transform canvas)
+        {
+            var bar = UIKit.RoundBox(canvas, "PreviewBar", new Color(0.06f, 0.06f, 0.1f, 0.94f));
+            UIKit.Place(bar.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 30), new Vector2(1250, 170));
+            previewBar = bar.gameObject;
+            previewText = UIKit.Txt(bar.transform, "", 36, Color.white, TextAnchor.MiddleLeft);
+            previewText.supportRichText = true;
+            previewText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            UIKit.Stretch(previewText.rectTransform, 30, 0, 420, 0);
+            previewBuy = UIKit.Btn(bar.transform, "BUY", 28, new Color(0.15f, 0.6f, 0.3f), new Vector2(380, 70), OnPreviewBuy);
+            UIKit.Place((RectTransform)previewBuy.transform, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-24, 40), new Vector2(380, 70));
+            previewBuyText = previewBuy.GetComponentInChildren<Text>();
+            var back = UIKit.Btn(bar.transform, "BACK TO SHOP", 26, new Color(0.35f, 0.3f, 0.75f), new Vector2(380, 62), () => GameManager.StopPreview());
+            UIKit.Place((RectTransform)back.transform, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-24, -40), new Vector2(380, 62));
+            previewBar.SetActive(false);
+        }
+
+        void UpdatePreviewBar()
+        {
+            var o = Outfits.All[previewIdx];
+            bool owned = GameManager.OwnedOutfits.Contains(previewIdx);
+            if (owned)
+            {
+                previewText.text = o.name + "\n<size=28><color=#9CFF9C>You already own this suit.</color></size>";
+                previewBuyText.text = "WEAR IT";
+                previewBuy.image.color = new Color(0.15f, 0.6f, 0.3f);
+            }
+            else if (GameManager.Money >= o.price)
+            {
+                previewText.text = o.name + "\n<size=28>You need <color=#FFD84A>" + Hud.Coins(o.price) + " coins</color> to own this suit - you have enough!</size>";
+                previewBuyText.text = "BUY  " + Hud.Coins(o.price);
+                previewBuy.image.color = new Color(0.15f, 0.6f, 0.3f);
+            }
+            else
+            {
+                previewText.text = o.name + "\n<size=28>You need <color=#FFD84A>" + Hud.Coins(o.price) + " coins</color> to own this suit.\n<color=#FF9999>You have " + Hud.Coins(GameManager.Money) + " - " + Hud.Coins(o.price - GameManager.Money) + " more needed</color></size>";
+                previewBuyText.text = "WATCH AD  +" + Hud.Coins(Balance.AdRewardCoins);
+                previewBuy.image.color = AdOrange;
+            }
+        }
+
+        void OnPreviewBuy()
+        {
+            var o = Outfits.All[previewIdx];
+            if (GameManager.OwnedOutfits.Contains(previewIdx))
+            {
+                GameManager.SetOutfit(previewIdx);
+                GameManager.StopPreview();
+            }
+            else if (GameManager.Money >= o.price)
+            {
+                if (!GameManager.SpendMoney(o.price)) return;
+                GameManager.OwnedOutfits.Add(previewIdx);
+                GameManager.SetOutfit(previewIdx);
+                Sfx.Cash(Camera.main.transform.position);
+                Hud.Toast("You bought " + o.name + "! It is yours for good.");
+                GameManager.StopPreview();
+            }
+            else AdService.WatchForCoins(UpdatePreviewBar);
         }
 
         void BuildWeapons()
