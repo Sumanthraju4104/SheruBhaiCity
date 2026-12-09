@@ -28,7 +28,7 @@ namespace SheruBhai
         public static bool WalkBlocked(Vector3 p)
         {
             if (OnDock(p)) return false;
-            return InPond(p, 0.6f) || InSea(p);
+            return InPond(p, -1f) || InSea(p);
         }
         /// <summary>Open water outside the land, up to the sea limit.</summary>
         public static bool InSea(Vector3 p)

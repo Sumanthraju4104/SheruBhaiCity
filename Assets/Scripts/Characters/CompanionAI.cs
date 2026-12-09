@@ -89,6 +89,12 @@ namespace SheruBhai
                 return;
             }
             if (GameManager.MenuOpen) return;
+            if (p.sleeping)                       // Sheru is asleep: the team stays where it is and does not follow
+            {
+                cc.SimpleMove(Vector3.zero);
+                anim.speed = 0f; anim.aiming = false;
+                return;
+            }
 
             Vector3 sheru = p.transform.position;
             float dSheru = Util.FlatDist(transform.position, sheru);
