@@ -1012,7 +1012,7 @@ namespace SheruBhai
                 freeBtn.image.color = new Color(0.95f, 0.6f, 0.05f, 0.95f);
                 freeBtn.transform.localScale = Vector3.one * (1f + 0.05f * Mathf.Sin(Time.unscaledTime * 5f));
             }
-            reviveBtn.gameObject.SetActive(AdService.IsReady);
+            reviveBtn.gameObject.SetActive(true);
         }
     }
 }

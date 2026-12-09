@@ -11,6 +11,8 @@ namespace SheruBhai
     public static class AdConfig
     {
         public const bool UseTestAds = true;
+        public const int MaxAdsPerDay = 50;             // per device, per day, across every ad button
+        public const float MinSecondsBetweenAds = 45f; // gap between any two ads
         // Google's official sample rewarded ad unit for Android (safe to use while testing).
         public const string AndroidRewardedTest = "ca-app-pub-3940256099942544/5224354917";
         // Create a Rewarded ad unit in your AdMob account and paste its ID here for release builds.
@@ -34,6 +36,7 @@ namespace SheruBhai
     {
         public static AdService I;
         public static bool Showing { get; private set; }
+        static float lastAdAt;                          // unscaled time the last ad started
         public static float NextFreeCoinsAt;           // unscaled time; throttles the HUD "free coins" button
 
         IAdProvider provider;
@@ -83,6 +86,22 @@ namespace SheruBhai
         public static void ShowRewarded(Action<bool> done)
         {
             if (I == null || Showing) { done?.Invoke(false); return; }
+            // global safety limits for EVERY rewarded ad (keeps traffic natural so the AdMob account stays safe)
+            string today = DateTime.Now.ToString("yyyyMMdd");
+            if (PlayerPrefs.GetString("sb_adday", "") != today) { PlayerPrefs.SetString("sb_adday", today); PlayerPrefs.SetInt("sb_adcount", 0); }
+            if (PlayerPrefs.GetInt("sb_adcount", 0) >= AdConfig.MaxAdsPerDay)
+            {
+                Hud.Toast("Daily ad limit reached - more ads tomorrow!", 3f);
+                done?.Invoke(false);
+                return;
+            }
+            float gap = lastAdAt + AdConfig.MinSecondsBetweenAds - Time.unscaledTime;
+            if (lastAdAt > 0f && gap > 0f)
+            {
+                Hud.Toast("Next ad available in " + Mathf.CeilToInt(gap) + "s", 2.5f);
+                done?.Invoke(false);
+                return;
+            }
             if (!I.provider.IsReady)
             {
                 Hud.Toast("No ad available right now - please try again in a moment.");
@@ -91,6 +110,9 @@ namespace SheruBhai
                 return;
             }
             Showing = true;
+            lastAdAt = Time.unscaledTime;
+            PlayerPrefs.SetInt("sb_adcount", PlayerPrefs.GetInt("sb_adcount", 0) + 1);
+            PlayerPrefs.Save();
             I.callback = done;
             I.prevScale = Time.timeScale;
             Time.timeScale = 0f;

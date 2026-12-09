@@ -580,13 +580,9 @@ namespace SheruBhai
         {
             respawnChoice = 0;
             Vector3 deathPos = Player.transform.position;
-            float waited = 0f;
-            // the player picks: watch an ad to revive on the spot, or go to the hospital (auto after 10 s)
-            while (respawnChoice == 0 && waited < 10f)
-            {
-                if (!AdService.Showing) waited += Time.unscaledDeltaTime;
+            // the player must pick: watch an ad to revive, or go to the hospital (no automatic choice)
+            while (respawnChoice == 0)
                 yield return null;
-            }
             bool drowned = DrownDeath;
             DrownDeath = false;
             if (respawnChoice == 1 && drowned)
