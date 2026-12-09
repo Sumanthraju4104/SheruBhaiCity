@@ -342,7 +342,9 @@ namespace SheruBhai
 
         public static void Load()
         {
+            bool firstRun = !PlayerPrefs.HasKey("sb_money");
             Money = PlayerPrefs.GetInt("sb_money", Balance.StartMoney);
+            if (firstRun) { Save(); joinBonusPending = true; }
             OutfitIndex = Mathf.Clamp(PlayerPrefs.GetInt("sb_outfit", 0), 0, Outfits.All.Length - 1);
             WeaponIndex = Mathf.Clamp(PlayerPrefs.GetInt("sb_weapon", 0), 0, Weapons.Player.Length - 1);
             Unarmed = PlayerPrefs.GetInt("sb_unarmed", 0) == 1;
@@ -557,6 +559,8 @@ namespace SheruBhai
         }
 
         // ------------------------------------------------------------ death & respawn
+        static bool joinBonusPending;
+        public static bool DrownDeath;   // true when the current death was by drowning
         static int respawnChoice;   // 0 = waiting, 1 = revived by watching an ad, 2 = hospital
 
         public static void ChooseRespawn(int choice) { if (IsDead && respawnChoice == 0) respawnChoice = choice; }
@@ -565,6 +569,7 @@ namespace SheruBhai
         {
             IsDead = true;
             GameInput.UiFire = false;
+            Hud.SetDownMode(DrownDeath);
             Player.OnDeath();
             Hud.ShowDown(true);
             Sfx.Ouch(Player.transform.position);
@@ -582,7 +587,14 @@ namespace SheruBhai
                 if (!AdService.Showing) waited += Time.unscaledDeltaTime;
                 yield return null;
             }
-            if (respawnChoice == 1)
+            bool drowned = DrownDeath;
+            DrownDeath = false;
+            if (respawnChoice == 1 && drowned)
+            {
+                Player.Respawn(World.Spawn, 3f);
+                Hud.Toast("Back at the starting point! Protected for 3 seconds.", 3f);
+            }
+            else if (respawnChoice == 1)
             {
                 Player.Respawn(new Vector3(deathPos.x, 0.1f, deathPos.z), 3f);
                 Hud.Toast("Back on your feet! Protected for 3 seconds.", 3f);
@@ -609,6 +621,7 @@ namespace SheruBhai
                 ApplyOutfitLook(OutfitIndex);
                 Hud.Toast("Your borrowed outfit has gone back to the Mall. Buy it to keep it!");
             }
+            if (joinBonusPending && !MenuOpen) { joinBonusPending = false; Hud.Toast("Welcome! Joining bonus: " + Hud.Coins(Balance.StartMoney) + " Ghop Ghop Bit Coins!", 5f); }
             UpdateInteraction();
             CheckLowHealthOffer();
         }

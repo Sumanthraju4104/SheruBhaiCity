@@ -49,7 +49,7 @@ namespace SheruBhai
             if (cache.TryGetValue(key, out var m) && m != null) return m;
             m = new Material(Get(c, smooth, metal));
             m.EnableKeyword("_EMISSION");
-            if (m.HasProperty("_EmissionColor")) m.SetColor("_EmissionColor", c * intensity);
+            if (m.HasProperty("_EmissionColor")) m.SetColor("_EmissionColor", c * (intensity * (Application.isMobilePlatform ? 1.4f : 1f)));
             m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
             cache[key] = m;
             return m;

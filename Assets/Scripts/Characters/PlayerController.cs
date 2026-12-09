@@ -25,55 +25,49 @@ namespace SheruBhai
             anim = GetComponent<ProcAnimator>();
         }
 
-        // ---- swimming: in the pond or the sea Sheru floats at the surface and paddles instead of sinking ----
-        bool swimming;
-        float swimBob;
-        const float SwimSpeed = 3.6f;
+        // ---- water is deadly: Sheru drowns if he ends up in the pond or the sea (he then watches an ad to get back to the start) ----
+        bool swimming;                 // kept for the animators (never true now)
+        string drownReason;
 
         bool InWater(Vector3 p) { return World.InSea(p) || World.InPond(p, 0f); }
 
-        /// <summary>Returns true while Sheru is swimming (and handles getting in and climbing out).</summary>
         bool UpdateSwim()
         {
             Vector3 p = transform.position;
-            if (!swimming)
-            {
-                if (!InWater(p)) return false;
-                swimming = true;
-                anim.swimming = true;
-                cc.enabled = false;
-                vy = 0f;
-                Hud.Toast("Sheru is swimming! Head for the shore.", 3f);
-            }
-            else if (!World.InSea(p) && !World.InPond(p, -0.4f))
-            {
-                // reached the shore: stand up on the land
-                swimming = false;
-                anim.swimming = false;
-                p.x = Mathf.Clamp(p.x, -World.Bound + 2f, World.Bound - 2f);
-                p.z = Mathf.Clamp(p.z, -World.Bound + 2f, World.Bound - 2f);
-                p.y = 0.05f;
-                transform.position = p;
-                cc.enabled = true;
-                anim.airborne = false;
-                return false;
-            }
-
-            Vector2 mv = GameInput.Move;
-            Vector3 dir = Quaternion.Euler(0, CameraRig.Yaw, 0) * new Vector3(mv.x, 0, mv.y);
-            p += dir * SwimSpeed * Time.deltaTime;
-            float lim = World.Bound + 40f;                       // a short way out to sea only
-            p.x = Mathf.Clamp(p.x, -lim, lim);
-            p.z = Mathf.Clamp(p.z, -lim, lim);
-            swimBob += Time.deltaTime * 2.2f;
-            float surface = World.InSea(p) ? -0.05f : 0.08f;
-            p.y = surface - 1.05f + Mathf.Sin(swimBob) * 0.05f;   // chest-deep: head and shoulders above the water
-            transform.position = p;
-            if (dir.sqrMagnitude > 0.01f) Nav.FaceFlat(transform, dir, 8f);
-            anim.speed = Mathf.Clamp01(mv.magnitude) * 0.55f;      // slow paddling strokes
-            anim.airborne = false;
-            anim.aiming = false;
+            if (health.IsDead || (!InWater(p) && drownReason == null)) return false;
+            Drown(drownReason ?? "Sheru fell in the water and drowned!");
             return true;
+        }
+
+        void Drown(string msg)
+        {
+            drownReason = null;
+            GameManager.DrownDeath = true;
+            Hud.Toast(msg, 4f);
+            Vector3 p = transform.position;
+            transform.position = new Vector3(p.x, -0.7f, p.z);    // he sinks below the surface
+            health.invulnerableUntil = 0f;
+            health.Damage(1e9f, gameObject);
+        }
+
+        /// <summary>Nearest dry spot to a boat on the water, and how far it is.</summary>
+        static float ShoreDistance(Vector3 boat, out Vector3 shore)
+        {
+            if (World.InSea(boat) || !World.InPond(boat, -2f))
+            {
+                float lim = World.Bound - 2f;
+                shore = new Vector3(Mathf.Clamp(boat.x, -lim, lim), 0.05f, Mathf.Clamp(boat.z, -lim, lim));
+            }
+            else
+            {
+                Vector3 c = World.PondCenter; var r = World.PondRadius;
+                float qx = (boat.x - c.x) / r.x, qz = (boat.z - c.z) / r.y;
+                float q = Mathf.Max(0.05f, Mathf.Sqrt(qx * qx + qz * qz));
+                Vector3 d = boat - c; d.y = 0;
+                shore = c + d / q * 1.0f + d.normalized * 3f;      // just past the edge of the water
+                shore.y = 0.05f;
+            }
+            return Util.FlatDist(boat, shore);
         }
 
         float latchedYaw, nextHint, vy, airTime;
@@ -112,9 +106,10 @@ namespace SheruBhai
             if (grounded) airTime = 0f; else airTime += Time.deltaTime;
             if (GameInput.JumpPressed && grounded && !sleeping) { vy = 8.5f; }
             vy -= 24f * Time.deltaTime;
-            cc.Move((dir * Balance.PlayerSpeed + Vector3.up * vy) * Time.deltaTime);
+            float sprint = GameInput.Sprint && mv.magnitude > 0.3f ? Balance.SprintMultiplier : 1f;
+            cc.Move((dir * Balance.PlayerSpeed * sprint + Vector3.up * vy) * Time.deltaTime);
             anim.airborne = airTime > 0.12f;
-            anim.speed = mv.magnitude;
+            anim.speed = mv.magnitude * (sprint > 1f ? 1f : 1f);
 
             if (Time.time >= nextTargetSearch) { target = FindTarget(); nextTargetSearch = Time.time + 0.15f; }
             if (target != null && target.IsDead) target = null;
@@ -246,6 +241,12 @@ namespace SheruBhai
             v.SetDriver(null);
             Vector3 p = v.transform.position + v.transform.right * (v.def.open ? 1.6f : 2.3f);
             p.y = 0.05f;
+            if (v.IsBoat)
+            {
+                Vector3 shore;
+                if (ShoreDistance(v.transform.position, out shore) <= 12f) p = shore;          // close enough: step onto the land
+                else drownReason = "You have to go near the shore to get out of the boat!";    // otherwise he sinks
+            }
             transform.position = p;
             transform.rotation = Quaternion.Euler(0, v.transform.eulerAngles.y, 0);
             rig.root.gameObject.SetActive(true);

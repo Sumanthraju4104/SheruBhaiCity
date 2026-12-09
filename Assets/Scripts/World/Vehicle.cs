@@ -253,8 +253,12 @@ namespace SheruBhai
             float vyTarget = up * 9f * Mathf.Clamp01((rotorSpeed - 0.5f) * 3f);      // the rotor must spin up before it can lift
             if (agl > 0.15f && (!pilot || (up == 0f && rotorSpeed < 0.5f))) vyTarget = -6f;   // nobody flying it: settle down
             hover = Mathf.MoveTowards(hover, vyTarget, 14f * dt);
-            float y = Mathf.Clamp(pos.y + hover * dt, gy, 160f);
-            if (y <= gy + 0.001f) hover = Mathf.Max(0f, hover);
+            bool overWater = World.InSea(pos) || World.InPond(pos, 0f);
+            float floorY = overWater ? 4f : gy;          // no landing on water: it hovers above the surface
+            if (overWater && pilot && up < 0f && pos.y < floorY + 0.6f && Time.time > nextSeaToast)
+            { nextSeaToast = Time.time + 4f; Hud.Toast("You can't land on water - fly over land to land.", 3f); }
+            float y = Mathf.Clamp(pos.y + hover * dt, floorY, 160f);
+            if (y <= floorY + 0.001f) hover = Mathf.Max(0f, hover);
 
             float mul = Balance.VehicleSpeed;
             float target = agl > 2.5f ? throttle * (throttle > 0f ? def.maxSpeed * mul * 0.8f : def.maxSpeed * mul * 0.3f) : 0f;   // no taxiing on the ground

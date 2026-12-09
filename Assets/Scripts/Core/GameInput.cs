@@ -14,7 +14,7 @@ namespace SheruBhai
         public static Vector2 UiMove;
         public static bool UiFire;
         // driving pedals (on-screen): steer left/right on the left side, accelerator/reverse on the right side
-        public static bool DriveLeft, DriveRight, DriveGas, DriveRev, DriveNitro, DriveUp, DriveDown, DriveBrake;
+        public static bool DriveLeft, DriveRight, DriveGas, DriveRev, DriveNitro, DriveUp, DriveDown, DriveBrake, DriveSprint;
         public static Vector2 UiLook;           // accumulated drag pixels, consumed every frame
         static bool pendInteract, pendReload, pendSwitch, pendJump, pendHorn;
 
@@ -27,6 +27,10 @@ namespace SheruBhai
         public static bool HornPressed { get; private set; }
         public static bool Nitro { get; private set; }
         public static bool Brake { get; private set; }
+        /// <summary>Sprint: the SPRINT button, or holding the joystick pushed fully forward for 3 seconds.</summary>
+        public static bool Sprint { get; private set; }
+        static float pushTime;
+        static bool autoSprint;
         public static bool FlyUp { get; private set; }
         public static bool FlyDown { get; private set; }
         public static Vector2 LookDelta { get; private set; }
@@ -76,6 +80,12 @@ namespace SheruBhai
             if (Blocked) { mv = Vector2.zero; fire = false; inter = rel = sw = jump = horn = nitro = up = down = brake = false; look = Vector2.zero; }
 
             Move = Vector2.ClampMagnitude(mv, 1f);
+            float mag = Move.magnitude;
+            float udt = Time.unscaledDeltaTime;
+            if (mag > 0.9f && Move.y > 0.6f) pushTime += udt;
+            else if (mag < 0.3f) { pushTime = 0f; autoSprint = false; }
+            if (pushTime >= 3f) autoSprint = true;
+            Sprint = !Blocked && mag > 0.1f && (DriveSprint || autoSprint);
             Fire = fire;
             InteractPressed = inter;
             ReloadPressed = rel;

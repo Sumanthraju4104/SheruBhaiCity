@@ -11,6 +11,8 @@ namespace SheruBhai
         public static bool AutoFollow = true;
         /// <summary>Shop outfit preview: the camera comes in close so Sheru fills the screen.</summary>
         public static bool PreviewMode;
+        /// <summary>While driving: true = first-person (camera at the driver's seat), false = third-person.</summary>
+        public static bool FirstPerson;
 
         public Transform followPlayer;
         float lastLookTime, moveTime;
@@ -50,6 +52,23 @@ namespace SheruBhai
             if (veh != null && Time.unscaledTime - lastLookTime > 1.2f)
                 Yaw = Mathf.LerpAngle(Yaw, veh.transform.eulerAngles.y, 1f - Mathf.Exp(-2f * Time.deltaTime));
 
+            bool fpp = FirstPerson && veh != null && !PreviewMode;
+            var gcam = GetComponent<Camera>();
+            gcam.fieldOfView = Mathf.Lerp(gcam.fieldOfView, fpp ? 78f : 62f, 1f - Mathf.Exp(-8f * Time.unscaledDeltaTime));
+            if (veh != null && veh.def.open && pc.rig != null && pc.rig.root != null && pc.rig.root.gameObject.activeSelf == fpp)
+                pc.rig.root.gameObject.SetActive(!fpp);       // hide his body so it doesn't block the view
+            if (fpp)
+            {
+                bool heli = veh.IsHeli;
+                Yaw = Mathf.LerpAngle(Yaw, veh.transform.eulerAngles.y, 1f - Mathf.Exp(-(Time.unscaledTime - lastLookTime > 0.6f ? 6f : 1f) * Time.deltaTime));
+                Pitch = Mathf.Clamp(Pitch, -15f, 40f);
+                float look = Pitch - 18f;
+                Vector3 eye = veh.transform.position + veh.transform.up * (heli ? 1.5f : veh.def.open ? 1.45f : 1.25f)
+                              + veh.transform.forward * (heli ? 1.4f : veh.def.open ? 0.1f : 0.25f);
+                transform.position = eye;
+                transform.rotation = Quaternion.Euler(look, Yaw, 0f);
+                return;
+            }
             float wantDist = PreviewMode ? 3.6f : veh != null ? (veh.def.open ? 8f : 10f) : 6f;
             float cdt = PreviewMode ? Time.unscaledDeltaTime : Time.deltaTime;   // the game is paused in the shop
             dist = Mathf.Lerp(dist, wantDist, 1f - Mathf.Exp(-(PreviewMode ? 5f : 3f) * cdt));

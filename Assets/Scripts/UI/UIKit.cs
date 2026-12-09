@@ -233,6 +233,7 @@ namespace SheruBhai
                 case 4: GameInput.DriveNitro = v; break;
                 case 5: GameInput.DriveUp = v; break;
                 case 7: GameInput.DriveBrake = v; break;
+                case 8: GameInput.DriveSprint = v; break;
                 default: GameInput.DriveDown = v; break;
             }
         }

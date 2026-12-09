@@ -30,6 +30,7 @@ namespace SheruBhai
 
         // death screen
         Button reviveBtn;
+        Text downTitle, reviveLabel;
 
         public static string Coins(int n) { return n.ToString("N0"); }
 
@@ -38,6 +39,13 @@ namespace SheruBhai
             if (I == null || I.toastText == null) return;
             I.toastText.text = msg;
             I.toastUntil = Time.unscaledTime + seconds;
+        }
+
+        public static void SetDownMode(bool drowned)
+        {
+            if (I == null || I.downTitle == null) return;
+            I.downTitle.text = drowned ? "SHERU DROWNED!" : "SHERU DOWN!";
+            I.reviveLabel.text = drowned ? "WATCH AD - BACK TO START" : "WATCH AD - REVIVE HERE";
         }
 
         public static void ShowDown(bool show)
@@ -531,6 +539,7 @@ namespace SheruBhai
             downPanel = dp.gameObject;
             var t = UIKit.Txt(dp.transform, "SHERU DOWN!", 100, Color.white);
             UIKit.Place(t.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 170), new Vector2(1400, 140));
+            downTitle = t;
 
             reviveBtn = UIKit.Btn(dp.transform, "WATCH AD - REVIVE HERE", 40, new Color(0.15f, 0.65f, 0.3f), new Vector2(720, 120), () =>
             {
@@ -540,6 +549,7 @@ namespace SheruBhai
                 });
             });
             UIKit.Place((RectTransform)reviveBtn.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 20), new Vector2(720, 120));
+            reviveLabel = reviveBtn.GetComponentInChildren<Text>();
 
             var hosp = UIKit.Btn(dp.transform, "GO TO HOSPITAL  (lose 10% Ghop Ghop Bit Coins)", 32, new Color(0.35f, 0.35f, 0.4f), new Vector2(720, 90), () => GameManager.ChooseRespawn(2));
             UIKit.Place((RectTransform)hosp.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -110), new Vector2(720, 90));
@@ -589,44 +599,49 @@ namespace SheruBhai
         {
             // joystick
             var jb = UIKit.Box(ct, "JoystickBase", new Color(1, 1, 1, 0.18f), true);
-            UIKit.Place(jb.rectTransform, new Vector2(0, 0), new Vector2(0.5f, 0.5f), new Vector2(190, 190), new Vector2(260, 260));
+            UIKit.Place(jb.rectTransform, new Vector2(0, 0), new Vector2(0.5f, 0.5f), new Vector2(210, 210), new Vector2(300, 300));
             var knob = UIKit.Box(jb.transform, "Knob", new Color(1, 1, 1, 0.5f), true);
-            UIKit.Place(knob.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(110, 110));
+            UIKit.Place(knob.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(125, 125));
             knob.raycastTarget = false;
             joyObj = jb.gameObject;
             var js = jb.gameObject.AddComponent<Joystick>();
-            js.baseRect = jb.rectTransform; js.knob = knob.rectTransform; js.radius = 90f;
+            js.baseRect = jb.rectTransform; js.knob = knob.rectTransform; js.radius = 105f;
 
             // fire
-            var fire = UIKit.Btn(ct, "FIRE", 40, new Color(0.85f, 0.15f, 0.12f, 0.8f), new Vector2(200, 200), null, true);
-            UIKit.Place((RectTransform)fire.transform, new Vector2(1, 0), new Vector2(0.5f, 0.5f), new Vector2(-150, 150), new Vector2(200, 200));
+            var fire = UIKit.Btn(ct, "FIRE", 40, new Color(0.85f, 0.15f, 0.12f, 0.8f), new Vector2(225, 225), null, true);
+            UIKit.Place((RectTransform)fire.transform, new Vector2(1, 0), new Vector2(0.5f, 0.5f), new Vector2(-140, 150), new Vector2(225, 225));
             fire.gameObject.AddComponent<HoldButton>();
             fireObj = fire.gameObject;
 
             // reload
-            var rel = UIKit.Btn(ct, "RELOAD", 20, new Color(0.2f, 0.4f, 0.8f, 0.8f), new Vector2(115, 115), () => GameInput.PressReload(), true);
-            UIKit.Place((RectTransform)rel.transform, new Vector2(1, 0), new Vector2(0.5f, 0.5f), new Vector2(-340, 90), new Vector2(115, 115));
+            var rel = UIKit.Btn(ct, "RELOAD", 22, new Color(0.2f, 0.4f, 0.8f, 0.8f), new Vector2(135, 135), () => GameInput.PressReload(), true);
+            UIKit.Place((RectTransform)rel.transform, new Vector2(1, 0), new Vector2(0.5f, 0.5f), new Vector2(-375, 90), new Vector2(135, 135));
             relObj = rel.gameObject;
 
             // switch weapon
-            var sw = UIKit.Btn(ct, "", 28, new Color(0.9f, 0.6f, 0.1f, 0.8f), new Vector2(115, 115), null, true);
+            var sw = UIKit.Btn(ct, "", 28, new Color(0.9f, 0.6f, 0.1f, 0.8f), new Vector2(135, 135), null, true);
             var toh = sw.gameObject.AddComponent<TapOrHold>();
             toh.onTap = () => GameInput.PressSwitch();
             toh.onHold = OpenWheel;
-            UIKit.Place((RectTransform)sw.transform, new Vector2(1, 0), new Vector2(0.5f, 0.5f), new Vector2(-95, 320), new Vector2(115, 115));
+            UIKit.Place((RectTransform)sw.transform, new Vector2(1, 0), new Vector2(0.5f, 0.5f), new Vector2(-100, 335), new Vector2(135, 135));
             swObj = sw.gameObject;
-            var jump = UIKit.Btn(ct, "JUMP", 20, new Color(0.3f, 0.5f, 0.9f, 0.85f), new Vector2(105, 105), () => GameInput.PressJump(), true);
-            UIKit.Place((RectTransform)jump.transform, new Vector2(1, 0), new Vector2(0.5f, 0.5f), new Vector2(-95, 450), new Vector2(105, 105));
+            var jump = UIKit.Btn(ct, "JUMP", 22, new Color(0.3f, 0.5f, 0.9f, 0.85f), new Vector2(125, 125), () => GameInput.PressJump(), true);
+            UIKit.Place((RectTransform)jump.transform, new Vector2(1, 0), new Vector2(0.5f, 0.5f), new Vector2(-100, 480), new Vector2(125, 125));
             jumpObj = jump.gameObject;
+            // sprint: just above the joystick (also kicks in by holding the stick fully forward for 3 s)
+            var spr = UIKit.Btn(ct, "SPRINT", 20, new Color(0.95f, 0.55f, 0.1f, 0.8f), new Vector2(120, 120), null, true);
+            UIKit.Place((RectTransform)spr.transform, new Vector2(0, 0), new Vector2(0.5f, 0.5f), new Vector2(210, 470), new Vector2(120, 120));
+            spr.gameObject.AddComponent<DriveButton>().which = 8;
+            sprintObj = spr.gameObject;
             BuildDriveControls(ct);
             // gun symbol drawn from simple shapes: barrel, slide, grip, trigger guard
             gunIcon = new Image[4];
             (Vector2 pos, Vector2 size, float rot)[] parts =
             {
-                (new Vector2(6, 14), new Vector2(86, 20), 0f),      // slide / barrel
-                (new Vector2(-6, 2), new Vector2(60, 16), 0f),      // frame
-                (new Vector2(-20, -18), new Vector2(22, 44), -14f), // grip
-                (new Vector2(2, -6), new Vector2(18, 6), 0f),       // trigger guard
+                (new Vector2(7, 16), new Vector2(101, 23), 0f),      // slide / barrel
+                (new Vector2(-7, 2), new Vector2(70, 19), 0f),      // frame
+                (new Vector2(-23, -21), new Vector2(26, 51), -14f), // grip
+                (new Vector2(2, -7), new Vector2(21, 7), 0f),       // trigger guard
             };
             for (int i = 0; i < 4; i++)
             {
@@ -650,7 +665,8 @@ namespace SheruBhai
 
         Image[] gunIcon;
         Text gunCaption;
-        GameObject joyObj, fireObj, relObj, swObj, jumpObj, driveObj;
+        Text camViewText;
+        GameObject joyObj, fireObj, relObj, swObj, jumpObj, sprintObj, driveObj;
 
         /// <summary>Arrow made of two bars; rotation 0 = points right, 90 = up, 180 = left, 270 = down.</summary>
         static RectTransform Chevron(Transform parent, float rot, float scale = 1f)
@@ -687,22 +703,26 @@ namespace SheruBhai
             driveObj = g.gameObject;
             var steer = new Color(0.4f, 0.37f, 0.33f, 0.72f);
             var grey = steer;
-            DrivePad(g, "", 0, steer, new Vector2(0, 0), new Vector2(120, 140), new Vector2(150, 150), 180f);
-            DrivePad(g, "", 1, steer, new Vector2(0, 0), new Vector2(310, 140), new Vector2(150, 150), 0f);
-            DrivePad(g, "GAS", 2, grey, new Vector2(1, 0), new Vector2(-110, 300), new Vector2(160, 160), 90f);
-            DrivePad(g, "REVERSE", 3, grey, new Vector2(1, 0), new Vector2(-110, 120), new Vector2(125, 125), 270f);
-            brakeObj = DrivePad(g, "BRAKE", 7, new Color(0.75f, 0.2f, 0.18f, 0.8f), new Vector2(1, 0), new Vector2(-440, 105), new Vector2(105, 105), float.NaN);
+            DrivePad(g, "", 0, steer, new Vector2(0, 0), new Vector2(130, 145), new Vector2(175, 175), 180f);
+            DrivePad(g, "", 1, steer, new Vector2(0, 0), new Vector2(340, 145), new Vector2(175, 175), 0f);
+            DrivePad(g, "GAS", 2, grey, new Vector2(1, 0), new Vector2(-110, 310), new Vector2(185, 185), 90f);
+            DrivePad(g, "REVERSE", 3, grey, new Vector2(1, 0), new Vector2(-110, 120), new Vector2(145, 145), 270f);
+            brakeObj = DrivePad(g, "BRAKE", 7, new Color(0.75f, 0.2f, 0.18f, 0.8f), new Vector2(1, 0), new Vector2(-440, 90), new Vector2(115, 115), float.NaN);
             // horn, nitro (hold), helicopter climb / descend
             var hornB = UIKit.Btn(g, "HORN", 20, new Color(0.9f, 0.75f, 0.1f, 0.92f), new Vector2(90, 90), () => GameInput.PressHorn(), true);
             UIKit.Place((RectTransform)hornB.transform, new Vector2(1, 0), new Vector2(0.5f, 0.5f), new Vector2(-300, 395), new Vector2(90, 90));
-            nitroBtnObj = DrivePad(g, "NITRO", 4, new Color(0.15f, 0.5f, 0.95f, 0.92f), new Vector2(1, 0), new Vector2(-300, 100), new Vector2(90, 90), 90f, true);
-            upObj = DrivePad(g, "UP", 5, new Color(0.2f, 0.65f, 0.85f, 0.92f), new Vector2(1, 0), new Vector2(-470, 320), new Vector2(110, 120), 90f);
-            downObj = DrivePad(g, "DOWN", 6, new Color(0.85f, 0.4f, 0.25f, 0.92f), new Vector2(1, 0), new Vector2(-470, 180), new Vector2(110, 120), 270f);
+            nitroBtnObj = DrivePad(g, "NITRO", 4, new Color(0.15f, 0.5f, 0.95f, 0.92f), new Vector2(1, 0), new Vector2(-300, 100), new Vector2(105, 105), 90f, true);
+            upObj = DrivePad(g, "UP", 5, new Color(0.2f, 0.65f, 0.85f, 0.92f), new Vector2(1, 0), new Vector2(-520, 355), new Vector2(125, 135), 90f);
+            downObj = DrivePad(g, "DOWN", 6, new Color(0.85f, 0.4f, 0.25f, 0.92f), new Vector2(1, 0), new Vector2(-520, 215), new Vector2(125, 135), 270f);
 
             var nb = UIKit.RoundBox(g, "NitroBar", new Color(0.05f, 0.05f, 0.1f, 0.85f));
             nb.raycastTarget = false;
             UIKit.Place(nb.rectTransform, new Vector2(1, 0), new Vector2(0.5f, 0.5f), new Vector2(-190, 475), new Vector2(260, 22));
             nitroBarObj = nb.gameObject;
+            // camera switch: TPP <-> FPP
+            var cv = UIKit.Btn(g, "", 18, new Color(0.25f, 0.2f, 0.45f, 0.85f), new Vector2(80, 80), () => { CameraRig.FirstPerson = !CameraRig.FirstPerson; }, true);
+            UIKit.Place((RectTransform)cv.transform, new Vector2(1, 1), new Vector2(0.5f, 0.5f), new Vector2(-64, -405), new Vector2(80, 80));
+            camViewText = cv.GetComponentInChildren<Text>();
             var nf = UIKit.RoundBox(nb.transform, "Fill", new Color(0.25f, 0.7f, 1f));
             nf.raycastTarget = false;
             UIKit.Stretch(nf.rectTransform);
@@ -938,6 +958,7 @@ namespace SheruBhai
             NavUpdate(p);
             // driving: pedals and steering buttons replace the joystick and gun buttons
             bool driving = p.vehicle != null;
+            if (camViewText != null) camViewText.text = "\u21BB\n" + (CameraRig.FirstPerson ? "TPP" : "FPP");
             if (driveObj != null && driveObj.activeSelf != driving)
             {
                 driveObj.SetActive(driving);
@@ -946,6 +967,7 @@ namespace SheruBhai
                 relObj.SetActive(!driving);
                 swObj.SetActive(!driving);
                 jumpObj.SetActive(!driving);
+                sprintObj.SetActive(!driving);
             }
             UpdateDriveExtras(p.vehicle);
             UpdateReticle(p);
