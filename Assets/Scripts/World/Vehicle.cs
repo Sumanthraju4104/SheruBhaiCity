@@ -73,6 +73,7 @@ namespace SheruBhai
         /// <summary>Shot at while driven by the village AI: the driver jumps out and runs, the vehicle is left for Sheru.</summary>
         void Hijack(GameObject shooter)
         {
+            enabled = true;
             aiControlled = false;
             stolen = true;
             aiInput = Vector2.zero;

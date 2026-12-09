@@ -23,12 +23,9 @@ namespace SheruBhai
             var prof = ScriptableObject.CreateInstance<VolumeProfile>();
 
             var bloom = prof.Add<Bloom>(true);
-            // phones render at a lower scale and with a cheaper bloom, so glow looks weaker there: push it harder
-            bool mobile = Application.isMobilePlatform;
-            bloom.threshold.Override(mobile ? 0.7f : 0.92f);
-            bloom.intensity.Override(mobile ? 1.5f : 0.75f);
-            bloom.scatter.Override(mobile ? 0.75f : 0.6f);
-            bloom.highQualityFiltering.Override(mobile);
+            bloom.threshold.Override(0.92f);
+            bloom.intensity.Override(0.75f);
+            bloom.scatter.Override(0.6f);
 
             var adj = prof.Add<ColorAdjustments>(true);
             adj.saturation.Override(14f);

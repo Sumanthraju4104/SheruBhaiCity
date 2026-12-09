@@ -361,6 +361,7 @@ namespace SheruBhai
             var ai = go.AddComponent<CivilianAI>();
             ai.devotee = !stationary && Random.value < 0.4f;   // the rest just keep walking
             ai.Setup(rig, stationary, node, yaw);
+            Streamer.Add(go, 110f, 130f);      // villagers only exist around Sheru
         }
     }
 }
