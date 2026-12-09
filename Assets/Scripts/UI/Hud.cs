@@ -629,9 +629,9 @@ namespace SheruBhai
             UIKit.Place((RectTransform)jump.transform, new Vector2(1, 0), new Vector2(0.5f, 0.5f), new Vector2(-100, 480), new Vector2(125, 125));
             jumpObj = jump.gameObject;
             // sprint: just above the joystick (also kicks in by holding the stick fully forward for 3 s)
-            var spr = UIKit.Btn(ct, "SPRINT", 20, new Color(0.95f, 0.55f, 0.1f, 0.8f), new Vector2(120, 120), null, true);
+            var spr = UIKit.Btn(ct, "SPRINT", 20, new Color(0.95f, 0.55f, 0.1f, 0.8f), new Vector2(120, 120), () => GameInput.ToggleSprint(), true);
+            sprintImg = spr.image;
             UIKit.Place((RectTransform)spr.transform, new Vector2(0, 0), new Vector2(0.5f, 0.5f), new Vector2(210, 470), new Vector2(120, 120));
-            spr.gameObject.AddComponent<DriveButton>().which = 8;
             sprintObj = spr.gameObject;
             BuildDriveControls(ct);
             // gun symbol drawn from simple shapes: barrel, slide, grip, trigger guard
@@ -666,6 +666,7 @@ namespace SheruBhai
         Image[] gunIcon;
         Text gunCaption;
         Text camViewText;
+        Image sprintImg;
         GameObject joyObj, fireObj, relObj, swObj, jumpObj, sprintObj, driveObj;
 
         /// <summary>Arrow made of two bars; rotation 0 = points right, 90 = up, 180 = left, 270 = down.</summary>
@@ -969,6 +970,8 @@ namespace SheruBhai
                 jumpObj.SetActive(!driving);
                 sprintObj.SetActive(!driving);
             }
+            if (sprintImg != null)
+                sprintImg.color = GameInput.Sprint ? new Color(0.15f, 0.8f, 0.3f, 0.95f) : new Color(0.95f, 0.55f, 0.1f, 0.8f);
             UpdateDriveExtras(p.vehicle);
             UpdateReticle(p);
             waveText.text = HyenaWaves.NearDen(p.transform.position) ? HyenaWaves.Status : "";

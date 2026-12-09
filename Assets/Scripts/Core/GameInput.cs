@@ -31,6 +31,10 @@ namespace SheruBhai
         public static bool Sprint { get; private set; }
         static float pushTime;
         static bool autoSprint;
+        static bool sprintLatched;
+        public static bool SprintOn => Sprint;
+        /// <summary>SPRINT button: tap to switch sprint on/off. It also switches off when you let go of the joystick.</summary>
+        public static void ToggleSprint() { sprintLatched = !sprintLatched; }
         public static bool FlyUp { get; private set; }
         public static bool FlyDown { get; private set; }
         public static Vector2 LookDelta { get; private set; }
@@ -82,10 +86,11 @@ namespace SheruBhai
             Move = Vector2.ClampMagnitude(mv, 1f);
             float mag = Move.magnitude;
             float udt = Time.unscaledDeltaTime;
-            if (mag > 0.9f && Move.y > 0.6f) pushTime += udt;
-            else if (mag < 0.3f) { pushTime = 0f; autoSprint = false; }
+            if (mag > 0.85f && Move.y > 0.6f) pushTime += udt;
+            else pushTime = 0f;
+            if (mag < 0.15f) { autoSprint = false; sprintLatched = false; }
             if (pushTime >= 3f) autoSprint = true;
-            Sprint = !Blocked && mag > 0.1f && (DriveSprint || autoSprint);
+            Sprint = !Blocked && mag > 0.15f && (sprintLatched || autoSprint);
             Fire = fire;
             InteractPressed = inter;
             ReloadPressed = rel;
