@@ -30,10 +30,9 @@ namespace SheruBhai
         /// <summary>Sprint: the SPRINT button, or holding the joystick pushed fully forward for 3 seconds.</summary>
         public static bool Sprint { get; private set; }
         static float pushTime;
-        static bool autoSprint;
         static bool sprintLatched;
-        public static bool SprintOn => Sprint;
-        /// <summary>SPRINT button: tap to switch sprint on/off. It also switches off when you let go of the joystick.</summary>
+        public static bool SprintOn => sprintLatched;      // sprint mode is on (he sprints whenever he moves)
+        /// <summary>SPRINT button: tap to switch sprint mode on/off. Once on it stays on, even when the joystick is released, until tapped again.</summary>
         public static void ToggleSprint() { sprintLatched = !sprintLatched; }
         public static bool FlyUp { get; private set; }
         public static bool FlyDown { get; private set; }
@@ -88,9 +87,8 @@ namespace SheruBhai
             float udt = Time.unscaledDeltaTime;
             if (mag > 0.85f && Move.y > 0.6f) pushTime += udt;
             else pushTime = 0f;
-            if (mag < 0.15f) { autoSprint = false; sprintLatched = false; }
-            if (pushTime >= 3f) autoSprint = true;
-            Sprint = !Blocked && mag > 0.15f && (sprintLatched || autoSprint);
+            if (pushTime >= 3f) sprintLatched = true;      // holding the stick fully forward for 3 s switches sprint mode on
+            Sprint = !Blocked && mag > 0.15f && sprintLatched;
             Fire = fire;
             InteractPressed = inter;
             ReloadPressed = rel;

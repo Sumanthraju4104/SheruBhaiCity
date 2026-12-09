@@ -722,7 +722,7 @@ namespace SheruBhai
             nitroBarObj = nb.gameObject;
             // camera switch: TPP <-> FPP
             var cv = UIKit.Btn(g, "", 18, new Color(0.25f, 0.2f, 0.45f, 0.85f), new Vector2(80, 80), () => { CameraRig.FirstPerson = !CameraRig.FirstPerson; }, true);
-            UIKit.Place((RectTransform)cv.transform, new Vector2(1, 1), new Vector2(0.5f, 0.5f), new Vector2(-64, -405), new Vector2(80, 80));
+            UIKit.Place((RectTransform)cv.transform, new Vector2(1, 1), new Vector2(0.5f, 0.5f), new Vector2(-64, -470), new Vector2(80, 80));
             camViewText = cv.GetComponentInChildren<Text>();
             var nf = UIKit.RoundBox(nb.transform, "Fill", new Color(0.25f, 0.7f, 1f));
             nf.raycastTarget = false;
@@ -971,7 +971,7 @@ namespace SheruBhai
                 sprintObj.SetActive(!driving);
             }
             if (sprintImg != null)
-                sprintImg.color = GameInput.Sprint ? new Color(0.15f, 0.8f, 0.3f, 0.95f) : new Color(0.95f, 0.55f, 0.1f, 0.8f);
+                sprintImg.color = GameInput.SprintOn ? new Color(0.15f, 0.8f, 0.3f, 0.95f) : new Color(0.95f, 0.55f, 0.1f, 0.8f);
             UpdateDriveExtras(p.vehicle);
             UpdateReticle(p);
             waveText.text = HyenaWaves.NearDen(p.transform.position) ? HyenaWaves.Status : "";
