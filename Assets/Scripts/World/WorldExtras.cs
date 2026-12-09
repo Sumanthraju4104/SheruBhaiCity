@@ -159,6 +159,10 @@ namespace SheruBhai
             t.position = pos;
             t.rotation = Quaternion.Euler(0, R(0, 360), 0);
             var bark = new Color(R(0.32f, 0.4f), R(0.22f, 0.28f), R(0.12f, 0.17f));
+            var solid = t.gameObject.AddComponent<CapsuleCollider>();     // a solid trunk Sheru and vehicles cannot pass through
+            solid.center = new Vector3(0, 2f * s, 0);
+            solid.radius = (kind >= 7 ? 0.75f : 0.6f) * s;
+            solid.height = 4f * s;
             if (kind >= 7)
             {
                 // pine
@@ -199,6 +203,8 @@ namespace SheruBhai
             t.position = pos;
             t.rotation = Quaternion.Euler(0, R(0, 360), 0);
             var bark = new Color(0.16f, 0.13f, 0.11f);
+            var solid = t.gameObject.AddComponent<CapsuleCollider>();
+            solid.center = new Vector3(0, 2f * s, 0); solid.radius = 0.5f * s; solid.height = 4f * s;
             Prim.Make(PrimitiveType.Cylinder, t, new Vector3(0, 0.3f * s, 0), new Vector3(0.9f * s, 0.3f * s, 0.9f * s), bark, false, 0.02f);
             Prim.Make(PrimitiveType.Cylinder, t, new Vector3(0, 1.8f * s, 0), new Vector3(0.5f * s, 1.8f * s, 0.5f * s), bark, true, 0.02f);
             Prim.Make(PrimitiveType.Cylinder, t, new Vector3(0.1f * s, 4.2f * s, 0), new Vector3(0.28f * s, 0.9f * s, 0.28f * s), bark, false, 0.02f).transform.localRotation = Quaternion.Euler(0, 0, 8);

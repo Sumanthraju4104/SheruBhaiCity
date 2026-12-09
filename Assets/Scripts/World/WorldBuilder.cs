@@ -126,6 +126,10 @@ namespace SheruBhai
         static void Lamp(Vector3 p, Color pole)
         {
             Prim.Make(PrimitiveType.Cylinder, root, p + Vector3.up * 2.2f, new Vector3(0.16f, 2.2f, 0.16f), pole, true, 0.5f, 0.6f);
+            var post = new GameObject("LampSolid");                  // a sturdier collider than the thin pole itself
+            post.transform.SetParent(root, false); post.transform.position = p;
+            var pc = post.AddComponent<CapsuleCollider>();
+            pc.center = new Vector3(0, 2.3f, 0); pc.radius = 0.35f; pc.height = 4.6f;
             Prim.Box(root, p + new Vector3(0, 0.15f, 0), new Vector3(0.6f, 0.3f, 0.6f), pole, false, 0.5f, 0.6f);
             Prim.Glow(PrimitiveType.Sphere, root, p + Vector3.up * 4.6f, Vector3.one * 0.55f, new Color(1f, 0.9f, 0.55f), 1.8f);
             Prim.Box(root, p + Vector3.up * 4.35f, new Vector3(0.32f, 0.12f, 0.32f), new Color(1f, 0.8f, 0.2f), false, 0.9f, 1f);   // gold collar
