@@ -62,11 +62,11 @@ namespace SheruBhai
                 bool heli = veh.IsHeli;
                 Yaw = Mathf.LerpAngle(Yaw, veh.transform.eulerAngles.y, 1f - Mathf.Exp(-(Time.unscaledTime - lastLookTime > 0.6f ? 6f : 1f) * Time.deltaTime));
                 Pitch = Mathf.Clamp(Pitch, -15f, 40f);
-                float look = Pitch - 18f;
+                float fppPitch = Pitch - 18f;
                 Vector3 eye = veh.transform.position + veh.transform.up * (heli ? 1.5f : veh.def.open ? 1.45f : 1.25f)
                               + veh.transform.forward * (heli ? 1.4f : veh.def.open ? 0.1f : 0.25f);
                 transform.position = eye;
-                transform.rotation = Quaternion.Euler(look, Yaw, 0f);
+                transform.rotation = Quaternion.Euler(fppPitch, Yaw, 0f);
                 return;
             }
             float wantDist = PreviewMode ? 3.6f : veh != null ? (veh.def.open ? 8f : 10f) : 6f;
