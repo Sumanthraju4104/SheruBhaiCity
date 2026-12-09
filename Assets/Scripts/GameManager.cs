@@ -491,6 +491,42 @@ namespace SheruBhai
             I.StartCoroutine(RestRoutine(ma));
         }
 
+        /// <summary>Waits while keeping his whole body inside the bed, so he never lies half inside a wall.</summary>
+        static System.Collections.IEnumerator SleepWait(PlayerController p, float seconds)
+        {
+            float t = 0f;
+            while (t < seconds)
+            {
+                FitToBed(p);
+                t += Time.deltaTime;
+                yield return null;
+            }
+        }
+
+        static void FitToBed(PlayerController p)
+        {
+            bool has = false; Bounds b = default(Bounds);
+            foreach (var r in p.GetComponentsInChildren<Renderer>())
+            {
+                if (!r.enabled || !r.gameObject.activeInHierarchy) continue;
+                if (!has) { b = r.bounds; has = true; } else b.Encapsulate(r.bounds);
+            }
+            if (!has) return;
+            // the mattress: a little inside the bed frame, clear of the headboard on the back wall
+            Vector3 c = World.BedPos;
+            float xMin = c.x - 1.7f, xMax = c.x + 1.7f, zMin = c.z - 1.8f, zMax = c.z + 2.3f;
+            float dx = FitAxis(b.min.x, b.max.x, xMin, xMax), dz = FitAxis(b.min.z, b.max.z, zMin, zMax);
+            if (dx != 0f || dz != 0f) p.transform.position += new Vector3(dx, 0f, dz);
+        }
+
+        static float FitAxis(float lo, float hi, float areaLo, float areaHi)
+        {
+            if (hi - lo > areaHi - areaLo) return (areaLo + areaHi) * 0.5f - (lo + hi) * 0.5f;   // longer than the bed: centre him
+            if (lo < areaLo) return areaLo - lo;
+            if (hi > areaHi) return areaHi - hi;
+            return 0f;
+        }
+
         /// <summary>Lie down on the bed, sleep, get up; then health is restored and the game saved.</summary>
         static System.Collections.IEnumerator RestRoutine(ModelAnimator ma)
         {
@@ -499,13 +535,13 @@ namespace SheruBhai
             p.health.invulnerableUntil = Time.time + 60f;
             p.BeginSleep(World.BedPos, World.BedYaw);
             ma.SetSleeping(true);                        // lying down (clip plays forward)
-            yield return new WaitForSeconds(ma.SleepClipLength);
+            yield return SleepWait(p, ma.SleepClipLength);
             Hud.Toast("Zzz...");
-            yield return new WaitForSeconds(4f);         // asleep (holds the lying pose)
+            yield return SleepWait(p, 4f);               // asleep (holds the lying pose)
             p.health.Revive();
             Save();
             ma.SetSleeping(false);                       // getting up (clip plays backwards)
-            yield return new WaitForSeconds(ma.SleepClipLength + 0.3f);
+            yield return SleepWait(p, ma.SleepClipLength + 0.3f);
 
             Vector3 side = World.BedPos + new Vector3(3.2f, 0, 0);
             side.y = 0.05f;

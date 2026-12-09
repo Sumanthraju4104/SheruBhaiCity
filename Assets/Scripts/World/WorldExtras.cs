@@ -18,6 +18,18 @@ namespace SheruBhai
             float qx = (p.x - PondCenter.x) / (PondRadius.x - margin), qz = (p.z - PondCenter.z) / (PondRadius.y - margin);
             return qx * qx + qz * qz <= 1f;
         }
+        /// <summary>The wooden boat dock on the west bank (it sticks out over the water, and is walkable).</summary>
+        public static bool OnDock(Vector3 p)
+        {
+            float x0 = PondCenter.x - PondRadius.x - 3f - 1.2f, x1 = PondCenter.x - PondRadius.x - 3f + 11.2f;
+            return p.x >= x0 && p.x <= x1 && Mathf.Abs(p.z - PondCenter.z) <= 1.9f;
+        }
+        /// <summary>Spots Sheru cannot walk onto: the pond (a little before the water starts) and the open sea. The dock is fine.</summary>
+        public static bool WalkBlocked(Vector3 p)
+        {
+            if (OnDock(p)) return false;
+            return InPond(p, 0.6f) || InSea(p);
+        }
         /// <summary>Open water outside the land, up to the sea limit.</summary>
         public static bool InSea(Vector3 p)
         {

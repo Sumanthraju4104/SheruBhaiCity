@@ -29,7 +29,7 @@ namespace SheruBhai
         bool swimming;                 // kept for the animators (never true now)
         string drownReason;
 
-        bool InWater(Vector3 p) { return World.InSea(p) || World.InPond(p, 0f); }
+        bool InWater(Vector3 p) { return World.InSea(p) || (World.InPond(p, 0f) && !World.OnDock(p)); }
 
         bool UpdateSwim()
         {
@@ -100,6 +100,12 @@ namespace SheruBhai
             stickWasActive = stickActive;
             Quaternion moveRot = Quaternion.Euler(0, stickActive ? latchedYaw : CameraRig.Yaw, 0);
             Vector3 dir = moveRot * new Vector3(mv.x, 0, mv.y);
+            // sprint mode runs forward by itself; the joystick only steers (or takes over the direction) when you touch it
+            if (GameInput.SprintOn && !stickActive && !GameManager.MenuOpen && !GameManager.IsDead)
+            {
+                dir = Util.Flat(transform.forward).normalized;
+                mv = Vector2.up;
+            }
             // gravity + jump (CharacterController.Move so he can leave the ground)
             bool grounded = cc.isGrounded;
             if (grounded && vy < 0f) vy = -2f;
@@ -107,7 +113,16 @@ namespace SheruBhai
             if (GameInput.JumpPressed && grounded && !sleeping) { vy = 8.5f; }
             vy -= 24f * Time.deltaTime;
             float sprint = GameInput.Sprint && mv.magnitude > 0.3f ? Balance.SprintMultiplier : 1f;
-            cc.Move((dir * Balance.PlayerSpeed * sprint + Vector3.up * vy) * Time.deltaTime);
+            Vector3 step = dir * Balance.PlayerSpeed * sprint * Time.deltaTime;
+            Vector3 here = transform.position;
+            if (World.WalkBlocked(here + step))           // water is off limits on foot: slide along the shore instead
+            {
+                Vector3 sx = new Vector3(step.x, 0, 0), sz = new Vector3(0, 0, step.z);
+                if (!World.WalkBlocked(here + sx)) step = sx;
+                else if (!World.WalkBlocked(here + sz)) step = sz;
+                else step = Vector3.zero;
+            }
+            cc.Move(step + Vector3.up * vy * Time.deltaTime);
             anim.airborne = airTime > 0.12f;
             anim.speed = mv.magnitude * (sprint > 1f ? 1f : 1f);
 
