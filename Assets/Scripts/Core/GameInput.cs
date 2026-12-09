@@ -27,9 +27,8 @@ namespace SheruBhai
         public static bool HornPressed { get; private set; }
         public static bool Nitro { get; private set; }
         public static bool Brake { get; private set; }
-        /// <summary>Sprint: the SPRINT button, or holding the joystick pushed fully forward for 3 seconds.</summary>
+        /// <summary>Sprint: switched on and off with the SPRINT button only.</summary>
         public static bool Sprint { get; private set; }
-        static float pushTime;
         static bool sprintLatched;
         public static bool SprintOn => sprintLatched;      // sprint mode is on (he sprints whenever he moves)
         /// <summary>SPRINT button: tap to switch sprint mode on/off. Once on it stays on, even when the joystick is released, until tapped again.</summary>
@@ -84,10 +83,6 @@ namespace SheruBhai
 
             Move = Vector2.ClampMagnitude(mv, 1f);
             float mag = Move.magnitude;
-            float udt = Time.unscaledDeltaTime;
-            if (mag > 0.85f && Move.y > 0.6f) pushTime += udt;
-            else pushTime = 0f;
-            if (pushTime >= 3f) sprintLatched = true;      // holding the stick fully forward for 3 s switches sprint mode on
             Sprint = !Blocked && mag > 0.15f && sprintLatched;
             Fire = fire;
             InteractPressed = inter;
