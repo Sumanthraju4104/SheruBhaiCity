@@ -62,6 +62,30 @@ namespace SheruBhai
         }
     }
 
+    public static class GemCluster
+    {
+        /// <summary>Many diamonds merged into ONE mesh (one draw call): used to cover a whole car in gems.</summary>
+        public static GameObject Make(Transform parent, System.Collections.Generic.List<Vector4> gems, Color tint)
+        {
+            var dm = Gems.DiamondMesh();
+            var ci = new CombineInstance[gems.Count];
+            for (int i = 0; i < gems.Count; i++)
+            {
+                var g = gems[i];
+                ci[i].mesh = dm;
+                ci[i].transform = Matrix4x4.TRS(new Vector3(g.x, g.y, g.z), Quaternion.Euler(0, (i * 37) % 90, 0), Vector3.one * g.w);
+            }
+            var mesh = new Mesh { name = "DiamondCluster" };
+            mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            mesh.CombineMeshes(ci, true, true);
+            var go = new GameObject("Diamonds");
+            go.transform.SetParent(parent, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = Mat.Glow(tint, 1.1f, 1f, 0.3f);
+            return go;
+        }
+    }
+
     /// <summary>Slowly turns and bobs a gem.</summary>
     public class GemSpin : MonoBehaviour
     {

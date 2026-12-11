@@ -10,8 +10,8 @@ namespace SheruBhai
     /// </summary>
     public static partial class World
     {
-        public static readonly Vector3 Spawn = new Vector3(74, 0.1f, -11.5f);
-        public static readonly Vector3 Mansion = new Vector3(90, 0, -52);
+        public static readonly Vector3 Spawn = new Vector3(80, 0.1f, -11.5f);
+        public static readonly Vector3 Mansion = new Vector3(96, 0, -52);
         public static readonly Vector3 Mall = new Vector3(42, 0, 32);
         public static readonly Vector3 Garage = new Vector3(-42, 0, 32);
         public static readonly Vector3 Den = new Vector3(-85, 0, -85);
@@ -385,9 +385,15 @@ namespace SheruBhai
             var wall = new Color(0.96f, 0.93f, 0.85f);
             var gold = new Color(1f, 0.8f, 0.2f);
             Hollow(c, 30, 14, 5.5f, 9f, 4.5f, false, wall, new Color(0.5f, 0.5f, 0.54f), new Color(0.55f, 0.15f, 0.12f));
-            var lane = new Color(0.8f, 0.74f, 0.62f);                                                                          // paved link to the main driveway
-            Deco(c + new Vector3(0, 0.045f, 14f), new Vector3(8f, 0.05f, 14f), lane, 0.2f);
-            Deco(new Vector3((c.x + Mansion.x - 4f) / 2f, 0.045f, Mansion.z + 11f), new Vector3(Mansion.x - 4f - c.x, 0.05f, 5.6f), lane, 0.2f);
+            // a proper tarmac road from the garage door to the estate driveway (and so out of the gate to the main road)
+            var tar = new Color(0.22f, 0.22f, 0.25f);
+            float lz = -37f;
+            float rx1 = Mansion.x - 9f;
+            float nsLen = Mathf.Abs(lz - (c.z + 7.6f));
+            Deco(new Vector3(c.x, 0.05f, (c.z + 7.6f + lz) / 2f), new Vector3(8f, 0.05f, nsLen), tar, 0.1f);
+            Deco(new Vector3((c.x + rx1) / 2f, 0.05f, lz), new Vector3(rx1 - c.x + 4f, 0.05f, 6f), tar, 0.1f);
+            for (float dz = c.z + 10f; dz < lz - 2f; dz += 6f) Deco(new Vector3(c.x, 0.08f, dz), new Vector3(0.2f, 0.02f, 3f), new Color(1f, 0.85f, 0.2f), 0.1f);
+            for (float dx = c.x + 8f; dx < rx1 - 3f; dx += 6f) Deco(new Vector3(dx, 0.08f, lz), new Vector3(3f, 0.02f, 0.2f), new Color(1f, 0.85f, 0.2f), 0.1f);
             Deco(c + new Vector3(0, 4.7f, 7.4f), new Vector3(10f, 0.3f, 0.3f), gold, 0.9f, 1f);                                  // gold door trim
             Prim.WallText(root, "SHERU'S PRIVATE GARAGE", c + new Vector3(0, 5.1f, 7.64f), 0.55f, gold, Vector3.forward);
             Prim.WallText(root, "YOUR CARS PARK HERE", c + new Vector3(0, 3.2f, -6.97f), 0.5f, gold, Vector3.forward);
@@ -397,6 +403,26 @@ namespace SheruBhai
                     Deco(c + new Vector3(-14.4f + col * 3.6f, 0.11f, row == 0 ? 3.2f : -3.2f), new Vector3(0.1f, 0.02f, 5.8f), gold, 0.5f, 0.5f);
             for (int i = -2; i <= 2; i++) PointLight(c + new Vector3(i * 6f, 4.8f, 0), new Color(1f, 0.95f, 0.85f), 12f, 2.0f);
             Block(c, 34, 18, 4);
+
+            // helicopter parking: a lit helipad beside the garage with Sheru's second helicopter
+            var hp = new Vector3(c.x - 6f, 0f, c.z + 38f);
+            var padCol = new Color(0.2f, 0.2f, 0.23f);
+            Prim.Make(PrimitiveType.Cylinder, root, hp + Vector3.up * 0.05f, new Vector3(15f, 0.06f, 15f), padCol, false, 0.2f);
+            Prim.Glow(PrimitiveType.Cylinder, root, hp + Vector3.up * 0.09f, new Vector3(13.4f, 0.02f, 13.4f), gold, 1.8f);
+            Prim.Make(PrimitiveType.Cylinder, root, hp + Vector3.up * 0.11f, new Vector3(12.8f, 0.02f, 12.8f), padCol, false, 0.2f);
+            Prim.Box(root, hp + new Vector3(-1.4f, 0.14f, 0), new Vector3(0.6f, 0.02f, 4.8f), Color.white, false);
+            Prim.Box(root, hp + new Vector3(1.4f, 0.14f, 0), new Vector3(0.6f, 0.02f, 4.8f), Color.white, false);
+            Prim.Box(root, hp + new Vector3(0, 0.14f, 0), new Vector3(2.8f, 0.02f, 0.6f), Color.white, false);
+            for (int i = 0; i < 8; i++)
+            {
+                float a = i * 45f * Mathf.Deg2Rad;
+                Prim.Glow(PrimitiveType.Sphere, root, hp + new Vector3(Mathf.Cos(a) * 7.2f, 0.2f, Mathf.Sin(a) * 7.2f), Vector3.one * 0.3f, new Color(1f, 0.9f, 0.5f), 2f);
+            }
+            Prim.Board(root, hp + new Vector3(0, 0, -9f), Vector3.back, 3.4f, 1.0f, "HELICOPTER PARKING", gold);
+            var homeHeli = VehicleBuilder.Spawn(VehicleDefs.Heli, hp + new Vector3(0, 0.1f, 0), 0f);
+            homeHeli.transform.SetParent(root, true);
+            Blip.Add(homeHeli.transform, new Color(1f, 0.8f, 0.2f), 7f);
+            blocked.Add(new Rect(hp.x - 9f, hp.z - 9f, 18f, 18f));
 
             foreach (var def in VehicleDefs.Home)
                 HomeVehicles[def.kind] = VehicleBuilder.Spawn(def, HomeSlot(def.kind == VehicleKind.Limo ? 4 : 5) + new Vector3(0, 0.3f, 0), 0f);
@@ -633,7 +659,7 @@ namespace SheruBhai
             Prim.Box(root, c + new Vector3(0, 7.3f, 0), new Vector3(23.5f, 0.6f, 15.5f), new Color(0.3f, 0.3f, 0.35f), false, 0.3f);   // roof
             Prim.Box(root, c + new Vector3(0, 6.4f, -7.2f), new Vector3(23, 1.2f, 0.6f), new Color(0.9f, 0.7f, 0.1f), false, 0.6f, 0.5f); // header with sign
             Prim.WallText(root, "SHERU GARAGE", c + new Vector3(0, 6.4f, -7.53f), 1.1f, Color.black, Vector3.back);
-            Prim.WallText(root, "GOLD  *  DIAMOND  *  TRACTOR  *  ROYAL ENFIELD", c + new Vector3(0, 7.3f, -7.77f), 0.35f, new Color(0.35f, 0.2f, 0.02f), Vector3.back);
+            Prim.WallText(root, "BIKES  *  GOLD CAR  *  DIAMOND CAR", c + new Vector3(0, 7.3f, -7.77f), 0.35f, new Color(0.35f, 0.2f, 0.02f), Vector3.back);
             // counter
             Prim.Box(root, c + new Vector3(-9.2f, 0.6f, -4.6f), new Vector3(2.4f, 1.2f, 1f), new Color(0.2f, 0.2f, 0.25f), true, 0.5f);
             Prim.Board(root, c + new Vector3(-9.2f, 1.25f, -4.6f), Vector3.back, 1.9f, 0.5f, "BUY / TAKE OUT", Color.yellow, false, 0.05f);
@@ -642,14 +668,17 @@ namespace SheruBhai
             Prim.Box(root, c + new Vector3(0, 0.03f, -15f), new Vector3(24, 0.06f, 16), new Color(0.35f, 0.35f, 0.38f), false, 0.1f);
             Zones.Add(new Zone { pos = c + new Vector3(-9.2f, 0, -6.4f), radius = 3.6f, prompt = "GARAGE", action = () => MenuUI.OpenGarage() });
 
-            // display slots: Tractor, Royal Enfield, Gold car, Diamond car
-            float[] xs = { -5.5f, -1.8f, 2.5f, 7.2f };
+            // display slots: three bikes, the gold car and the diamond car (the free tractor is parked outside the mansion)
+            float[] xs = { -6.4f, -3.4f, -0.4f, 3.2f, 7.4f };
+            int slot = 0;
             for (int i = 0; i < VehicleDefs.All.Length; i++)
             {
                 var def = VehicleDefs.All[i];
-                var v = VehicleBuilder.Spawn(def, c + new Vector3(xs[i], 0.3f, 2.5f), 180f);
+                if (def.kind == VehicleKind.Tractor) continue;
+                var v = VehicleBuilder.Spawn(def, c + new Vector3(xs[slot], 0.3f, 2.5f), 180f);
                 GarageVehicles[def.kind] = v;
-                Prim.WallText(root, def.name, c + new Vector3(xs[i], 4.5f, 6.68f), 0.45f, Color.white, Vector3.back);
+                Prim.WallText(root, def.name, c + new Vector3(xs[slot], 4.5f, 6.68f), Prim.FitSize(def.name, 3f, 0.5f), Color.white, Vector3.back);
+                slot++;
             }
             // a free tractor parked outside the mansion so there is something to drive straight away
             VehicleBuilder.Spawn(VehicleDefs.All[0], new Vector3(Spawn.x - 8f, 0.3f, -11.5f), 90f);

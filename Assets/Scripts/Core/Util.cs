@@ -130,8 +130,25 @@ namespace SheruBhai
         {
             outward.y = 0f;
             if (outward.sqrMagnitude < 0.001f) outward = Vector3.back;
-            float yaw = Quaternion.LookRotation(-outward.normalized, Vector3.up).eulerAngles.y;
-            return Label(parent, text, pos, size, color, yaw);
+            outward.Normalize();
+            var rot = Quaternion.LookRotation(-outward, Vector3.up);
+            // a dark navy plate with gold edges behind the lettering, so the text is readable on any wall colour
+            string[] lines = text.Split('\n');
+            int longest = 1;
+            foreach (var l in lines) longest = Mathf.Max(longest, l.Length);
+            float pw = 0.82f * size * longest + size * 0.9f, ph = size * 1.05f * lines.Length + size * 0.5f;
+            var plate = new GameObject("Plate");
+            plate.transform.SetParent(parent, false);
+            plate.transform.position = parent.TransformPoint(pos);
+            plate.transform.rotation = rot;
+            Box(plate.transform, Vector3.zero, new Vector3(pw, ph, 0.02f), new Color(0.07f, 0.09f, 0.2f), false, 0.3f);
+            var gold = new Color(1f, 0.8f, 0.2f);
+            foreach (float sy in new[] { -1f, 1f })
+                Box(plate.transform, new Vector3(0, sy * (ph / 2f - 0.02f), -0.012f), new Vector3(pw, 0.04f, 0.01f), gold, false, 0.9f, 1f);
+            // light lettering (cream, or the caller's colour when it is already bright)
+            float lum = color.r * 0.3f + color.g * 0.59f + color.b * 0.11f;
+            if (lum < 0.5f) color = new Color(1f, 0.97f, 0.85f);
+            return Label(parent, text, pos + outward * 0.02f, size, color, rot.eulerAngles.y);
         }
 
         /// <summary>Biggest label size that makes the text fit inside a w x h panel (characters are about 0.82 x size wide).</summary>
@@ -155,12 +172,16 @@ namespace SheruBhai
             g.transform.SetParent(parent, false);
             g.transform.position = basePos;
             g.transform.rotation = Quaternion.LookRotation(-outward.normalized, Vector3.up);   // its front (-Z side) faces outward
-            var panel = new Color(0.09f, 0.1f, 0.2f);
+            // one clean scheme for every sign: deep navy board, gold trim, cream lettering
+            // (warning signs, in red, get a dark red board with white lettering)
+            bool warn = textColor.r > 0.85f && textColor.g < 0.45f && textColor.b < 0.4f;
+            var panel = warn ? new Color(0.33f, 0.04f, 0.05f) : new Color(0.07f, 0.1f, 0.24f);
+            textColor = warn ? Color.white : new Color(1f, 0.97f, 0.85f);
             var gold = new Color(1f, 0.8f, 0.2f);
             float cy = postH + h / 2f;
             foreach (float sx in new[] { -1f, 1f })
                 Box(g.transform, new Vector3(sx * (w / 2f - 0.2f), (postH + h) / 2f, 0), new Vector3(0.14f, postH + h, 0.14f), new Color(0.3f, 0.2f, 0.1f), true, 0.2f);
-            Box(g.transform, new Vector3(0, cy, 0), new Vector3(w, h, 0.12f), panel, false, 0.4f);
+            Box(g.transform, new Vector3(0, cy, 0), new Vector3(w, h, 0.12f), panel, true, 0.4f);
             Box(g.transform, new Vector3(0, cy + h / 2f - 0.03f, 0), new Vector3(w + 0.1f, 0.07f, 0.16f), gold, false, 0.9f, 1f);
             Box(g.transform, new Vector3(0, cy - h / 2f + 0.03f, 0), new Vector3(w + 0.1f, 0.07f, 0.16f), gold, false, 0.9f, 1f);
             float size = FitSize(text, w - 0.5f, h - 0.3f);

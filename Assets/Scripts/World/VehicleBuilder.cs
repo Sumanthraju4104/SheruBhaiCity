@@ -34,7 +34,7 @@ namespace SheruBhai
             var go = new GameObject(def.name);
             go.transform.SetPositionAndRotation(pos, Quaternion.Euler(0, yaw, 0));
             var rb = go.AddComponent<Rigidbody>();
-            rb.mass = (def.kind == VehicleKind.Tractor || def.kind == VehicleKind.CivTractor || def.kind == VehicleKind.Suv) ? 1800f : (def.kind == VehicleKind.RoyalEnfield || def.kind == VehicleKind.CivBike) ? 250f : 1300f;
+            rb.mass = (def.kind == VehicleKind.Tractor || def.kind == VehicleKind.CivTractor || def.kind == VehicleKind.Suv) ? 1800f : (def.kind == VehicleKind.RoyalEnfield || def.kind == VehicleKind.SportBike || def.kind == VehicleKind.CruiserBike || def.kind == VehicleKind.CivBike) ? 250f : 1300f;
             rb.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
             rb.interpolation = RigidbodyInterpolation.Interpolate;
             rb.useGravity = false;
@@ -101,8 +101,16 @@ namespace SheruBhai
                     Tractor(v, vis);
                     box.size = new Vector3(2.4f, 1.9f, 3.4f); box.center = new Vector3(0, 1.0f, 0);
                     break;
+                case VehicleKind.SportBike:
+                    Bike(v, vis, 1);
+                    box.size = new Vector3(0.7f, 1.1f, 2.1f); box.center = new Vector3(0, 0.6f, 0);
+                    break;
+                case VehicleKind.CruiserBike:
+                    Bike(v, vis, 2);
+                    box.size = new Vector3(0.8f, 1.1f, 2.3f); box.center = new Vector3(0, 0.6f, 0);
+                    break;
                 default:
-                    Bike(v, vis);
+                    Bike(v, vis, 0);
                     box.size = new Vector3(0.7f, 1.1f, 2.0f); box.center = new Vector3(0, 0.6f, 0);
                     break;
             }
@@ -128,6 +136,8 @@ namespace SheruBhai
                     case VehicleKind.CivTractor:
                         seats[i] = new Vector3(i == 0 ? -0.85f : 0.85f, 1.3f, -1.0f); break;
                     case VehicleKind.RoyalEnfield:
+                    case VehicleKind.SportBike:
+                    case VehicleKind.CruiserBike:
                     case VehicleKind.CivBike:
                         seats[i] = new Vector3(0, 1.0f, -0.75f); break;
                     default:
@@ -291,15 +301,30 @@ namespace SheruBhai
             Prim.Make(PrimitiveType.Sphere, t, new Vector3(0.65f, 0.7f, -2.1f), Vector3.one * 0.22f, Color.red, false, 1f);
             if (diamond)
             {
-                // diamond studs on bonnet and roof
+                // the whole car is covered in diamonds: bonnet, boot, roof, doors, windows, nose and tail
                 var ice = new Color(0.75f, 0.95f, 1f);
-                for (int i = 0; i < 5; i++)
-                    Gems.Diamond(t, new Vector3((i - 2) * 0.32f, 0.98f, 1.3f), 0.2f, ice);
-                for (int i = 0; i < 3; i++)
-                    Gems.Diamond(t, new Vector3((i - 1) * 0.5f, 1.5f, -0.25f), 0.2f, ice);
-                Gems.Diamond(t, new Vector3(0, 1.72f, -0.25f), 0.34f, Color.white, true);
-                foreach (float x in new[] { -0.97f, 0.97f })
-                    for (int i = 0; i < 4; i++) Gems.Diamond(t, new Vector3(x, 0.72f, -1.2f + i * 0.8f), 0.14f, ice);
+                var A = new System.Collections.Generic.List<Vector4>();
+                var B = new System.Collections.Generic.List<Vector4>();
+                int n = 0;
+                System.Action<float, float, float, float> add = (x, y, z, sz) => { (n++ % 2 == 0 ? A : B).Add(new Vector4(x, y, z, sz)); };
+                for (float x = -0.8f; x <= 0.81f; x += 0.2f)
+                {
+                    for (float z = 0.9f; z <= 2.0f; z += 0.2f) add(x, 0.93f, z, 0.2f);          // bonnet
+                    for (float z = -2.0f; z <= -1.35f; z += 0.2f) add(x, 0.93f, z, 0.2f);       // boot
+                    for (float y = 0.42f; y <= 0.86f; y += 0.15f) { add(x, y, 2.13f, 0.18f); add(x, y, -2.13f, 0.18f); }   // nose and tail
+                }
+                for (float x = -0.72f; x <= 0.73f; x += 0.2f)
+                    for (float z = -1.2f; z <= 0.7f; z += 0.2f) add(x, 1.46f, z, 0.2f);          // roof
+                foreach (float x in new[] { -0.98f, 0.98f })
+                {
+                    for (float z = -2.0f; z <= 2.0f; z += 0.2f)
+                        for (float y = 0.5f; y <= 0.82f; y += 0.16f) add(x, y, z, 0.17f);        // doors and wings
+                    for (float z = -1.2f; z <= 0.7f; z += 0.2f)
+                        for (float y = 0.98f; y <= 1.3f; y += 0.16f) add(x * 0.9f, y, z, 0.16f); // side windows
+                }
+                GemCluster.Make(t, A, ice);
+                GemCluster.Make(t, B, Color.white);
+                Gems.Diamond(t, new Vector3(0, 1.75f, -0.25f), 0.4f, Color.white, true);
                 Prim.Glow(PrimitiveType.Cube, t, new Vector3(0, 0.12f, 0), new Vector3(1.6f, 0.02f, 3.6f), new Color(0.4f, 0.9f, 1f), 2f);   // underglow
             }
             else
@@ -405,21 +430,41 @@ namespace SheruBhai
             Prim.Glow(PrimitiveType.Sphere, t, new Vector3(0, 2.1f, -4.6f), Vector3.one * 0.14f, Color.red, 3f);                          // beacon
         }
 
-        static void Bike(Vehicle v, Transform t)
+        /// <summary>style 0 = classic Royal Enfield, 1 = Thunder sport bike (fairing, red/black), 2 = gold cruiser (wide bars, saddlebags).</summary>
+        static void Bike(Vehicle v, Transform t, int style)
         {
-            var body = new Color(0.08f, 0.2f, 0.12f);
+            var body = style == 1 ? new Color(0.85f, 0.05f, 0.08f) : style == 2 ? new Color(1f, 0.78f, 0.15f) : new Color(0.08f, 0.2f, 0.12f);
             var chrome = new Color(0.85f, 0.85f, 0.9f);
             Prim.Box(t, new Vector3(0, 0.62f, 0), new Vector3(0.22f, 0.3f, 1.3f), Color.black, false, 0.6f, 0.5f);          // frame/engine
             Prim.Make(PrimitiveType.Cylinder, t, new Vector3(0, 0.55f, 0.1f), new Vector3(0.45f, 0.14f, 0.45f), chrome, false, 0.9f, 1f).transform.localRotation = Quaternion.Euler(0, 0, 90); // engine block
             Prim.Make(PrimitiveType.Sphere, t, new Vector3(0, 0.98f, 0.25f), new Vector3(0.42f, 0.34f, 0.7f), body, false, 0.9f, 0.7f);  // teardrop tank
             Prim.Box(t, new Vector3(0, 0.88f, -0.45f), new Vector3(0.3f, 0.12f, 0.6f), new Color(0.2f, 0.12f, 0.08f), false, 0.4f);        // seat
             Prim.Box(t, new Vector3(0, 0.55f, 0.75f), new Vector3(0.08f, 0.9f, 0.08f), chrome, false, 0.9f, 1f).transform.localRotation = Quaternion.Euler(-18, 0, 0); // fork
-            Prim.Box(t, new Vector3(0, 1.2f, 0.58f), new Vector3(0.75f, 0.05f, 0.05f), chrome, false, 0.9f, 1f);            // handlebar
+            Prim.Box(t, new Vector3(0, 1.2f, 0.58f), new Vector3(style == 2 ? 1.15f : 0.75f, 0.05f, 0.05f), chrome, false, 0.9f, 1f);            // handlebar
             Prim.Make(PrimitiveType.Sphere, t, new Vector3(0, 1.05f, 0.88f), Vector3.one * 0.22f, Color.white, false, 1f, 0.3f); // headlight
             Prim.Make(PrimitiveType.Cylinder, t, new Vector3(0.22f, 0.4f, -0.5f), new Vector3(0.1f, 0.5f, 0.1f), chrome, false, 0.9f, 1f).transform.localRotation = Quaternion.Euler(90, 0, 0); // exhaust
             Prim.Box(t, new Vector3(0, 0.88f, -0.95f), new Vector3(0.3f, 0.04f, 0.3f), body, false, 0.9f, 0.6f);          // rear fender
-            Wheel(v, t, new Vector3(0, 0.35f, 0.85f), 0.35f, 0.14f, chrome, true);
-            Wheel(v, t, new Vector3(0, 0.35f, -0.85f), 0.35f, 0.14f, chrome, false);
+            if (style == 1)
+            {
+                var dark = new Color(0.05f, 0.05f, 0.07f);
+                Prim.Box(t, new Vector3(0, 0.95f, 0.72f), new Vector3(0.5f, 0.42f, 0.5f), body, false, 0.95f, 0.8f).transform.localRotation = Quaternion.Euler(-25, 0, 0);   // front fairing
+                Prim.Box(t, new Vector3(0, 1.3f, 0.62f), new Vector3(0.4f, 0.3f, 0.04f), new Color(0.15f, 0.25f, 0.35f), false, 1f, 0.4f).transform.localRotation = Quaternion.Euler(-40, 0, 0); // screen
+                Prim.Box(t, new Vector3(0, 0.98f, -0.8f), new Vector3(0.28f, 0.22f, 0.55f), body, false, 0.95f, 0.8f);       // tail cowl
+                Prim.Box(t, new Vector3(0, 0.78f, 0.15f), new Vector3(0.36f, 0.2f, 0.9f), dark, false, 0.6f, 0.5f);        // belly pan
+                Prim.Box(t, new Vector3(0, 0.99f, 0.02f), new Vector3(0.12f, 0.02f, 1.5f), Color.white, false, 0.9f);        // racing stripe
+                Prim.Glow(PrimitiveType.Cube, t, new Vector3(0, 0.15f, 0), new Vector3(0.3f, 0.02f, 1.5f), new Color(1f, 0.2f, 0.2f), 2f);   // red underglow
+            }
+            else if (style == 2)
+            {
+                foreach (float sx in new[] { -0.28f, 0.28f })
+                    Prim.Box(t, new Vector3(sx, 0.62f, -0.95f), new Vector3(0.18f, 0.35f, 0.55f), new Color(0.35f, 0.2f, 0.1f), false, 0.4f);   // saddlebags
+                Prim.Box(t, new Vector3(0, 0.62f, 0.85f), new Vector3(0.3f, 0.06f, 0.6f), body, false, 0.9f, 0.9f);             // wide front fender
+                Prim.Box(t, new Vector3(0, 1.12f, -0.72f), new Vector3(0.08f, 0.5f, 0.06f), chrome, false, 0.9f, 1f);            // sissy bar
+                Prim.Glow(PrimitiveType.Cube, t, new Vector3(0, 0.15f, 0), new Vector3(0.3f, 0.02f, 1.5f), new Color(1f, 0.75f, 0.1f), 2f);  // gold underglow
+                Gems.Diamond(t, new Vector3(0, 1.17f, 0.25f), 0.14f, new Color(1f, 0.2f, 0.3f));
+            }
+            Wheel(v, t, new Vector3(0, 0.35f, 0.85f), 0.35f, style == 2 ? 0.18f : 0.14f, chrome, true);
+            Wheel(v, t, new Vector3(0, 0.35f, -0.85f), 0.35f, style == 2 ? 0.2f : 0.14f, chrome, false);
         }
     }
 }

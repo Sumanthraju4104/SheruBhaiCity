@@ -56,10 +56,14 @@ namespace SheruBhai
         void Awake() { rb = GetComponent<Rigidbody>(); }
 
         bool traffic;
+        // a boat that Sheru climbs out of sails back to where it started (its dock) after a moment
+        Vector3 homePos; float homeYaw; float returnHomeAt = -1f;
+        public void ReturnHomeSoon(float seconds) { returnHomeAt = Time.time + seconds; }
 
         void Start()
         {
             traffic = GetComponent<TrafficAI>() != null;
+            homePos = transform.position; homeYaw = transform.eulerAngles.y;
             vis = transform.Find("Visual");
             gameObject.AddComponent<VehicleAudio>();
             // bullets that hit an occupied vehicle are partly absorbed, the rest reaches the driver
@@ -93,6 +97,7 @@ namespace SheruBhai
         public void SetDriver(PlayerController p)
         {
             driver = p;
+            if (p != null) returnHomeAt = -1f;
             health.team = p != null ? Team.Sheru : Team.Neutral;
         }
 
@@ -302,6 +307,11 @@ namespace SheruBhai
 
         void Update()
         {
+            if (returnHomeAt > 0f && Time.time >= returnHomeAt)
+            {
+                returnHomeAt = -1f;
+                if (driver == null) ResetTo(homePos, homeYaw);
+            }
             if (rotor != null) rotor.Rotate(0, rotorSpeed * 1500f * Time.deltaTime, 0, Space.Self);
             if (tailRotor != null) tailRotor.Rotate(rotorSpeed * 2200f * Time.deltaTime, 0, 0, Space.Self);
             if (IsBoat && vis != null)

@@ -273,6 +273,7 @@ namespace SheruBhai
                 Vector3 shore;
                 if (ShoreDistance(v.transform.position, out shore) <= 12f) p = shore;          // close enough: step onto the land
                 else drownReason = "You have to go near the shore to get out of the boat!";    // otherwise he sinks
+                v.ReturnHomeSoon(3f);
             }
             transform.position = p;
             transform.rotation = Quaternion.Euler(0, v.transform.eulerAngles.y, 0);

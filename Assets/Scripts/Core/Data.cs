@@ -100,30 +100,30 @@ namespace SheruBhai
             new Outfit { name = "Royal White Suit", desc = "Sheru's signature look.", jacket = new Color(0.97f,0.97f,0.97f), pants = new Color(0.97f,0.97f,0.97f), accent = new Color(0.7f,0.05f,0.1f), price = 0, armor = 0.05f },
             new Outfit { name = "Blue Safari Suit", adWear = true, desc = "Light and breezy. 6% armor.", jacket = new Color(0.15f,0.3f,0.75f), pants = new Color(0.85f,0.8f,0.65f), accent = Color.white, price = 1000, armor = 0.06f },
             new Outfit { name = "Red Party Blazer", adWear = true, desc = "Dress to impress. 8% armor.", jacket = new Color(0.8f,0.1f,0.15f), pants = new Color(0.95f,0.95f,0.95f), accent = Color.black, price = 10000, armor = 0.08f },
-            new Outfit { name = "Black Don Suit", style = 3, desc = "Respect. 12% armor.", jacket = new Color(0.07f,0.07f,0.08f), pants = new Color(0.07f,0.07f,0.08f), accent = new Color(1f,0.8f,0.2f), price = 25000, armor = 0.12f },
-            new Outfit { name = "Pink Nawab Sherwani", style = 5, desc = "Royal pink. 15% armor.", jacket = new Color(0.95f,0.5f,0.65f), pants = new Color(0.95f,0.9f,0.8f), accent = new Color(1f,0.8f,0.2f), price = 50000, armor = 0.15f },
-            new Outfit { name = "Golden Maharaja Suit", style = 1, desc = "Solid shiny gold. 20% armor.", jacket = new Color(1f,0.8f,0.2f), pants = new Color(0.98f,0.9f,0.6f), accent = new Color(0.6f,0.05f,0.1f), price = 100000, armor = 0.20f },
+            new Outfit { name = "Black Don Suit", style = 3, desc = "Respect. 12% armor.", jacket = new Color(0.07f,0.07f,0.08f), pants = new Color(0.07f,0.07f,0.08f), accent = new Color(1f,0.8f,0.2f), price = 125000, armor = 0.12f },
+            new Outfit { name = "Pink Nawab Sherwani", style = 5, desc = "Royal pink. 15% armor.", jacket = new Color(0.95f,0.5f,0.65f), pants = new Color(0.95f,0.9f,0.8f), accent = new Color(1f,0.8f,0.2f), price = 250000, armor = 0.15f },
+            new Outfit { name = "Golden Maharaja Suit", style = 1, desc = "Solid shiny gold. 20% armor.", jacket = new Color(1f,0.8f,0.2f), pants = new Color(0.98f,0.9f,0.6f), accent = new Color(0.6f,0.05f,0.1f), price = 500000, armor = 0.20f },
             // more outfits (appended; the shop sorts them by price)
             new Outfit { name = "Green Kurta", adWear = true, desc = "Village style. 7% armor.", jacket = new Color(0.2f,0.6f,0.3f), pants = new Color(0.95f,0.93f,0.85f), accent = new Color(1f,0.85f,0.3f), price = 2500, armor = 0.07f },
             new Outfit { name = "Orange Kurta Pyjama", adWear = true, desc = "Festival ready. 8% armor.", jacket = new Color(0.95f,0.55f,0.1f), pants = new Color(0.97f,0.97f,0.97f), accent = new Color(0.6f,0.1f,0.1f), price = 5000, armor = 0.08f },
-            new Outfit { name = "Denim Cowboy", adWear = true, desc = "Rough and ready. 10% armor.", jacket = new Color(0.25f,0.4f,0.65f), pants = new Color(0.2f,0.25f,0.4f), accent = new Color(0.55f,0.35f,0.15f), price = 15000, armor = 0.10f },
-            new Outfit { name = "Purple Raja Blazer", desc = "Royal purple. 13% armor.", jacket = new Color(0.5f,0.2f,0.65f), pants = new Color(0.1f,0.1f,0.12f), accent = new Color(1f,0.8f,0.2f), price = 35000, armor = 0.13f },
-            new Outfit { name = "Camo Combat Suit", desc = "Built for battle. 18% armor.", jacket = new Color(0.3f,0.4f,0.2f), pants = new Color(0.25f,0.32f,0.18f), accent = new Color(0.1f,0.1f,0.1f), price = 40000, armor = 0.18f },
-            new Outfit { name = "Platinum Tuxedo", style = 1, desc = "Silver and sharp. 17% armor.", jacket = new Color(0.8f,0.82f,0.88f), pants = new Color(0.15f,0.15f,0.2f), accent = new Color(0.8f,0.1f,0.15f), price = 75000, armor = 0.17f },
-            new Outfit { name = "Diamond Emperor Suit", style = 2, desc = "Covered in diamonds. 25% armor.", jacket = new Color(0.65f,0.93f,1f), pants = new Color(0.97f,0.97f,1f), accent = new Color(1f,0.8f,0.2f), price = 250000, armor = 0.25f },
+            new Outfit { name = "Denim Cowboy", adWear = true, desc = "Rough and ready. 10% armor.", jacket = new Color(0.25f,0.4f,0.65f), pants = new Color(0.2f,0.25f,0.4f), accent = new Color(0.55f,0.35f,0.15f), price = 25000, armor = 0.10f },
+            new Outfit { name = "Purple Raja Blazer", desc = "Royal purple. 13% armor.", jacket = new Color(0.5f,0.2f,0.65f), pants = new Color(0.1f,0.1f,0.12f), accent = new Color(1f,0.8f,0.2f), price = 50000, armor = 0.13f },
+            new Outfit { name = "Camo Combat Suit", desc = "Built for battle. 18% armor.", jacket = new Color(0.3f,0.4f,0.2f), pants = new Color(0.25f,0.32f,0.18f), accent = new Color(0.1f,0.1f,0.1f), price = 100000, armor = 0.18f },
+            new Outfit { name = "Platinum Tuxedo", style = 1, desc = "Silver and sharp. 17% armor.", jacket = new Color(0.8f,0.82f,0.88f), pants = new Color(0.15f,0.15f,0.2f), accent = new Color(0.8f,0.1f,0.15f), price = 500000, armor = 0.17f },
+            new Outfit { name = "Diamond Emperor Suit", style = 2, desc = "Covered in diamonds. 25% armor.", jacket = new Color(0.65f,0.93f,1f), pants = new Color(0.97f,0.97f,1f), accent = new Color(1f,0.8f,0.2f), price = 100000, armor = 0.25f },
             // fancy suits
             new Outfit { name = "Pinstripe Boss Suit", style = 3, desc = "Sharp navy pinstripes. 11% armor.", jacket = new Color(0.1f,0.13f,0.32f), pants = new Color(0.1f,0.13f,0.32f), accent = Color.white, price = 20000, armor = 0.11f },
-            new Outfit { name = "Checkered Dandy Blazer", style = 4, desc = "Bold checks. 9% armor.", jacket = new Color(0.62f,0.42f,0.22f), pants = new Color(0.62f,0.42f,0.22f), accent = Color.white, price = 12000, armor = 0.09f },
-            new Outfit { name = "Emerald Velvet Suit", style = 5, desc = "Emerald with gold studs. 14% armor.", jacket = new Color(0.05f,0.5f,0.25f), pants = new Color(0.05f,0.5f,0.25f), accent = Color.white, price = 45000, armor = 0.14f },
-            new Outfit { name = "Peacock Sherwani", style = 5, desc = "Teal and gold. 16% armor.", jacket = new Color(0.05f,0.5f,0.56f), pants = new Color(0.05f,0.5f,0.56f), accent = Color.white, price = 60000, armor = 0.16f },
-            new Outfit { name = "Midnight Sequin Tuxedo", style = 6, desc = "Sparkles in the dark. 19% armor.", jacket = new Color(0.05f,0.05f,0.1f), pants = new Color(0.05f,0.05f,0.1f), accent = Color.white, price = 90000, armor = 0.19f },
-            new Outfit { name = "Rose Gold Gala Suit", style = 1, desc = "Shiny rose gold. 22% armor.", jacket = new Color(0.93f,0.58f,0.52f), pants = new Color(0.93f,0.58f,0.52f), accent = Color.white, price = 150000, armor = 0.22f },
+            new Outfit { name = "Checkered Dandy Blazer", style = 4, desc = "Bold checks. 9% armor.", jacket = new Color(0.62f,0.42f,0.22f), pants = new Color(0.62f,0.42f,0.22f), accent = Color.white, price = 25000, armor = 0.09f },
+            new Outfit { name = "Emerald Velvet Suit", style = 5, desc = "Emerald with gold studs. 14% armor.", jacket = new Color(0.05f,0.5f,0.25f), pants = new Color(0.05f,0.5f,0.25f), accent = Color.white, price = 450000, armor = 0.14f },
+            new Outfit { name = "Peacock Sherwani", style = 5, desc = "Teal and gold. 16% armor.", jacket = new Color(0.05f,0.5f,0.56f), pants = new Color(0.05f,0.5f,0.56f), accent = Color.white, price = 600000, armor = 0.16f },
+            new Outfit { name = "Midnight Sequin Tuxedo", style = 6, desc = "Sparkles in the dark. 19% armor.", jacket = new Color(0.05f,0.05f,0.1f), pants = new Color(0.05f,0.05f,0.1f), accent = Color.white, price = 900000, armor = 0.19f },
+            new Outfit { name = "Rose Gold Gala Suit", style = 1, desc = "Shiny rose gold. 22% armor.", jacket = new Color(0.93f,0.58f,0.52f), pants = new Color(0.93f,0.58f,0.52f), accent = Color.white, price = 1500000, armor = 0.22f },
         };
     }
 
     public enum VehicleKind
     {
-        Tractor = 0, RoyalEnfield = 1, GoldCar = 2, DiamondCar = 3, Limo = 4, Suv = 5,
+        Tractor = 0, RoyalEnfield = 1, GoldCar = 2, DiamondCar = 3, Limo = 4, Suv = 5, SportBike = 6, CruiserBike = 7,
         CivCar = 10, CivBike = 11, CivTractor = 12,
         // rare collection (Sheru's showroom) - very expensive
         RareMaharaja = 20, RareBlackPearl = 21, RareEmerald = 22, RareVega = 23, RarePlatinum = 24,
@@ -149,6 +149,8 @@ namespace SheruBhai
         {
             new VehicleDef { kind = VehicleKind.Tractor, name = "Village Tractor", desc = "Slow but tough. Free.", price = 0, maxSpeed = 9f, accel = 5f, turn = 60f, protection = 0.7f, open = true, passengers = 2, seat = new Vector3(0, 1.55f, -0.4f) },
             new VehicleDef { kind = VehicleKind.RoyalEnfield, name = "Royal Enfield Bullet", desc = "Fast and stylish.", adRent = true, price = 5000, maxSpeed = 20f, accel = 9f, turn = 100f, protection = 1f, open = true, passengers = 1, seat = new Vector3(0, 1.0f, -0.15f) },
+            new VehicleDef { kind = VehicleKind.SportBike, name = "Thunder Sport Bike", desc = "Very fast and nimble.", adRent = true, price = 25000, maxSpeed = 27f, accel = 13f, turn = 110f, protection = 1f, open = true, passengers = 1, seat = new Vector3(0, 1.0f, -0.2f) },
+            new VehicleDef { kind = VehicleKind.CruiserBike, name = "Gold Cruiser Bike", desc = "A royal chopper with chrome and gold.", adRent = true, price = 12000, maxSpeed = 22f, accel = 9f, turn = 95f, protection = 1f, open = true, passengers = 1, seat = new Vector3(0, 0.95f, -0.15f) },
             new VehicleDef { kind = VehicleKind.GoldCar, name = "Gold Plated Car", adRent = true, desc = "Fast, 55% bullet resistant.", price = 50000, maxSpeed = 28f, accel = 10f, turn = 85f, protection = 0.45f, open = false, passengers = 3, seat = new Vector3(0, 0.9f, 0) },
             new VehicleDef { kind = VehicleKind.DiamondCar, name = "Diamond Supercar", desc = "Fastest, 65% bullet resistant.", price = 100000, maxSpeed = 34f, accel = 12f, turn = 90f, protection = 0.35f, open = false, passengers = 3, seat = new Vector3(0, 0.9f, 0) },
         };

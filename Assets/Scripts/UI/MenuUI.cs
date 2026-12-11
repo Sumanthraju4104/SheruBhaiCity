@@ -142,9 +142,10 @@ namespace SheruBhai
             le.preferredHeight = 88;
             var t = UIKit.Txt(row.transform, name + "\n<size=24><color=#AAAAAA>" + desc + "</color>" + (preview != null ? "  <color=#B8A8FF>(tap to preview)</color>" : "") + "</size>", 32, Color.white, TextAnchor.MiddleLeft);
             t.supportRichText = true;
-            UIKit.Stretch(t.rectTransform, 22, 0, 340, 0);
-            var b = UIKit.Btn(row.transform, btnLabel, 26, btnColor ?? (enabled ? new Color(0.15f, 0.6f, 0.3f) : new Color(0.3f, 0.3f, 0.3f)), new Vector2(310, 66), enabled ? click : null);
-            UIKit.Place((RectTransform)b.transform, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-14, 0), new Vector2(310, 66));
+            UIKit.Stretch(t.rectTransform, 22, 0, 450, 0);
+            var b = UIKit.Btn(row.transform, btnLabel, 26, btnColor ?? (enabled ? new Color(0.15f, 0.6f, 0.3f) : new Color(0.3f, 0.3f, 0.3f)), new Vector2(430, 78), enabled ? click : null);
+            var bt = b.GetComponentInChildren<Text>(); if (bt != null) { bt.supportRichText = true; bt.horizontalOverflow = HorizontalWrapMode.Overflow; }
+            UIKit.Place((RectTransform)b.transform, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-14, 0), new Vector2(430, 78));
             b.interactable = enabled;
             if (preview != null)
             {
@@ -165,8 +166,8 @@ namespace SheruBhai
             else
             {
                 int missing = price - GameManager.Money;
-                string need = "  <color=#FF9999>Costs " + Hud.Coins(price) + " Ghop Ghop Bit Coins - need " + Hud.Coins(missing) + " more</color>";
-                Row(name, desc + need, "WATCH AD  +" + Hud.Coins(Balance.AdRewardCoins), true, WatchAd, AdOrange, preview);
+                string label = "WATCH AD  +" + Hud.Coins(Balance.AdRewardCoins) + "\n<size=19><color=#FF6B6B>Costs " + Hud.Coins(price) + "  -  need " + Hud.Coins(missing) + " more</color></size>";
+                Row(name, desc, label, true, WatchAd, new Color(0.2f, 0.17f, 0.26f), preview);
             }
         }
 
@@ -182,12 +183,12 @@ namespace SheruBhai
                 bool wearing = GameManager.OutfitIndex == i;
                 bool borrowed = GameManager.IsOutfitRented(i);
                 if (wearing && !borrowed) { Row(o.name, o.desc, "WEARING", false, null); continue; }
-                if (owned) { Row(o.name, o.desc, "WEAR", true, () => { GameManager.SetOutfit(idx); Refresh(); }, null, pv); continue; }
+                if (owned) { Row(o.name, o.desc, "WEAR", true, () => { GameManager.SetOutfit(idx); Close(); }, null, pv); continue; }
                 if (o.adWear)
                 {
                     if (borrowed) Row(o.name, o.desc + "  <color=#FFD27F>Borrowed - buy it to keep</color>", "WEARING", false, null);
                     else Row(o.name, o.desc + "  <color=#FFD27F>Try it free for 10 min</color>", "WATCH AD  WEAR 10 MIN", true,
-                        () => AdService.ShowRewarded(ok => { if (!ok) return; GameManager.WearTemp(idx); Hud.Toast("Wearing " + o.name + " for 10 minutes. Buy it to keep it!"); Refresh(); }), AdOrange, pv);
+                        () => AdService.ShowRewarded(ok => { if (!ok) return; GameManager.WearTemp(idx); Hud.Toast("Wearing " + o.name + " for 10 minutes. Buy it to keep it!"); Close(); }), AdOrange, pv);
                     if (borrowed) { }
                     // fall through to the buy row below so it can be bought for good
                 }
@@ -198,7 +199,7 @@ namespace SheruBhai
                     GameManager.SetOutfit(idx);
                     Sfx.Cash(Camera.main.transform.position);
                     Hud.Toast("You bought " + o.name + "! It is yours for good.");
-                    Refresh();
+                    Close();
                 }, pv);
             }
         }
@@ -208,7 +209,13 @@ namespace SheruBhai
         {
             overlay.SetActive(false);
             previewIdx = idx;
-            GameManager.PreviewOutfit(idx, () => { previewBar.SetActive(false); overlay.SetActive(true); Refresh(); });
+            reopenShop = true;
+            GameManager.PreviewOutfit(idx, () =>
+            {
+                previewBar.SetActive(false);
+                if (reopenShop) { overlay.SetActive(true); Refresh(); } else Close();
+                reopenShop = true;
+            });
             UpdatePreviewBar();
             previewBar.transform.SetAsLastSibling();
             previewBar.SetActive(true);
@@ -219,6 +226,7 @@ namespace SheruBhai
         Text previewText, previewBuyText;
         Button previewBuy;
         int previewIdx;
+        bool reopenShop = true;
 
         void BuildPreviewBar(Transform canvas)
         {
@@ -267,6 +275,7 @@ namespace SheruBhai
             if (GameManager.OwnedOutfits.Contains(previewIdx))
             {
                 GameManager.SetOutfit(previewIdx);
+                reopenShop = false;
                 GameManager.StopPreview();
             }
             else if (GameManager.Money >= o.price)
@@ -276,6 +285,7 @@ namespace SheruBhai
                 GameManager.SetOutfit(previewIdx);
                 Sfx.Cash(Camera.main.transform.position);
                 Hud.Toast("You bought " + o.name + "! It is yours for good.");
+                reopenShop = false;
                 GameManager.StopPreview();
             }
             else AdService.WatchForCoins(UpdatePreviewBar);
@@ -291,7 +301,7 @@ namespace SheruBhai
                 bool current = GameManager.WeaponIndex == i;
                 string stats = w.desc + "  Dmg " + w.damage + (w.pellets > 1 ? "x" + w.pellets : "") + "  Mag " + w.mag;
                 if (current) { Row(w.name, stats, "EQUIPPED", false, null); continue; }
-                if (owned) { Row(w.name, stats, "EQUIP", true, () => { GameManager.EquipWeapon(idx); Refresh(); }); continue; }
+                if (owned) { Row(w.name, stats, "EQUIP", true, () => { GameManager.EquipWeapon(idx); Close(); }); continue; }
                 PriceRow(w.name, stats, w.price, () =>
                 {
                     if (!GameManager.SpendMoney(w.price)) return;
@@ -299,7 +309,7 @@ namespace SheruBhai
                     GameManager.EquipWeapon(idx);
                     Sfx.Cash(Camera.main.transform.position);
                     Hud.Toast("You bought the " + w.name + "!");
-                    Refresh();
+                    Close();
                 });
             }
         }
@@ -314,12 +324,12 @@ namespace SheruBhai
                 PriceRow("Chai & Samosa", "Restore 40 health.", 100, () =>
                 {
                     if (!GameManager.SpendMoney(100)) return;
-                    p.health.Heal(40f); Sfx.Cash(Camera.main.transform.position); Hud.Toast("Yum! +40 health"); Refresh();
+                    p.health.Heal(40f); Sfx.Cash(Camera.main.transform.position); Hud.Toast("Yum! +40 health"); Close();
                 });
                 PriceRow("First Aid Kit", "Restore full health.", 300, () =>
                 {
                     if (!GameManager.SpendMoney(300)) return;
-                    p.health.Heal(p.health.max); Sfx.Cash(Camera.main.transform.position); Hud.Toast("Fully healed!"); Refresh();
+                    p.health.Heal(p.health.max); Sfx.Cash(Camera.main.transform.position); Hud.Toast("Fully healed!"); Close();
                 });
             }
         }
@@ -342,7 +352,7 @@ namespace SheruBhai
                         GameManager.ParkOwned();
                         Hud.Toast(def.name + " is yours! It is parked in your private garage next to the mansion.", 5f);
                         Sfx.Cash(Camera.main.transform.position);
-                        Refresh();
+                        Close();
                     });
             }
         }
@@ -373,7 +383,7 @@ namespace SheruBhai
                                     if (!ok) return;
                                     GameManager.RentVehicle(def.kind);
                                     Hud.Toast("Ad pass active! Take the " + def.name + " from " + VehicleDefs.Where(def.kind) + " for " + GameManager.RentMinutes(def.kind) + " minutes.");
-                                    Refresh();
+                                    Close();
                                 }), AdOrange);
                     }
                     PriceRow(def.name + (def.adRent ? " (own it)" : ""), stats, def.price, () =>
@@ -383,7 +393,7 @@ namespace SheruBhai
                         GameManager.ParkOwned();
                         Hud.Toast(def.name + (VehicleDefs.IsSpecial(def.kind) ? " is yours! Find it at " + VehicleDefs.Where(def.kind) + " (use your PHONE to mark it on the map)." : " is yours! It is now parked in your private garage next to the mansion."), 5f);
                         Sfx.Cash(Camera.main.transform.position);
-                        Refresh();
+                        Close();
                     });
                 }
             }
