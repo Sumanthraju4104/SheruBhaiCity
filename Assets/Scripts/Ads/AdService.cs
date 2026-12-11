@@ -16,7 +16,9 @@ namespace SheruBhai
         // Google's official sample rewarded ad unit for Android (safe to use while testing).
         public const string AndroidRewardedTest = "ca-app-pub-3940256099942544/5224354917";
         // Create a Rewarded ad unit in your AdMob account and paste its ID here for release builds.
-        public const string AndroidRewardedLive = "REPLACE_WITH_YOUR_REWARDED_AD_UNIT_ID";
+        public const string AndroidRewardedLive = "ca-app-pub-1383284536379615/2942592480";
+        // AdMob publisher ID (pub-1383284536379615). The Android App ID for the plugin settings is
+        // ca-app-pub-1383284536379615~6753844986 (Assets > Google Mobile Ads > Settings > Android App ID).
 
         public static string RewardedUnit => UseTestAds ? AndroidRewardedTest : AndroidRewardedLive;
     }
