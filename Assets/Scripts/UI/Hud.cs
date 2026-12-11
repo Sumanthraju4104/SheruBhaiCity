@@ -203,7 +203,7 @@ namespace SheruBhai
 
         void BuildPhone(Transform ct)
         {
-            var pb = UIKit.Btn(ct, "PHONE", 20, new Color(0.15f, 0.55f, 0.55f, 0.95f), new Vector2(210, 46), () => TogglePhone());
+            var pb = UIKit.Btn(ct, "Summon Vehicle", 20, new Color(0.15f, 0.55f, 0.55f, 0.95f), new Vector2(210, 46), () => TogglePhone());
             UIKit.Place((RectTransform)pb.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(24, -322), new Vector2(210, 46));
             phoneBtnObj = pb.gameObject;
             var label = pb.GetComponentInChildren<Text>();
@@ -927,7 +927,8 @@ namespace SheruBhai
                 {
                     fuelFill.anchorMax = new Vector2(Mathf.Clamp01(dv.fuel), 1f);
                     fuelFillImg.color = dv.fuel < 0.2f ? new Color(1f, 0.2f, 0.15f) : new Color(1f, 0.65f, 0.1f);
-                    fuelText.text = "FUEL" + (GameManager.FuelCans > 0 ? "   (cans: " + GameManager.FuelCans + ")" : "");
+                    fuelText.text = "FUEL" + (GameManager.FuelCans > 0 ? "   (cans: " + GameManager.FuelCans + ")" : "")
+                        + (dv.fuel < 0.2f ? "   STATION " + Mathf.RoundToInt(Util.FlatDist(dv.transform.position, World.FuelPump)) + " m" : "");
                 }
             }
             tuneBtnObj.SetActive(tunable);

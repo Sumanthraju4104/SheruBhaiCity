@@ -53,6 +53,7 @@ namespace SheruBhai
                 Yaw = Mathf.LerpAngle(Yaw, veh.transform.eulerAngles.y, 1f - Mathf.Exp(-2f * Time.deltaTime));
 
             bool fpp = FirstPerson && veh != null && !PreviewMode;
+            UpdateCockpit(fpp && veh != null && !veh.def.open && !veh.IsHeli && !veh.IsBoat ? veh : null);
             var gcam = GetComponent<Camera>();
             gcam.fieldOfView = Mathf.Lerp(gcam.fieldOfView, fpp ? 78f : 62f, 1f - Mathf.Exp(-8f * Time.unscaledDeltaTime));
             if (veh != null && veh.def.open && pc.rig != null && pc.rig.root != null && pc.rig.root.gameObject.activeSelf == fpp)
@@ -87,6 +88,70 @@ namespace SheruBhai
 
             transform.position = desired;
             transform.rotation = Quaternion.LookRotation(focus - desired);
+        }
+
+        // ---- first person in a closed car: hide the car's own body (no tyres / big bonnet in the way) and
+        //      show just a small bonnet sliver and a steering wheel, so the whole road ahead stays visible ----
+        Vehicle cockpitVeh;
+        readonly System.Collections.Generic.List<Renderer> hiddenRenderers = new System.Collections.Generic.List<Renderer>();
+        Transform cockpit, wheelPivot;
+
+        void UpdateCockpit(Vehicle v)
+        {
+            if (v != cockpitVeh)
+            {
+                foreach (var r in hiddenRenderers) if (r != null) r.enabled = true;     // give the previous car its body back
+                hiddenRenderers.Clear();
+                cockpitVeh = v;
+                if (v != null)
+                {
+                    foreach (var r in v.GetComponentsInChildren<Renderer>())
+                        if (r.enabled) { hiddenRenderers.Add(r); r.enabled = false; }
+                    if (cockpit == null) BuildCockpit();
+                    var paint = v.body.Count > 0 && v.body[0] != null && v.body[0].sharedMaterial != null ? v.body[0].sharedMaterial.color : new Color(0.3f, 0.3f, 0.35f);
+                    foreach (var r in cockpit.GetComponentsInChildren<Renderer>(true))
+                        if (r.name == "Bonnet") r.material.color = paint;
+                }
+            }
+            if (cockpit != null)
+            {
+                cockpit.gameObject.SetActive(v != null);
+                if (v != null && wheelPivot != null)
+                    wheelPivot.localRotation = Quaternion.Euler(25f, 0f, 0f) * Quaternion.Euler(0f, 0f, -v.SteerVis * 1.8f);
+            }
+        }
+
+        void BuildCockpit()
+        {
+            var dark = new Color(0.07f, 0.07f, 0.09f);
+            cockpit = new GameObject("FppCockpit").transform;
+            cockpit.SetParent(transform, false);
+            // small bonnet sliver at the very bottom of the view
+            var bonnet = Prim.Box(cockpit, new Vector3(0, -0.8f, 1.9f), new Vector3(1.5f, 0.06f, 1.2f), Color.gray, false, 0.9f, 0.6f);
+            bonnet.name = "Bonnet";
+            bonnet.transform.localRotation = Quaternion.Euler(-4f, 0f, 0f);
+            // low dashboard edge
+            Prim.Box(cockpit, new Vector3(0, -0.66f, 0.9f), new Vector3(1.9f, 0.18f, 0.35f), dark, false, 0.4f);
+            // steering wheel: a ring of small blocks with a hub and spokes
+            wheelPivot = new GameObject("Wheel").transform;
+            wheelPivot.SetParent(cockpit, false);
+            wheelPivot.localPosition = new Vector3(0, -0.34f, 0.7f);
+            const float R = 0.16f;
+            for (int i = 0; i < 16; i++)
+            {
+                float a = i * Mathf.PI * 2f / 16f;
+                var seg = Prim.Box(wheelPivot, new Vector3(Mathf.Cos(a) * R, Mathf.Sin(a) * R, 0), new Vector3(0.07f, 0.04f, 0.04f), dark, false, 0.3f);
+                seg.transform.localRotation = Quaternion.Euler(0, 0, a * Mathf.Rad2Deg + 90f);
+            }
+            Prim.Box(wheelPivot, Vector3.zero, new Vector3(0.09f, 0.09f, 0.05f), new Color(0.75f, 0.75f, 0.8f), false, 0.9f, 1f);
+            for (int i = 0; i < 3; i++)
+            {
+                var sp = Prim.Box(wheelPivot, Vector3.zero, new Vector3(R * 2f, 0.025f, 0.025f), dark, false, 0.3f);
+                sp.transform.localRotation = Quaternion.Euler(0, 0, i * 60f + 30f);
+            }
+            // never block shots or the camera's own sweeps
+            foreach (var c in cockpit.GetComponentsInChildren<Collider>()) Destroy(c);
+            cockpit.gameObject.SetActive(false);
         }
     }
 }

@@ -169,9 +169,14 @@ namespace SheruBhai
                     float dist = 4f + speed * 0.8f;
                     if (Physics.BoxCast(origin, new Vector3(0.9f, 0.5f, 0.3f), transform.forward, out var hit, transform.rotation, dist, ~(1 << Layers.Minimap), QueryTriggerInteraction.Ignore))
                     {
-                        senseBlocked = true;
-                        senseFactor = Mathf.Clamp01((hit.distance - 1.5f) / 5f);
-                        blocker = hit.collider.GetComponentInParent<TrafficAI>();
+                        // gentle slopes (bridge ramps, kerbs) are not obstacles
+                        bool gentleSlope = hit.normal.y > 0.8f && hit.collider.GetComponentInParent<Health>() == null;
+                        if (!gentleSlope)
+                        {
+                            senseBlocked = true;
+                            senseFactor = Mathf.Clamp01((hit.distance - 1.5f) / 5f);
+                            blocker = hit.collider.GetComponentInParent<TrafficAI>();
+                        }
                     }
                 }
                 blocked = senseBlocked;

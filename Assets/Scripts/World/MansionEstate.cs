@@ -63,7 +63,10 @@ namespace SheruBhai
             float gh = 5.2f;                                           // half width of the gate opening
             WallRun(EstateX0, EstateZ1, Gate.x - gh, EstateZ1);        // north wall, west of the gate
             WallRun(Gate.x + gh, EstateZ1, EstateX1, EstateZ1);        // north wall, east of the gate
-            WallRun(EstateX0, EstateZ0, EstateX1, EstateZ0);           // south wall
+            float lg = LakeGateX;                                      // small gate in the south wall, straight down to the lake pier
+            WallRun(EstateX0, EstateZ0, lg - 2.6f, EstateZ0);          // south wall, west of the small gate
+            WallRun(lg + 2.6f, EstateZ0, EstateX1, EstateZ0);          // south wall, east of the small gate
+            LakeGate();
             WallRun(EstateX0, EstateZ0, EstateX0, EstateZ1);           // west wall
             WallRun(EstateX1, EstateZ0, EstateX1, EstateZ1);           // east wall
         }
@@ -250,7 +253,14 @@ namespace SheruBhai
 
             // ---- shell
             Prim.Box(root, c + new Vector3(0, 0.05f, MZ), new Vector3(2 * IW, 0.1f, DEP), new Color(0.45f, 0.3f, 0.18f), true, 0.6f);
-            Prim.Box(root, c + new Vector3(0, H / 2, BZ - 0.3f), new Vector3(2 * IW + 1.2f, H, t), white, true, 0.3f);              // back wall
+            // back wall, with a door on the right-hand side that leads out to the garden, the lake gate and the pier
+            WallBox(c, -IW - 0.6f, 5.5f, 0, H, BZ - 0.3f, t, white);
+            WallBox(c, 8.5f, IW + 0.6f, 0, H, BZ - 0.3f, t, white);
+            WallBox(c, 5.5f, 8.5f, 3.6f, H, BZ - 0.3f, t, white);
+            Deco(c + new Vector3(7f, 3.7f, BZ - 0.62f), new Vector3(3.4f, 0.2f, 0.1f), Gold, 0.9f, 1f);
+            foreach (float dx in new[] { 5.4f, 8.6f }) Deco(c + new Vector3(dx, 1.8f, BZ - 0.62f), new Vector3(0.2f, 3.6f, 0.1f), Gold, 0.9f, 1f);
+            Prim.WallText(root, "TO THE LAKE & BOAT", c + new Vector3(7f, 4.4f, BZ - 0.66f), 0.4f, Gold, Vector3.back);
+            Deco(c + new Vector3(7f, 0.045f, BZ - 1.2f), new Vector3(3.4f, 0.04f, 1.2f), new Color(0.85f, 0.83f, 0.8f), 0.4f);
             foreach (float s in new[] { -1f, 1f })
                 Prim.Box(root, c + new Vector3(s * WX, H / 2, MZ), new Vector3(t, H, DEP + 1.2f), white, true, 0.3f);                // side walls
             // front wall: ground-floor door and a balcony door on the first floor
@@ -365,7 +375,7 @@ namespace SheruBhai
                     Deco(c + new Vector3(-IW + 0.26f, py, pz), new Vector3(0.06f, 1.4f, 2.1f), artCols[i + (py > 5f ? 2 : 0)], 0.3f);
                     if (py < 5f)
                     {
-                        float x = (i == 0 ? -1f : 1f) * 8f;
+                        float x = i == 0 ? -8f : 12f;                      // (the right-hand one is moved clear of the back door)
                         Deco(c + new Vector3(x, py, BZ + 0.2f), new Vector3(2.4f, 1.7f, 0.1f), Gold, 0.9f, 1f);
                         Deco(c + new Vector3(x, py, BZ + 0.26f), new Vector3(2.1f, 1.4f, 0.06f), artCols[i], 0.3f);
                     }

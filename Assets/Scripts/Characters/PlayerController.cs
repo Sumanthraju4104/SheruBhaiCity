@@ -29,7 +29,7 @@ namespace SheruBhai
         bool swimming;                 // kept for the animators (never true now)
         string drownReason;
 
-        bool InWater(Vector3 p) { return World.InSea(p) || (World.InPond(p, 0f) && !World.OnDock(p)); }
+        bool InWater(Vector3 p) { return World.InSea(p) || ((World.InPond(p, 0f) || World.InCanal(p, 0f)) && !World.OnDock(p) && !World.OnPier(p) && !World.OnBridge(p)); }
 
         bool UpdateSwim()
         {
@@ -53,7 +53,13 @@ namespace SheruBhai
         /// <summary>Nearest dry spot to a boat on the water, and how far it is.</summary>
         static float ShoreDistance(Vector3 boat, out Vector3 shore)
         {
-            if (World.InSea(boat) || !World.InPond(boat, -2f))
+            if (World.InCanal(boat, -1f) && !World.InSea(boat) && !World.InPond(boat, -2f))
+            {
+                // in the canal: step out onto the nearest bank
+                float side = boat.z >= World.CanalZ ? 1f : -1f;
+                shore = new Vector3(boat.x, 0.05f, World.CanalZ + side * (World.CanalHalf + 1.8f));
+            }
+            else if (World.InSea(boat) || !World.InPond(boat, -2f))
             {
                 float lim = World.Bound - 2f;
                 shore = new Vector3(Mathf.Clamp(boat.x, -lim, lim), 0.05f, Mathf.Clamp(boat.z, -lim, lim));

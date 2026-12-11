@@ -85,6 +85,7 @@ namespace SheruBhai
             GarageBuilding();
             DenBuilding();
             Pond();
+            Canal();
             Houses();
             Trees();
             Flowers();

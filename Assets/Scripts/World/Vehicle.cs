@@ -33,6 +33,7 @@ namespace SheruBhai
         public bool IsHeli { get { return def.kind == VehicleKind.Helicopter; } }
         public bool IsBoat { get { return def.kind == VehicleKind.SpeedBoat; } }
         public float Agl { get { return agl; } }
+        public float SteerVis { get { return steerVis; } }
         public float RotorSpeed { get { return rotorSpeed; } }
         float agl, rotorSpeed, hover, rollVis, nextHonk, nextSeaToast;
         Transform vis;
@@ -132,9 +133,9 @@ namespace SheruBhai
                 else if (Mathf.Abs(throttle) > 0.05f)
                 {
                     fuel = Mathf.Max(0f, fuel - dt / 300f * (GameInput.Nitro ? 2f : 1f));
-                    if (fuel <= 0f) { fuelWarn = 3; Hud.Toast("OUT OF FUEL! Buy fuel at the Fuel Station (or carry a fuel can).", 5f); }
-                    else if (fuel < 0.08f && fuelWarn < 2) { fuelWarn = 2; Hud.Toast("Fuel almost empty! Go to the Fuel Station now!", 4f); }
-                    else if (fuel < 0.2f && fuelWarn < 1) { fuelWarn = 1; Hud.Toast("Fuel is low - go to the Fuel Station to refill.", 4f); }
+                    if (fuel <= 0f) { fuelWarn = 3; Hud.Toast("OUT OF FUEL! You can buy fuel right here - press the button on screen, no need to tow it to the station. Fuel Station: " + GameManager.FuelDirections(transform), 7f); }
+                    else if (fuel < 0.08f && fuelWarn < 2) { fuelWarn = 2; Hud.Toast("Fuel almost empty! Fuel Station: " + GameManager.FuelDirections(transform), 5f); }
+                    else if (fuel < 0.2f && fuelWarn < 1) { fuelWarn = 1; Hud.Toast("Fuel is low. Fuel Station: " + GameManager.FuelDirections(transform), 5f); }
                 }
                 if (fuel > 0.25f) fuelWarn = 0;
             }
@@ -178,13 +179,13 @@ namespace SheruBhai
             {
                 // the speedboat stays inside the pond
                 // boats stay on the water: the pond, or the open sea around the village (up to the sea limit)
-                if (!(World.InPond(np, 3f) || World.InSea(np)))
+                if (!(World.InPond(np, 3f) || World.InSea(np) || World.InCanal(np, 1f)))
                 {
                     np = pos; curSpeed *= -0.25f;
                     if (driver != null && Time.time > nextSeaToast) { nextSeaToast = Time.time + 4f; Hud.Toast("Stay on the water - turn back!", 2f); }
                 }
             }
-            else if (World.InPond(np, -1f) && !World.InPond(pos, -1f))
+            else if ((World.InPond(np, -1f) && !World.InPond(pos, -1f)) || (World.InCanal(np, -1f) && !World.OnBridge(np) && !World.InCanal(pos, -1f)))
             {
                 np = pos; curSpeed = 0f;   // road vehicles never drive into the pond
                 if (driver != null && Time.time > nextSeaToast) { nextSeaToast = Time.time + 4f; Hud.Toast("That is water - use the speedboat!", 2f); }
@@ -277,7 +278,7 @@ namespace SheruBhai
             float vyTarget = up * 9f * Mathf.Clamp01((rotorSpeed - 0.5f) * 3f);      // the rotor must spin up before it can lift
             if (agl > 0.15f && (!pilot || (up == 0f && rotorSpeed < 0.5f))) vyTarget = -6f;   // nobody flying it: settle down
             hover = Mathf.MoveTowards(hover, vyTarget, 14f * dt);
-            bool overWater = World.InSea(pos) || World.InPond(pos, 0f);
+            bool overWater = World.InSea(pos) || World.InPond(pos, 0f) || World.InCanal(pos, 0f);
             float floorY = overWater ? 4f : gy;          // no landing on water: it hovers above the surface
             if (overWater && pilot && up < 0f && pos.y < floorY + 0.6f && Time.time > nextSeaToast)
             { nextSeaToast = Time.time + 4f; Hud.Toast("You can't land on water - fly over land to land.", 3f); }

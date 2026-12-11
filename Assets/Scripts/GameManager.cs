@@ -397,6 +397,36 @@ namespace SheruBhai
             Hud.Toast("Tank filled! Paid " + Hud.Coins(cost) + " Ghop Ghop Bit Coins");
         }
 
+        public const int DeliveryPrice = 300;
+        const float DeliveryAmount = 0.5f;
+
+        /// <summary>Directions to the fuel station relative to where the vehicle is facing, e.g. "230 m away - straight ahead".</summary>
+        public static string FuelDirections(Transform t)
+        {
+            Vector3 to = World.FuelPump - t.position; to.y = 0f;
+            int dist = Mathf.RoundToInt(to.magnitude);
+            if (dist < 12) return "you are at the Fuel Station";
+            Vector3 f = t.forward; f.y = 0f;
+            float a = Vector3.SignedAngle(f, to, Vector3.up);
+            string dir = Mathf.Abs(a) < 30f ? "straight ahead" : Mathf.Abs(a) > 150f ? "behind you - turn around" : Mathf.Abs(a) > 100f ? (a > 0 ? "back to your right" : "back to your left") : a > 0 ? "to your right" : "to your left";
+            return dist + " m away, " + dir + " (orange marker on the map)";
+        }
+
+        /// <summary>Emergency fuel brought to the stranded vehicle: costs more than the station but needs no trip. A carried can is used first.</summary>
+        public static void BuyFuelHere(Vehicle v)
+        {
+            if (v == null || !v.UsesFuel) return;
+            if (FuelCans > 0)
+            {
+                FuelCans--; v.fuel = Mathf.Min(1f, v.fuel + FuelCanAmount); Save();
+                Hud.Toast("Poured a fuel can into the tank (" + FuelCans + " left). You can drive again!");
+                return;
+            }
+            if (!SpendMoney(DeliveryPrice)) { Hud.Toast("Fuel delivery costs " + Hud.Coins(DeliveryPrice) + " Ghop Ghop Bit Coins - you need more coins. Watch an ad in the menu for free coins!", 4f); return; }
+            v.fuel = Mathf.Min(1f, v.fuel + DeliveryAmount);
+            Hud.Toast("Fuel delivered to your vehicle! Half a tank added for " + Hud.Coins(DeliveryPrice) + ".", 3.5f);
+        }
+
         public static void BuyFuelCan()
         {
             if (FuelCans >= MaxFuelCans) { Hud.Toast("You can carry only " + MaxFuelCans + " fuel cans."); return; }
@@ -416,7 +446,7 @@ namespace SheruBhai
                     FuelCans--; v.fuel = Mathf.Min(1f, v.fuel + FuelCanAmount); Save();
                     Hud.Toast("Poured a fuel can into the " + v.def.name + " (" + FuelCans + " left).");
                 }
-                else if (v.fuel <= 0f) Hud.Toast("This vehicle is out of fuel! Buy a fuel can at the Fuel Station.", 4f);
+                else if (v.fuel <= 0f) Hud.Toast("This vehicle is out of fuel! Get in and press the button to buy fuel right here (" + Hud.Coins(DeliveryPrice) + "), or go to the Fuel Station: " + FuelDirections(v.transform), 6f);
             }
             Player.EnterVehicle(v);
         }
@@ -738,6 +768,11 @@ namespace SheruBhai
                         int cost = Mathf.Max(1, Mathf.CeilToInt((1f - dv.fuel) * FuelFullPrice));
                         prompt = "REFUEL  " + Hud.Coins(cost);
                         pendingAction = () => RefuelVehicle(dv);
+                    }
+                    else if (dv.UsesFuel && dv.fuel <= 0f && (FuelCans > 0 || Money >= DeliveryPrice))
+                    {
+                        prompt = FuelCans > 0 ? "USE FUEL CAN (" + FuelCans + ")" : "BUY FUEL HERE  " + Hud.Coins(DeliveryPrice);
+                        pendingAction = () => BuyFuelHere(dv);
                     }
                     else
                     {

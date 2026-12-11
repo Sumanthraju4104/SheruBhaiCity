@@ -27,8 +27,8 @@ namespace SheruBhai
         /// <summary>Spots Sheru cannot walk onto: the pond (a little before the water starts) and the open sea. The dock is fine.</summary>
         public static bool WalkBlocked(Vector3 p)
         {
-            if (OnDock(p)) return false;
-            return InPond(p, -1f) || InSea(p);
+            if (OnDock(p) || OnPier(p) || OnBridge(p)) return false;
+            return InPond(p, -1f) || InSea(p) || InCanal(p, -1f);
         }
         /// <summary>Open water outside the land, up to the sea limit.</summary>
         public static bool InSea(Vector3 p)
