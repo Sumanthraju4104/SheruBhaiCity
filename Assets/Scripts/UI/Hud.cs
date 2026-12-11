@@ -461,7 +461,8 @@ namespace SheruBhai
                 ("HYENA DEN", World.Den, new Color(1f, 0.3f, 0.25f)),
                 ("PLAZA", new Vector3(0, 0, 0), Color.white),
                 ("STUNT PARK", World.StuntPark, new Color(1f, 0.6f, 0.2f)),
-                ("POND", new Vector3(70, 0, -55), new Color(0.6f, 0.85f, 1f)),
+                ("POND", World.PondCenter, new Color(0.6f, 0.85f, 1f)),
+                ("FUEL STATION", World.FuelPump, new Color(1f, 0.6f, 0.1f)),
                 ("HELIPAD", World.Helipad, new Color(1f, 0.85f, 0.3f)),
                 ("SEA DOCK", new Vector3(World.Bound - 6f, 0, World.SeaDock.z), new Color(0.6f, 0.85f, 1f)),
             };
@@ -720,6 +721,17 @@ namespace SheruBhai
             nb.raycastTarget = false;
             UIKit.Place(nb.rectTransform, new Vector2(1, 0), new Vector2(0.5f, 0.5f), new Vector2(-190, 475), new Vector2(260, 22));
             nitroBarObj = nb.gameObject;
+            var fb = UIKit.RoundBox(g, "FuelBar", new Color(0.05f, 0.05f, 0.1f, 0.85f));
+            fb.raycastTarget = false;
+            UIKit.Place(fb.rectTransform, new Vector2(1, 0), new Vector2(0.5f, 0.5f), new Vector2(-190, 450), new Vector2(260, 22));
+            fuelBarObj = fb.gameObject;
+            var ff = UIKit.RoundBox(fb.transform, "Fill", new Color(1f, 0.65f, 0.1f));
+            ff.raycastTarget = false;
+            UIKit.Stretch(ff.rectTransform);
+            fuelFill = ff.rectTransform; fuelFillImg = ff;
+            fuelText = UIKit.Txt(fb.transform, "FUEL", 15, Color.white);
+            fuelText.raycastTarget = false;
+            UIKit.Stretch(fuelText.rectTransform);
             // camera switch: TPP <-> FPP
             var cv = UIKit.Btn(g, "", 18, new Color(0.25f, 0.2f, 0.45f, 0.85f), new Vector2(80, 80), () => { CameraRig.FirstPerson = !CameraRig.FirstPerson; }, true);
             UIKit.Place((RectTransform)cv.transform, new Vector2(1, 1), new Vector2(0.5f, 0.5f), new Vector2(-64, -470), new Vector2(80, 80));
@@ -888,7 +900,10 @@ namespace SheruBhai
         }
 
         GameObject nitroBtnObj, brakeObj, upObj, downObj, nitroBarObj, tuneBtnObj, tunePanel;
-        RectTransform nitroFill;
+        RectTransform nitroFill, fuelFill;
+        GameObject fuelBarObj;
+        Image fuelFillImg;
+        Text fuelText;
         Text[] tuneTexts;
         bool tuneOpen;
 
@@ -905,6 +920,16 @@ namespace SheruBhai
             speedText.text = dv != null ? Mathf.RoundToInt(dv.Speed * 3.6f) + " Km/h" : "";
             nitroBarObj.SetActive(dv != null && !heli);
             upObj.SetActive(heli); downObj.SetActive(heli);
+            if (fuelBarObj != null)
+            {
+                fuelBarObj.SetActive(dv != null && dv.UsesFuel);
+                if (dv != null && dv.UsesFuel)
+                {
+                    fuelFill.anchorMax = new Vector2(Mathf.Clamp01(dv.fuel), 1f);
+                    fuelFillImg.color = dv.fuel < 0.2f ? new Color(1f, 0.2f, 0.15f) : new Color(1f, 0.65f, 0.1f);
+                    fuelText.text = "FUEL" + (GameManager.FuelCans > 0 ? "   (cans: " + GameManager.FuelCans + ")" : "");
+                }
+            }
             tuneBtnObj.SetActive(tunable);
             if (!tunable) tuneOpen = false;
             tunePanel.SetActive(tuneOpen);

@@ -26,6 +26,10 @@ namespace SheruBhai
         public Material[] bodyOrig, rimOrig;
         public Transform rotor, tailRotor;
         public float nitro = 1f;
+        /// <summary>Fuel tank 0..1. Full tank = about 5 minutes of constant driving. Cars, bikes and the tractor use fuel (not the boat or helicopter).</summary>
+        public float fuel = 1f;
+        public bool UsesFuel { get { return !IsHeli && !IsBoat; } }
+        int fuelWarn;
         public bool IsHeli { get { return def.kind == VehicleKind.Helicopter; } }
         public bool IsBoat { get { return def.kind == VehicleKind.SpeedBoat; } }
         public float Agl { get { return agl; } }
@@ -116,8 +120,22 @@ namespace SheruBhai
 
             if (IsHeli) { HeliStep(dt, throttle, steer); return; }
 
+            // fuel: burns while the player drives with the pedal down; an empty tank means no power until refilled
+            if (!aiControlled && driver != null && UsesFuel)
+            {
+                if (fuel <= 0f) throttle = 0f;
+                else if (Mathf.Abs(throttle) > 0.05f)
+                {
+                    fuel = Mathf.Max(0f, fuel - dt / 300f * (GameInput.Nitro ? 2f : 1f));
+                    if (fuel <= 0f) { fuelWarn = 3; Hud.Toast("OUT OF FUEL! Buy fuel at the Fuel Station (or carry a fuel can).", 5f); }
+                    else if (fuel < 0.08f && fuelWarn < 2) { fuelWarn = 2; Hud.Toast("Fuel almost empty! Go to the Fuel Station now!", 4f); }
+                    else if (fuel < 0.2f && fuelWarn < 1) { fuelWarn = 1; Hud.Toast("Fuel is low - go to the Fuel Station to refill.", 4f); }
+                }
+                if (fuel > 0.25f) fuelWarn = 0;
+            }
+
             // nitro: hold the NITRO button to burn the meter for a burst of speed; it refills slowly
-            bool nitroOn = !aiControlled && driver != null && !GameManager.MenuOpen && GameInput.Nitro && nitro > 0.02f && throttle > -0.1f;
+            bool nitroOn = !aiControlled && driver != null && !GameManager.MenuOpen && GameInput.Nitro && nitro > 0.02f && throttle > -0.1f && (!UsesFuel || fuel > 0f);
             if (nitroOn) { nitro = Mathf.Max(0f, nitro - dt * 0.25f); boostUntil = Mathf.Max(boostUntil, Time.time + 0.12f); }
             else if (driver != null) nitro = Mathf.Min(1f, nitro + dt * 0.06f);
 

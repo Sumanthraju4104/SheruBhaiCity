@@ -79,7 +79,7 @@ namespace SheruBhai
     /// <summary>
     /// Village traffic. Vehicles drive along the road network, choosing a new road at every crossing (left-hand
     /// driving), slow down behind anything in front of them (cars, tractors, villagers, Sheru) and break deadlocks.
-    /// Vehicles far from Sheru are switched off by the Streamer; the ones nearby sense obstacles a few times a second.
+    /// Vehicles slow down behind obstacles and a jammed queue is cleared by removing its first vehicle.
     /// </summary>
     public class TrafficAI : MonoBehaviour
     {
@@ -162,10 +162,8 @@ namespace SheruBhai
             bool blocked = false;
             if (Time.time >= ignoreUntil)
             {
-                // look ahead only a few times a second (not every frame)
-                if (Time.time >= nextSense)
+                // look ahead every frame
                 {
-                    nextSense = Time.time + 0.1f + Random.value * 0.05f;
                     senseBlocked = false; senseFactor = 1f; blocker = null;
                     Vector3 origin = transform.position + Vector3.up * 0.9f + transform.forward * sensorOffset;
                     float dist = 4f + speed * 0.8f;
@@ -329,8 +327,6 @@ namespace SheruBhai
             ai.kind = spec.kind; ai.tint = spec.tint;
             ai.sensorOffset = spec.kind == VehicleKind.CivBike ? 1.6f : spec.kind == VehicleKind.CivTractor ? 2.4f : 2.5f;
             ai.cruise = spec.kind == VehicleKind.CivCar ? 0.8f : 0.9f;
-            // only the vehicles around Sheru exist; once one is stolen it is left alone
-            Streamer.Add(v.gameObject, 150f, 175f, () => v != null && v.aiControlled);
         }
     }
 }

@@ -6,7 +6,7 @@ namespace SheruBhai
     public static partial class World
     {
         public static readonly Vector3 StuntPark = new Vector3(170, 0, 165);
-        public static readonly Vector3 PondCenter = new Vector3(70, 0, -55);
+        public static readonly Vector3 PondCenter = new Vector3(90, 0, -96);
         /// <summary>Half-width (x) and half-depth (z) of the oval pond.</summary>
         public static readonly Vector2 PondRadius = new Vector2(27f, 21f);
         /// <summary>How far boats and the helicopter may go out to sea (square, centred on the village).</summary>
@@ -51,7 +51,7 @@ namespace SheruBhai
             for (float x = 0; x <= 10f; x += 2.5f)
                 foreach (float z in new[] { -1.4f, 1.4f })
                     Prim.Box(root, d + new Vector3(x, 0.15f, z), new Vector3(0.25f, 0.9f, 0.25f), dark, false, 0.1f);
-            Prim.Label(root, "BOAT DOCK", d + new Vector3(-1.5f, 2.6f, 0), 0.9f, gold, 90f);
+            Prim.Board(root, d + new Vector3(-2.5f, 0f, 3.0f), Vector3.left, 2.6f, 0.9f, "BOAT DOCK", gold, true);
             var boat = VehicleBuilder.Spawn(VehicleDefs.Boat, PondCenter + new Vector3(-PondRadius.x + 8f, 0.05f, 3.5f), 90f);
             boat.transform.SetParent(root, true);
             Blip.Add(boat.transform, new Color(0.2f, 0.8f, 1f), 7f);
@@ -63,7 +63,7 @@ namespace SheruBhai
             foreach (float z in new[] { SeaDock.z - 1.9f, SeaDock.z + 1.9f })
                 for (float x = Bound - 11f; x <= Bound - 1f; x += 5f)
                     Prim.Box(root, new Vector3(x, 0.4f, z), new Vector3(0.25f, 1.2f, 0.25f), dark, false, 0.1f);
-            Prim.Label(root, "SEA DOCK\nBOATS GO OUT TO SEA", new Vector3(Bound - 6f, 3.2f, SeaDock.z - 3f), 0.7f, gold, 180f);
+            Prim.Board(root, new Vector3(Bound - 14f, 0f, SeaDock.z - 4f), Vector3.left, 3.6f, 1.2f, "SEA DOCK\nBOATS GO OUT TO SEA", gold, true);
             var seaBoat = VehicleBuilder.Spawn(VehicleDefs.Boat, SeaDock, 90f);
             seaBoat.transform.SetParent(root, true);
             SpecialVehicles[VehicleKind.SpeedBoat] = seaBoat;
@@ -82,9 +82,10 @@ namespace SheruBhai
             SpecialVehicles[VehicleKind.Helicopter] = heli;
             // tall light beams and signs so both can be spotted from far away
             Prim.Glow(PrimitiveType.Cylinder, root, Helipad + new Vector3(0, 25f, 0), new Vector3(0.8f, 25f, 0.8f), new Color(1f, 0.8f, 0.2f), 2.2f);
-            Prim.Label(root, "SHERU HELICOPTER", Helipad + new Vector3(0, 7f, 0), 1.2f, gold).AddComponent<Billboard>();
+            foreach (var o in new[] { Vector3.back, Vector3.left, Vector3.forward, Vector3.right })
+                Prim.Board(root, Helipad + o * 11f, o, 3.4f, 0.9f, "SHERU HELICOPTER", gold);
             Prim.Glow(PrimitiveType.Cylinder, root, SeaDock + new Vector3(0, 18f, 0), new Vector3(0.6f, 18f, 0.6f), new Color(0.2f, 0.9f, 1f), 2.2f);
-            Prim.Label(root, "SHERU SPEEDBOAT", SeaDock + new Vector3(0, 5f, 0), 1.0f, gold).AddComponent<Billboard>();
+            Prim.Board(root, new Vector3(Bound - 14f, 0f, SeaDock.z + 4f), Vector3.left, 3.4f, 0.9f, "SHERU SPEEDBOAT", gold, true);
             Blip.Add(heli.transform, new Color(1f, 0.8f, 0.2f), 7f);
         }
 
@@ -97,6 +98,7 @@ namespace SheruBhai
             Vector3 center = alongX ? new Vector3(mid, 0.031f, fixedCoord) : new Vector3(fixedCoord, 0.031f, mid);
             Vector3 size = alongX ? new Vector3(len, 0.06f, width) : new Vector3(width, 0.06f, len);
             Prim.Box(root, center, size, asphalt, false, 0.05f);
+            roadRects.Add(alongX ? new Rect(lo, fixedCoord - width / 2f, len, width) : new Rect(fixedCoord - width / 2f, lo, width, len));
             for (float t = lo + 8; t < hi - 8; t += 16f)
             {
                 Vector3 p = alongX ? new Vector3(t, 0.07f, fixedCoord) : new Vector3(fixedCoord, 0.07f, t);
@@ -351,9 +353,9 @@ namespace SheruBhai
             Deco(new Vector3(170, 7.2f, 129), new Vector3(41f, 1.4f, 0.4f), new Color(0.12f, 0.12f, 0.16f), 0.6f, 0.5f);
             Prim.Glow(PrimitiveType.Cube, root, new Vector3(170, 8.0f, 128.75f), new Vector3(41f, 0.15f, 0.1f), orange, 2.6f);
             Prim.Glow(PrimitiveType.Cube, root, new Vector3(170, 6.4f, 128.75f), new Vector3(41f, 0.15f, 0.1f), gold, 2.2f);
-            Prim.Label(root, "STUNT PARK", new Vector3(170, 7.2f, 128.7f), 1.4f, gold, 180f);
-            Prim.Label(root, "BOOST  >  RAMP  >  FIRE RING", new Vector3(170, 5.2f, 128.7f), 0.5f, Color.white, 180f);
-            Prim.Label(root, "STUNT PARK  >", new Vector3(140, 2.4f, 121f), 0.8f, gold, 90f);
+            Prim.WallText(root, "STUNT PARK", new Vector3(170, 7.2f, 128.78f), 1.2f, gold, Vector3.back);
+            Prim.WallText(root, "BOOST  >  RAMP  >  FIRE RING", new Vector3(170, 6.65f, 128.78f), 0.3f, Color.white, Vector3.back);
+            Prim.Board(root, new Vector3(140f, 0f, 118.5f), Vector3.forward, 3.4f, 1.0f, "STUNT PARK\nENTRANCE AHEAD", gold);
             PointLight(new Vector3(170, 9f, 135), new Color(1f, 0.85f, 0.7f), 30f, 2f);
             PointLight(new Vector3(170, 9f, 180), new Color(0.8f, 0.9f, 1f), 30f, 2f);
 

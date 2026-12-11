@@ -176,6 +176,18 @@ namespace SheruBhai
             }
             float aimPitch = Mathf.Clamp((pitch - 12f) * 0.8f, -25f, 20f);
             Vector3 dir = Quaternion.Euler(aimPitch, CameraRig.Yaw, 0) * Vector3.forward;
+            // gentle aim assist: if a villager (or any non-friend) is close to the line of fire, snap onto them
+            Health pick = null; float bestAng = 7f;
+            foreach (var h in Health.All)
+            {
+                if (h == null || h.IsDead || h.team == Team.Sheru || h.transform.IsChildOf(transform)) continue;
+                Vector3 to = h.AimPoint - origin;
+                float d = to.magnitude;
+                if (d < 1.5f || d > 40f) continue;
+                float ang = Vector3.Angle(dir, to);
+                if (ang < bestAng) { bestAng = ang; pick = h; }
+            }
+            if (pick != null) { onTarget = true; return pick.AimPoint; }
             return origin + dir * 40f;
         }
 

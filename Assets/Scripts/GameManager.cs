@@ -345,6 +345,7 @@ namespace SheruBhai
             bool firstRun = !PlayerPrefs.HasKey("sb_money");
             Money = PlayerPrefs.GetInt("sb_money", Balance.StartMoney);
             if (firstRun) { Save(); joinBonusPending = true; }
+            FuelCans = Mathf.Clamp(PlayerPrefs.GetInt("sb_cans", 0), 0, MaxFuelCans);
             OutfitIndex = Mathf.Clamp(PlayerPrefs.GetInt("sb_outfit", 0), 0, Outfits.All.Length - 1);
             WeaponIndex = Mathf.Clamp(PlayerPrefs.GetInt("sb_weapon", 0), 0, Weapons.Player.Length - 1);
             Unarmed = PlayerPrefs.GetInt("sb_unarmed", 0) == 1;
@@ -365,6 +366,7 @@ namespace SheruBhai
         {
             foreach (var d in VehicleDefs.Special) PlayerPrefs.SetFloat("sb_rentleft_" + (int)d.kind, RentLeft(d.kind));
             PlayerPrefs.SetInt("sb_money", Money);
+            PlayerPrefs.SetInt("sb_cans", FuelCans);
             PlayerPrefs.SetInt("sb_outfit", OutfitIndex);
             PlayerPrefs.SetInt("sb_weapon", WeaponIndex);
             PlayerPrefs.SetInt("sb_unarmed", Unarmed ? 1 : 0);
@@ -377,6 +379,46 @@ namespace SheruBhai
 
         // ------------------------------------------------------------ economy / inventory
         public static void AddMoney(int amount) { Money += amount; }
+
+        // ------------------------------------------------------------ fuel
+        public static int FuelCans;
+        public const int FuelFullPrice = 400, FuelCanPrice = 250, MaxFuelCans = 3;
+        const float FuelCanAmount = 0.6f;
+
+        public static void RefuelVehicle(Vehicle v)
+        {
+            if (v == null || !v.UsesFuel) return;
+            float missing = 1f - v.fuel;
+            if (missing < 0.03f) { Hud.Toast("The tank is already full."); return; }
+            int cost = Mathf.Max(1, Mathf.CeilToInt(missing * FuelFullPrice));
+            if (!SpendMoney(cost)) { Hud.Toast("Not enough Ghop Ghop Bit Coins - refuel costs " + Hud.Coins(cost)); return; }
+            v.fuel = 1f;
+            Hud.Toast("Tank filled! Paid " + Hud.Coins(cost) + " Ghop Ghop Bit Coins");
+        }
+
+        public static void BuyFuelCan()
+        {
+            if (FuelCans >= MaxFuelCans) { Hud.Toast("You can carry only " + MaxFuelCans + " fuel cans."); return; }
+            if (!SpendMoney(FuelCanPrice)) { Hud.Toast("A fuel can costs " + Hud.Coins(FuelCanPrice) + " Ghop Ghop Bit Coins"); return; }
+            FuelCans++;
+            Save();
+            Hud.Toast("Fuel can bought (" + FuelCans + " in your bag). It refills a stopped vehicle automatically when you get in.");
+        }
+
+        /// <summary>Get in a vehicle; if its tank is nearly empty and Sheru carries a can, the can is poured in first.</summary>
+        static void EnterWithFuel(Vehicle v)
+        {
+            if (v.UsesFuel && v.fuel < 0.15f)
+            {
+                if (FuelCans > 0)
+                {
+                    FuelCans--; v.fuel = Mathf.Min(1f, v.fuel + FuelCanAmount); Save();
+                    Hud.Toast("Poured a fuel can into the " + v.def.name + " (" + FuelCans + " left).");
+                }
+                else if (v.fuel <= 0f) Hud.Toast("This vehicle is out of fuel! Buy a fuel can at the Fuel Station.", 4f);
+            }
+            Player.EnterVehicle(v);
+        }
 
         public static bool SpendMoney(int amount)
         {
@@ -673,6 +715,13 @@ namespace SheruBhai
                         prompt = "LAND TO EXIT";
                         pendingAction = () => Hud.Toast("Land the helicopter first - hold DOWN.");
                     }
+                    else if (dv.UsesFuel && dv.fuel < 0.97f && Util.FlatDist(dv.transform.position, World.FuelPump) < 8f && dv.Speed < 1.5f
+                             && Money >= Mathf.CeilToInt((1f - dv.fuel) * FuelFullPrice))
+                    {
+                        int cost = Mathf.Max(1, Mathf.CeilToInt((1f - dv.fuel) * FuelFullPrice));
+                        prompt = "REFUEL  " + Hud.Coins(cost);
+                        pendingAction = () => RefuelVehicle(dv);
+                    }
                     else
                     {
                         prompt = "EXIT";
@@ -698,7 +747,7 @@ namespace SheruBhai
                         pendingAction = () =>
                         {
                             if (v.driver != null) return;
-                            if (CanUse(v)) { Player.EnterVehicle(v); return; }
+                            if (CanUse(v)) { EnterWithFuel(v); return; }
                             if (v.def.adRent)
                             {
                                 Hud.Toast("Watching an ad lets you use the " + v.def.name + " for " + RentMinutes(v.def.kind) + " minutes...");
@@ -707,7 +756,7 @@ namespace SheruBhai
                                     if (!ok) return;
                                     RentVehicle(v.def.kind);
                                     Hud.Toast("Enjoy the " + v.def.name + " for " + RentMinutes(v.def.kind) + " minutes - no more ads until then! Buy it in the Garage to keep it forever.");
-                                    Player.EnterVehicle(v);
+                                    EnterWithFuel(v);
                                 });
                             }
                             else

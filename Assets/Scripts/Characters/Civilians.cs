@@ -86,7 +86,7 @@ namespace SheruBhai
             // points of interest
             Poi(new Vector3(World.Mall.x, 0.05f, World.Mall.z - 13f), true, 0f);        // go shopping
             Poi(new Vector3(World.Garage.x + 4f, 0.05f, World.Garage.z - 17f), false, 7f);  // look at the cars
-            Poi(new Vector3(World.Mansion.x, 0.05f, World.Mansion.z + 17f), false, 6f);     // admire Sheru's mansion
+            Poi(new Vector3(World.Gate.x - 12f, 0.05f, World.Gate.z + 2.5f), false, 6f);     // admire Sheru's mansion
         }
     }
 
@@ -361,7 +361,6 @@ namespace SheruBhai
             var ai = go.AddComponent<CivilianAI>();
             ai.devotee = !stationary && Random.value < 0.4f;   // the rest just keep walking
             ai.Setup(rig, stationary, node, yaw);
-            Streamer.Add(go, 110f, 130f);      // villagers only exist around Sheru
         }
     }
 }

@@ -10,8 +10,8 @@ namespace SheruBhai
     /// </summary>
     public static partial class World
     {
-        public static readonly Vector3 Spawn = new Vector3(14, 0.1f, -22);
-        public static readonly Vector3 Mansion = new Vector3(20, 0, -40);
+        public static readonly Vector3 Spawn = new Vector3(74, 0.1f, -11.5f);
+        public static readonly Vector3 Mansion = new Vector3(90, 0, -52);
         public static readonly Vector3 Mall = new Vector3(42, 0, 32);
         public static readonly Vector3 Garage = new Vector3(-42, 0, 32);
         public static readonly Vector3 Den = new Vector3(-85, 0, -85);
@@ -33,7 +33,7 @@ namespace SheruBhai
         /// <summary>Top of Sheru's mattress (where he lies down) and which way he faces there (degrees).</summary>
         public static Vector3 BedPos;
         public const float BedYaw = 0f;
-        public static readonly Vector3 HomeGaragePos = new Vector3(54, 0, -24);
+        public static readonly Vector3 HomeGaragePos = new Vector3(60, 0, -62);
         public static readonly Dictionary<VehicleKind, Vehicle> HomeVehicles = new Dictionary<VehicleKind, Vehicle>();
         /// <summary>Sheru's rare-car showroom, behind the mansion (door faces +Z, reached by a paved path along x = 35).</summary>
         public static readonly Vector3 Showroom = new Vector3(22, 0, -76);
@@ -67,7 +67,7 @@ namespace SheruBhai
         public static void Build()
         {
             rng = new System.Random(1947);
-            blocked.Clear(); Zones.Clear(); GarageVehicles.Clear(); HomeVehicles.Clear(); ShowroomVehicles.Clear(); DenSpawnPoints.Clear(); Stalls.Clear(); SpecialVehicles.Clear();
+            blocked.Clear(); roadRects.Clear(); lampQueue.Clear(); Zones.Clear(); GarageVehicles.Clear(); HomeVehicles.Clear(); ShowroomVehicles.Clear(); DenSpawnPoints.Clear(); Stalls.Clear(); SpecialVehicles.Clear();
             root = new GameObject("World").transform;
 
             Ground();
@@ -75,8 +75,9 @@ namespace SheruBhai
             ColonyRoads();
             Sidewalks();
             Plaza();
+            FuelStation();
             MarketStalls();
-            MansionBuilding();
+            MansionEstate();
             HomeGarage();
             ShowroomBuilding();
             StuntParkBuilding();
@@ -88,6 +89,7 @@ namespace SheruBhai
             Trees();
             Flowers();
             Clouds();
+            PlaceLamps();
             Boundary();
             HealthPacks();
             Richness();
@@ -123,7 +125,33 @@ namespace SheruBhai
             }
         }
 
-        static void Lamp(Vector3 p, Color pole)
+        static readonly List<KeyValuePair<Vector3, Color>> lampQueue = new List<KeyValuePair<Vector3, Color>>();
+        static readonly List<Rect> roadRects = new List<Rect>();   // x,y = world x,z
+
+        public static bool OnRoad(Vector3 p, float pad)
+        {
+            for (int i = 0; i < roadRects.Count; i++)
+            {
+                var r = roadRects[i];
+                if (p.x > r.xMin - pad && p.x < r.xMax + pad && p.z > r.yMin - pad && p.z < r.yMax + pad) return true;
+            }
+            return false;
+        }
+
+        // lamps are queued while the world is built, then placed once every road is known so none stand on tarmac
+        static void Lamp(Vector3 p, Color pole) { lampQueue.Add(new KeyValuePair<Vector3, Color>(p, pole)); }
+
+        static void PlaceLamps()
+        {
+            foreach (var kv in lampQueue)
+            {
+                if (OnRoad(kv.Key, 0.7f) || InsideEstate(kv.Key, 1f)) continue;
+                LampNow(kv.Key, kv.Value);
+            }
+            lampQueue.Clear();
+        }
+
+        static void LampNow(Vector3 p, Color pole)
         {
             Prim.Make(PrimitiveType.Cylinder, root, p + Vector3.up * 2.2f, new Vector3(0.16f, 2.2f, 0.16f), pole, true, 0.5f, 0.6f);
             var post = new GameObject("LampSolid");                  // a sturdier collider than the thin pole itself
@@ -258,7 +286,8 @@ namespace SheruBhai
             // side roads to the buildings
             Prim.Box(root, new Vector3(Mall.x, 0.032f, Mall.z / 2f - 2f), new Vector3(9, 0.06f, Mall.z - 4f), asphalt, false, 0.05f);
             Prim.Box(root, new Vector3(Garage.x, 0.032f, Garage.z / 2f - 2f), new Vector3(9, 0.06f, Garage.z - 4f), asphalt, false, 0.05f);
-            Prim.Box(root, new Vector3(Mansion.x, 0.032f, Mansion.z / 2f + 2f), new Vector3(8, 0.06f, Mathf.Abs(Mansion.z) - 4f), asphalt, false, 0.05f);
+            roadRects.Add(new Rect(-Bound, -5, 2 * Bound, 10)); roadRects.Add(new Rect(-5, -Bound, 10, 2 * Bound));
+            roadRects.Add(new Rect(Mall.x - 4.5f, 0, 9, Mall.z - 4f)); roadRects.Add(new Rect(Garage.x - 4.5f, 0, 9, Garage.z - 4f));
             // dirt track towards the hyena den
             var track = Prim.Box(root, new Vector3(-40, 0.032f, -40), new Vector3(5, 0.06f, 85), dirt, false, 0.02f);
             track.transform.rotation = Quaternion.Euler(0, 225, 0);
@@ -274,7 +303,9 @@ namespace SheruBhai
             Prim.Make(PrimitiveType.Capsule, root, new Vector3(0, 2.8f, 0), new Vector3(1.2f, 1.2f, 1.2f), gold, false, 0.9f, 1f);
             Prim.Make(PrimitiveType.Sphere, root, new Vector3(0, 4.3f, 0), Vector3.one * 1.0f, gold, false, 0.9f, 1f);
             Prim.Make(PrimitiveType.Sphere, root, new Vector3(0, 4.3f, -0.1f), new Vector3(1.5f, 1.5f, 0.9f), new Color(0.85f, 0.6f, 0.15f), false, 0.9f, 1f);
-            Prim.Label(root, "SHERU BHAI CITY", new Vector3(0, 5.8f, 0), 1.2f, new Color(1f, 0.85f, 0.2f)).AddComponent<Billboard>();
+            string cityName = "SHERU BHAI CITY"; float cs = Prim.FitSize(cityName, 2.3f, 0.4f);
+            foreach (var o in new[] { Vector3.forward, Vector3.back, Vector3.left, Vector3.right })
+                Prim.WallText(root, cityName, new Vector3(0, 0.8f, 0) + o * 1.32f, cs, new Color(0.45f, 0.3f, 0.05f), o);
             Block(Vector3.zero, 30, 30, 0);
         }
 
@@ -338,90 +369,6 @@ namespace SheruBhai
             Collide(p + new Vector3(0, 0.95f, 0), new Vector3(0.6f, 1.9f, 0.5f));
         }
 
-        // ------------------------------------------------------------------ Sheru's mansion (walk-in, bed to sleep in)
-        static void MansionBuilding()
-        {
-            var c = Mansion;
-            var white = new Color(0.97f, 0.96f, 0.92f);
-            var gold = new Color(1f, 0.8f, 0.2f);
-            Hollow(c, 20, 12, 8, 3.6f, 4.2f, false, white, new Color(0.45f, 0.3f, 0.18f), gold);
-            Deco(c + new Vector3(0, 9.5f, 0), new Vector3(8, 2, 8), white, 0.4f);
-            Deco(c + new Vector3(0, 10.6f, 0), new Vector3(9, 0.4f, 9), gold, 0.9f, 1f);
-            for (int i = -2; i <= 2; i++)
-                if (i != 0) Prim.Make(PrimitiveType.Cylinder, root, c + new Vector3(i * 3.6f, 3.5f, 7.5f), new Vector3(0.9f, 3.5f, 0.9f), Color.white, true, 0.6f);
-            Deco(c + new Vector3(0, 7.2f, 7.6f), new Vector3(16, 0.5f, 3.2f), gold, 0.9f, 1f);
-            for (int i = -3; i <= 3; i++)
-                if (i != 0) Deco(c + new Vector3(i * 2.6f, 5.3f, 6.35f), new Vector3(1.4f, 1.6f, 0.15f), new Color(0.5f, 0.75f, 0.95f), 1f);
-            // door frame and steps
-            Deco(c + new Vector3(0, 4.3f, 6.35f), new Vector3(4f, 0.25f, 0.4f), gold, 0.9f, 1f);
-            for (int s = -1; s <= 1; s += 2) Deco(c + new Vector3(s * 1.9f, 2.1f, 6.35f), new Vector3(0.25f, 4.2f, 0.4f), gold, 0.9f, 1f);
-            Deco(c + new Vector3(0, 0.15f, 7.4f), new Vector3(6, 0.3f, 2f), new Color(0.85f, 0.83f, 0.8f), 0.4f);
-            Deco(c + new Vector3(0, 0.04f, 13f), new Vector3(4, 0.04f, 12), new Color(0.75f, 0.72f, 0.66f), 0.2f);
-            Prim.Label(root, "SHERU BHAI'S MANSION", c + new Vector3(0, 6.2f, 9.3f), 0.9f, gold, 180f);
-            Block(c, 24, 18, 3);
-
-            // golden gate posts
-            for (int i = -1; i <= 1; i += 2)
-                Prim.Box(root, c + new Vector3(i * 6f, 1.2f, 14f), new Vector3(1, 2.4f, 1), gold, true, 0.9f, 1f);
-
-            // ---- interior ----
-            Deco(c + new Vector3(0, 0.11f, 1.5f), new Vector3(3f, 0.02f, 9f), new Color(0.6f, 0.08f, 0.1f), 0.1f);          // red carpet
-            // king bed against the back wall
-            var wood = new Color(0.35f, 0.2f, 0.1f);
-            Prim.Box(root, c + new Vector3(0, 0.3f, -3.2f), new Vector3(4f, 0.6f, 4.6f), wood, true, 0.4f);
-            Deco(c + new Vector3(0, 0.78f, -3.2f), new Vector3(3.7f, 0.36f, 4.3f), Color.white, 0.2f);
-            Deco(c + new Vector3(0, 1.0f, -2.3f), new Vector3(3.7f, 0.14f, 2.7f), new Color(0.7f, 0.1f, 0.2f), 0.2f);
-            Deco(c + new Vector3(-0.9f, 1.04f, -4.8f), new Vector3(1.3f, 0.28f, 0.8f), new Color(1f, 0.85f, 0.85f), 0.2f);
-            Deco(c + new Vector3(0.9f, 1.04f, -4.8f), new Vector3(1.3f, 0.28f, 0.8f), new Color(1f, 0.85f, 0.85f), 0.2f);
-            Deco(c + new Vector3(0, 1.3f, -5.55f), new Vector3(4.2f, 2f, 0.3f), wood, 0.5f);
-            Prim.Label(root, "BED - SLEEP & SAVE", c + new Vector3(0, 4.3f, -5.6f), 0.6f, gold);
-            BedPos = c + new Vector3(0, 1.05f, -3.4f);
-            // sofa, armchairs, coffee table (left)
-            var blue = new Color(0.15f, 0.25f, 0.55f);
-            Prim.Box(root, c + new Vector3(-8.3f, 0.3f, 0f), new Vector3(1.2f, 0.6f, 3.4f), blue, true, 0.3f);
-            Deco(c + new Vector3(-8.85f, 0.85f, 0f), new Vector3(0.3f, 1f, 3.4f), blue, 0.3f);
-            Prim.Box(root, c + new Vector3(-5.8f, 0.22f, 0f), new Vector3(0.9f, 0.45f, 1.7f), new Color(0.4f, 0.25f, 0.12f), true, 0.6f);
-            Prim.Box(root, c + new Vector3(-6.2f, 0.3f, 3.0f), new Vector3(1.2f, 0.6f, 1.2f), blue, true, 0.3f);
-            Prim.Box(root, c + new Vector3(-6.2f, 0.3f, -3.0f), new Vector3(1.2f, 0.6f, 1.2f), blue, true, 0.3f);
-            // dining table and chairs (right)
-            Prim.Box(root, c + new Vector3(6.5f, 0.5f, 1.5f), new Vector3(1.8f, 1f, 4f), new Color(0.4f, 0.25f, 0.12f), true, 0.6f);
-            for (int i = 0; i < 4; i++)
-            {
-                float z = 0.3f + (i % 2) * 2.4f; float x = i < 2 ? 5.0f : 8.0f;
-                Prim.Box(root, c + new Vector3(x, 0.3f, z), new Vector3(0.7f, 0.6f, 0.7f), new Color(0.55f, 0.3f, 0.15f), true, 0.4f);
-            }
-            for (int i = 0; i < 4; i++) Deco(c + new Vector3(6.5f + (i % 2 - 0.5f) * 0.8f, 1.1f, 0.4f + i * 0.8f), new Vector3(0.28f, 0.2f, 0.28f), new Color(1f, 0.3f, 0.2f), 0.9f);
-            // chandelier
-            Deco(c + new Vector3(0, 7.2f, 0.5f), new Vector3(0.06f, 1.6f, 0.06f), gold, 0.9f, 1f);
-            Prim.Make(PrimitiveType.Sphere, root, c + new Vector3(0, 6.3f, 0.5f), Vector3.one * 0.9f, gold, false, 0.95f, 1f);
-            for (int i = 0; i < 6; i++)
-            {
-                float a = i * Mathf.PI / 3f;
-                Prim.Make(PrimitiveType.Sphere, root, c + new Vector3(Mathf.Cos(a) * 0.9f, 6.1f, 0.5f + Mathf.Sin(a) * 0.9f), Vector3.one * 0.22f, new Color(1f, 0.97f, 0.8f), false, 1f);
-            }
-            PointLight(c + new Vector3(0, 5.8f, 0.5f), new Color(1f, 0.92f, 0.75f), 18f, 2.4f);
-            PointLight(c + new Vector3(0, 3f, -3.5f), new Color(1f, 0.8f, 0.6f), 9f, 1.2f);
-            // paintings and golden lion statues
-            Color[] art = { new Color(0.9f, 0.5f, 0.2f), new Color(0.3f, 0.6f, 0.8f), new Color(0.6f, 0.8f, 0.4f), new Color(0.85f, 0.3f, 0.4f) };
-            for (int i = 0; i < 2; i++)
-            {
-                float x = (i == 0 ? -1f : 1f) * 6.3f;
-                Deco(c + new Vector3(x, 4.5f, -5.8f), new Vector3(2.4f, 1.7f, 0.1f), gold, 0.9f, 1f);
-                Deco(c + new Vector3(x, 4.5f, -5.74f), new Vector3(2.1f, 1.4f, 0.06f), art[i], 0.3f);
-                Deco(c + new Vector3(-9.8f, 4.5f, i == 0 ? -2.5f : 2.5f), new Vector3(0.1f, 1.7f, 2.4f), gold, 0.9f, 1f);
-                Deco(c + new Vector3(-9.74f, 4.5f, i == 0 ? -2.5f : 2.5f), new Vector3(0.06f, 1.4f, 2.1f), art[i + 2], 0.3f);
-            }
-            for (int s = -1; s <= 1; s += 2)
-            {
-                var sp = c + new Vector3(s * 3.4f, 0, 4.8f);
-                Prim.Box(root, sp + Vector3.up * 0.5f, new Vector3(0.9f, 1f, 0.9f), new Color(0.85f, 0.85f, 0.85f), true, 0.5f);
-                Prim.Make(PrimitiveType.Capsule, root, sp + Vector3.up * 1.6f, new Vector3(0.5f, 0.55f, 0.5f), gold, false, 0.9f, 1f);
-                Prim.Make(PrimitiveType.Sphere, root, sp + Vector3.up * 2.35f, Vector3.one * 0.45f, gold, false, 0.9f, 1f);
-            }
-
-            Zones.Add(new Zone { pos = c + new Vector3(0, 0, -0.2f), radius = 3.8f, prompt = "SLEEP", action = GameManager.Rest });
-        }
-
         // ------------------------------------------------------------------ Sheru's private garage (next to the mansion)
         /// <summary>Parking bay i inside the private garage: two rows of 8 (front row first, nearest the door).</summary>
         public static Vector3 HomeSlot(int i)
@@ -438,17 +385,18 @@ namespace SheruBhai
             var wall = new Color(0.96f, 0.93f, 0.85f);
             var gold = new Color(1f, 0.8f, 0.2f);
             Hollow(c, 30, 14, 5.5f, 9f, 4.5f, false, wall, new Color(0.5f, 0.5f, 0.54f), new Color(0.55f, 0.15f, 0.12f));
-            Deco(c + new Vector3(0, 0.04f, 14f), new Vector3(12f, 0.06f, 18f), new Color(0.35f, 0.35f, 0.38f), 0.1f);          // driveway to the road
+            var lane = new Color(0.8f, 0.74f, 0.62f);                                                                          // paved link to the main driveway
+            Deco(c + new Vector3(0, 0.045f, 14f), new Vector3(8f, 0.05f, 14f), lane, 0.2f);
+            Deco(new Vector3((c.x + Mansion.x - 4f) / 2f, 0.045f, Mansion.z + 11f), new Vector3(Mansion.x - 4f - c.x, 0.05f, 5.6f), lane, 0.2f);
             Deco(c + new Vector3(0, 4.7f, 7.4f), new Vector3(10f, 0.3f, 0.3f), gold, 0.9f, 1f);                                  // gold door trim
-            Prim.Label(root, "SHERU'S PRIVATE GARAGE", c + new Vector3(0, 5.1f, 7.95f), 0.55f, gold, 180f);
-            Prim.Label(root, "YOUR CARS PARK HERE", c + new Vector3(0, 3.2f, -6.6f), 0.5f, gold);
+            Prim.WallText(root, "SHERU'S PRIVATE GARAGE", c + new Vector3(0, 5.1f, 7.64f), 0.55f, gold, Vector3.forward);
+            Prim.WallText(root, "YOUR CARS PARK HERE", c + new Vector3(0, 3.2f, -6.97f), 0.5f, gold, Vector3.forward);
             // gold bay lines
             for (int row = 0; row < 2; row++)
                 for (int col = 0; col <= 8; col++)
                     Deco(c + new Vector3(-14.4f + col * 3.6f, 0.11f, row == 0 ? 3.2f : -3.2f), new Vector3(0.1f, 0.02f, 5.8f), gold, 0.5f, 0.5f);
             for (int i = -2; i <= 2; i++) PointLight(c + new Vector3(i * 6f, 4.8f, 0), new Color(1f, 0.95f, 0.85f), 12f, 2.0f);
             Block(c, 34, 18, 4);
-            Block(c + new Vector3(0, 0, 14f), 14, 18, 1);
 
             foreach (var def in VehicleDefs.Home)
                 HomeVehicles[def.kind] = VehicleBuilder.Spawn(def, HomeSlot(def.kind == VehicleKind.Limo ? 4 : 5) + new Vector3(0, 0.3f, 0), 0f);
@@ -467,8 +415,8 @@ namespace SheruBhai
             Deco(c + new Vector3(0, 5.2f, 8.75f), new Vector3(10f, 0.3f, 0.3f), gold, 0.9f, 1f);
             foreach (float s in new[] { -4.65f, 4.65f }) Deco(c + new Vector3(s, 2.6f, 8.75f), new Vector3(0.3f, 5.2f, 0.3f), gold, 0.9f, 1f);
             Prim.Glow(PrimitiveType.Cube, root, c + new Vector3(0, 8.1f, 8.8f), new Vector3(27f, 0.16f, 0.12f), gold, 2.4f);
-            Prim.Label(root, "SHERU'S RARE COLLECTION", c + new Vector3(0, 6.6f, 8.95f), 0.95f, gold, 180f);
-            Prim.Label(root, "GOLD  *  DIAMOND  *  PLATINUM", c + new Vector3(0, 6.0f, 8.95f), 0.4f, Color.white, 180f);
+            Prim.WallText(root, "SHERU'S RARE COLLECTION", c + new Vector3(0, 6.6f, 8.64f), 0.95f, gold, Vector3.forward);
+            Prim.WallText(root, "GOLD  *  DIAMOND  *  PLATINUM", c + new Vector3(0, 6.0f, 8.64f), 0.4f, Color.white, Vector3.forward);
             Gems.Diamond(root, c + new Vector3(0, 10.2f, 8f), 2.2f, ice, true);
             Gems.Diamond(root, c + new Vector3(-8f, 9.4f, 8f), 1.1f, new Color(1f, 0.5f, 0.8f), true);
             Gems.Diamond(root, c + new Vector3(8f, 9.4f, 8f), 1.1f, new Color(0.5f, 1f, 0.8f), true);
@@ -486,7 +434,7 @@ namespace SheruBhai
             Deco(new Vector3(27.25f, 0.046f, -65.5f), new Vector3(19.5f, 0.06f, 4f), stone, 0.2f);
             Deco(c + new Vector3(0, 0.047f, 12f), new Vector3(11f, 0.06f, 8f), stone, 0.2f);
             foreach (float s in new[] { 33.1f, 36.9f }) Prim.Glow(PrimitiveType.Cube, root, new Vector3(s, 0.07f, -35.5f), new Vector3(0.12f, 0.04f, 61f), gold, 1.5f);
-            Prim.Label(root, "RARE CARS  >", new Vector3(35f, 2.2f, -8f), 0.7f, gold, 90f);
+            Prim.Board(root, new Vector3(31.2f, 0f, -11.5f), Vector3.forward, 3.6f, 1.2f, "RARE CARS\nFOLLOW THE GOLD PATH", gold);
 
             // inside: dark mirror floor, mirror wall with gold glow strips, red carpet, chandelier
             Deco(c + new Vector3(0, 0.11f, 4.5f), new Vector3(5f, 0.02f, 7f), new Color(0.65f, 0.05f, 0.15f), 0.1f);
@@ -515,14 +463,14 @@ namespace SheruBhai
                 Prim.Make(PrimitiveType.Cylinder, root, pc + new Vector3(0, 0.15f, 0), new Vector3(4.8f, 0.04f, 4.8f), new Color(0.05f, 0.05f, 0.08f), false, 1f, 0.8f);
                 var v = VehicleBuilder.Spawn(def, pc + new Vector3(0, 0.3f, 0), 0f);
                 ShowroomVehicles[def.kind] = v;
-                Prim.Label(root, def.name + "\n" + def.price.ToString("N0") + " Ghop Ghop Bit Coins", pc + new Vector3(0, 3.0f, 3.3f), 0.42f, gold).AddComponent<Billboard>();
+                Prim.Board(root, new Vector3(pc.x, 0f, pc.z + 3.6f), Vector3.forward, 3.4f, 0.9f, def.name + "\n" + def.price.ToString("N0") + " Ghop Ghop Bit Coins", gold, false, 0.4f);
             }
 
             // collection desk (opens the buy menu)
             Prim.Box(root, c + new Vector3(-10.4f, 0.6f, 6.8f), new Vector3(3.2f, 1.2f, 1.2f), new Color(0.1f, 0.1f, 0.2f), true, 0.8f, 0.5f);
             Deco(c + new Vector3(-10.4f, 1.24f, 6.8f), new Vector3(3.3f, 0.08f, 1.3f), gold, 0.9f, 1f);
             Gems.Diamond(root, c + new Vector3(-10.4f, 1.7f, 6.8f), 0.45f, ice, true);
-            Prim.Label(root, "BUY RARE CARS", c + new Vector3(-10.4f, 2.7f, 6.8f), 0.5f, Color.yellow).AddComponent<Billboard>();
+            Prim.Board(root, c + new Vector3(-10.4f, 1.28f, 6.8f), Vector3.back, 1.8f, 0.5f, "BUY RARE CARS", Color.yellow, false, 0.05f);
             Zones.Add(new Zone { pos = c + new Vector3(-10.4f, 0, 5.6f), radius = 3.4f, prompt = "RARE CARS", action = () => MenuUI.OpenCollection() });
             Block(c, 28, 20, 5);
             blocked.Add(new Rect(31f, -70f, 8f, 66f));   // keep houses and trees off the path
@@ -579,34 +527,6 @@ namespace SheruBhai
             }
             PointLight(m + new Vector3(0, 4f, -13f), new Color(1f, 0.85f, 0.9f), 20f, 2f);
 
-            // Mansion: gold glow on the portico, windows that light up, diamonds on gateposts and tower, garden lights
-            var c = Mansion;
-            Prim.Glow(PrimitiveType.Cube, root, c + new Vector3(0, 7.0f, 9.25f), new Vector3(16f, 0.12f, 0.12f), gold, 2.4f);
-            Prim.Glow(PrimitiveType.Cube, root, c + new Vector3(0, 8.3f, 6.7f), new Vector3(21.2f, 0.12f, 0.12f), gold, 2.4f);
-            Gems.Diamond(root, c + new Vector3(0, 12.6f, 0), 2.2f, ice, true);
-            for (int i = -3; i <= 3; i++)
-                if (i != 0)
-                {
-                    Prim.Glow(PrimitiveType.Cube, root, c + new Vector3(i * 2.6f, 5.3f, 6.66f), new Vector3(1.3f, 1.5f, 0.05f), warm, 1.1f);
-                    Deco(c + new Vector3(i * 2.6f, 6.1f, 6.7f), new Vector3(1.5f, 0.1f, 0.08f), gold, 0.9f, 1f);
-                    Deco(c + new Vector3(i * 2.6f, 4.5f, 6.7f), new Vector3(1.5f, 0.1f, 0.08f), gold, 0.9f, 1f);
-                }
-            foreach (float gx in new[] { -6f, 6f })
-            {
-                Prim.Glow(PrimitiveType.Sphere, root, c + new Vector3(gx, 2.8f, 14f), Vector3.one * 0.6f, warm, 2f);
-                Gems.Diamond(root, c + new Vector3(gx, 3.8f, 14f), 0.8f, ice, true);
-            }
-            for (int i = 0; i < 6; i++)
-                foreach (float sx in new[] { -2.7f, 2.7f })
-                {
-                    var bp = c + new Vector3(sx, 0, 10f + i * 2.4f);
-                    Prim.Make(PrimitiveType.Cylinder, root, bp + Vector3.up * 0.4f, new Vector3(0.15f, 0.4f, 0.15f), gold, false, 0.9f, 1f);
-                    Prim.Glow(PrimitiveType.Sphere, root, bp + Vector3.up * 0.95f, Vector3.one * 0.3f, warm, 2f);
-                }
-            // hall chandelier
-            Gems.Diamond(root, c + new Vector3(0, 6.6f, 0.5f), 1.0f, ice, true);
-            Prim.Glow(PrimitiveType.Cylinder, root, c + new Vector3(0, 7.2f, 0.5f), new Vector3(3f, 0.05f, 3f), gold, 1.6f);
-
             // Sheru Garage (public): glowing sign bar and diamond
             var g = Garage;
             Prim.Glow(PrimitiveType.Cube, root, g + new Vector3(0, 7.2f, -7.55f), new Vector3(23.2f, 0.14f, 0.1f), gold, 2.4f);
@@ -632,8 +552,8 @@ namespace SheruBhai
                     Deco(c + new Vector3(s * 7.5f, 2.2f + j * 4f, -8.65f), new Vector3(3.2f, 2.5f, 0.2f), new Color(0.6f, 0.85f, 1f), 1f, 0.6f);
                     Deco(c + new Vector3(s * 11.5f, 2.2f + j * 4f, -8.65f), new Vector3(2.2f, 2.5f, 0.2f), new Color(0.6f, 0.85f, 1f), 1f, 0.6f);
                 }
-            Prim.Label(root, "SHERU MALL", c + new Vector3(0, 8.1f, -8.9f), 1.6f, Color.white);
-            Prim.Label(root, "DRESSES  *  WEAPONS  *  MEDICINE", c + new Vector3(0, 6.6f, -8.9f), 0.45f, new Color(1f, 0.9f, 0.4f));
+            Prim.WallText(root, "SHERU MALL", c + new Vector3(0, 8.1f, -8.64f), 1.6f, Color.white, Vector3.back);
+            Prim.WallText(root, "DRESSES  *  WEAPONS  *  MEDICINE", c + new Vector3(0, 6.6f, -8.64f), 0.45f, new Color(1f, 0.9f, 0.4f), Vector3.back);
             Block(c, 30, 18, 4);
             Block(c + new Vector3(0, 0, -20f), 28, 24, 8);      // keep the whole approach to the entrance free of houses and trees
             // parking forecourt
@@ -647,7 +567,7 @@ namespace SheruBhai
             for (int i = 0; i < 3; i++) { Rack(c + new Vector3(-11f, 0, -4f + i * 4f), i); Rack(c + new Vector3(-6.5f, 0, -4f + i * 4f), i + 3); }
             for (int i = 0; i < Outfits.All.Length && i < 5; i++)
                 Mannequin(c + new Vector3(i % 2 == 0 ? -3.6f : 3.6f, 0, -6f + (i / 2) * 4.5f), Outfits.All[i]);
-            Prim.Label(root, "DRESSES", c + new Vector3(-13.3f, 5.5f, 0), 1.0f, new Color(1f, 0.9f, 0.4f), 270f);
+            Prim.WallText(root, "DRESSES", c + new Vector3(-13.96f, 5.5f, 0), 1.0f, new Color(1f, 0.9f, 0.4f), Vector3.right);
 
             // weapons wall (right side)
             Deco(c + new Vector3(13.6f, 2.3f, 0), new Vector3(0.2f, 3.2f, 10f), new Color(0.2f, 0.14f, 0.1f), 0.4f);
@@ -666,7 +586,7 @@ namespace SheruBhai
                 Deco(c + new Vector3(13.4f, yy - 0.18f, zz), new Vector3(0.06f, 0.05f, 0.5f + wd.gunLength * 1.4f), new Color(0.12f, 0.1f, 0.1f), 0.5f);   // shelf
             }
             Prim.Box(root, c + new Vector3(12.2f, 0.55f, 0), new Vector3(1.2f, 1.1f, 10f), new Color(0.12f, 0.12f, 0.16f), true, 0.9f, 0.4f);
-            Prim.Label(root, "WEAPONS", c + new Vector3(13.3f, 5.5f, 0), 1.0f, new Color(1f, 0.5f, 0.4f), 90f);
+            Prim.WallText(root, "WEAPONS", c + new Vector3(13.96f, 5.5f, 0), 1.0f, new Color(1f, 0.5f, 0.4f), Vector3.left);
 
             // counter, till and the medicine shelf behind it
             Prim.Box(root, c + new Vector3(0, 0.6f, 4.5f), new Vector3(7f, 1.2f, 1.4f), new Color(0.2f, 0.2f, 0.28f), true, 0.5f);
@@ -678,9 +598,9 @@ namespace SheruBhai
                 for (int i = 0; i < 12; i++)
                     Deco(c + new Vector3(-4.8f + i * 0.87f, 2.3f + row * 1.1f, 7.6f), new Vector3(0.4f, 0.45f, 0.35f), i % 2 == 0 ? new Color(0.9f, 0.15f, 0.15f) : Color.white, 0.3f);
             }
-            Prim.Label(root, "MEDICINE", c + new Vector3(0, 6.1f, 7.6f), 0.8f, new Color(1f, 0.4f, 0.4f));
-            Prim.Label(root, "SHERU MALL", c + new Vector3(0, 8.2f, 7.6f), 1.3f, Color.white);
-            Prim.Label(root, "SHOP HERE", c + new Vector3(0, 2.4f, 4.5f), 0.5f, Color.yellow).AddComponent<Billboard>();
+            Prim.WallText(root, "MEDICINE", c + new Vector3(0, 6.1f, 7.97f), 0.8f, new Color(1f, 0.4f, 0.4f), Vector3.back);
+            Prim.WallText(root, "SHERU MALL", c + new Vector3(0, 8.2f, 7.97f), 1.3f, Color.white, Vector3.back);
+            Prim.Board(root, c + new Vector3(0, 1.28f, 4.5f), Vector3.back, 1.6f, 0.45f, "SHOP HERE", Color.yellow, false, 0.05f);
             ShopkeeperPos = c + new Vector3(0, 0, 6.0f);
 
             // plants by the door
@@ -712,11 +632,11 @@ namespace SheruBhai
             Prim.Box(root, c + new Vector3(11.3f, 3.5f, 0), new Vector3(0.6f, 7, 14.6f), wall, true, 0.3f);                            // right wall
             Prim.Box(root, c + new Vector3(0, 7.3f, 0), new Vector3(23.5f, 0.6f, 15.5f), new Color(0.3f, 0.3f, 0.35f), false, 0.3f);   // roof
             Prim.Box(root, c + new Vector3(0, 6.4f, -7.2f), new Vector3(23, 1.2f, 0.6f), new Color(0.9f, 0.7f, 0.1f), false, 0.6f, 0.5f); // header with sign
-            Prim.Label(root, "SHERU GARAGE", c + new Vector3(0, 6.4f, -7.6f), 1.1f, Color.black);
-            Prim.Label(root, "GOLD  *  DIAMOND  *  TRACTOR  *  ROYAL ENFIELD", c + new Vector3(0, 8.2f, -7.7f), 0.5f, new Color(1f, 0.9f, 0.4f));
+            Prim.WallText(root, "SHERU GARAGE", c + new Vector3(0, 6.4f, -7.53f), 1.1f, Color.black, Vector3.back);
+            Prim.WallText(root, "GOLD  *  DIAMOND  *  TRACTOR  *  ROYAL ENFIELD", c + new Vector3(0, 7.3f, -7.77f), 0.35f, new Color(0.35f, 0.2f, 0.02f), Vector3.back);
             // counter
             Prim.Box(root, c + new Vector3(-9.2f, 0.6f, -4.6f), new Vector3(2.4f, 1.2f, 1f), new Color(0.2f, 0.2f, 0.25f), true, 0.5f);
-            Prim.Label(root, "BUY / TAKE OUT", c + new Vector3(-9.2f, 2f, -4.6f), 0.5f, Color.yellow).AddComponent<Billboard>();
+            Prim.Board(root, c + new Vector3(-9.2f, 1.25f, -4.6f), Vector3.back, 1.9f, 0.5f, "BUY / TAKE OUT", Color.yellow, false, 0.05f);
             Block(c, 26, 18, 4);
             // forecourt
             Prim.Box(root, c + new Vector3(0, 0.03f, -15f), new Vector3(24, 0.06f, 16), new Color(0.35f, 0.35f, 0.38f), false, 0.1f);
@@ -729,10 +649,10 @@ namespace SheruBhai
                 var def = VehicleDefs.All[i];
                 var v = VehicleBuilder.Spawn(def, c + new Vector3(xs[i], 0.3f, 2.5f), 180f);
                 GarageVehicles[def.kind] = v;
-                Prim.Label(root, def.name, c + new Vector3(xs[i], 4.5f, 5.8f), 0.45f, Color.white);
+                Prim.WallText(root, def.name, c + new Vector3(xs[i], 4.5f, 6.68f), 0.45f, Color.white, Vector3.back);
             }
             // a free tractor parked outside the mansion so there is something to drive straight away
-            VehicleBuilder.Spawn(VehicleDefs.All[0], new Vector3(Mansion.x - 9f, 0.3f, -22f), 90f);
+            VehicleBuilder.Spawn(VehicleDefs.All[0], new Vector3(Spawn.x - 8f, 0.3f, -11.5f), 90f);
         }
 
         // ------------------------------------------------------------------ Hyena Den
@@ -760,7 +680,7 @@ namespace SheruBhai
             // entrance sign (faces the village side)
             Prim.Box(root, c + new Vector3(DenHalf - 1, 1.6f, DenHalf - 8), new Vector3(0.3f, 3.2f, 0.3f), wood2, true);
             Prim.Box(root, c + new Vector3(DenHalf - 9, 1.6f, DenHalf - 0), new Vector3(0.3f, 3.2f, 0.3f), wood2, true);
-            Prim.Label(root, "HYENA DEN\nKEEP OUT!", c + new Vector3(DenHalf + 3f, 3.4f, DenHalf + 3f), 0.9f, new Color(1f, 0.2f, 0.15f), 225f);
+            Prim.Board(root, c + new Vector3(DenHalf + 3f, 0f, DenHalf + 3f), new Vector3(1f, 0f, 1f), 3.2f, 1.2f, "HYENA DEN\nKEEP OUT!", new Color(1f, 0.25f, 0.2f), true);
             Block(c, DenHalf * 2 + 6, DenHalf * 2 + 6, 6);
             CreepyDen();
         }

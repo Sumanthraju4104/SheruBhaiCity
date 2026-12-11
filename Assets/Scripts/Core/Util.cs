@@ -121,6 +121,51 @@ namespace SheruBhai
                 tm.font = font;
                 g.GetComponent<MeshRenderer>().sharedMaterial = LabelMaterial(font);
             }
+            g.AddComponent<LabelFace>();      // only drawn from the side it can be read from (never mirrored, never through a wall)
+            return g;
+        }
+
+        /// <summary>Text painted on a wall: it reads correctly for anyone standing on the 'outward' side and is invisible from behind.</summary>
+        public static GameObject WallText(Transform parent, string text, Vector3 pos, float size, Color color, Vector3 outward)
+        {
+            outward.y = 0f;
+            if (outward.sqrMagnitude < 0.001f) outward = Vector3.back;
+            float yaw = Quaternion.LookRotation(-outward.normalized, Vector3.up).eulerAngles.y;
+            return Label(parent, text, pos, size, color, yaw);
+        }
+
+        /// <summary>Biggest label size that makes the text fit inside a w x h panel (characters are about 0.82 x size wide).</summary>
+        public static float FitSize(string text, float w, float h)
+        {
+            string[] lines = text.Split('\n');
+            int longest = 1;
+            foreach (var l in lines) longest = Mathf.Max(longest, l.Length);
+            return Mathf.Min(w / (0.82f * longest), h / (1.05f * lines.Length));
+        }
+
+        /// <summary>
+        /// A proper signboard on two posts (so no text floats in the air). 'outward' is the way the front faces.
+        /// Pass bothSides to print the text on the back as well, so it reads from either direction.
+        /// </summary>
+        public static GameObject Board(Transform parent, Vector3 basePos, Vector3 outward, float w, float h, string text, Color textColor, bool bothSides = false, float postH = 1.2f)
+        {
+            outward.y = 0f;
+            if (outward.sqrMagnitude < 0.001f) outward = Vector3.back;
+            var g = new GameObject("Board_" + text);
+            g.transform.SetParent(parent, false);
+            g.transform.position = basePos;
+            g.transform.rotation = Quaternion.LookRotation(-outward.normalized, Vector3.up);   // its front (-Z side) faces outward
+            var panel = new Color(0.09f, 0.1f, 0.2f);
+            var gold = new Color(1f, 0.8f, 0.2f);
+            float cy = postH + h / 2f;
+            foreach (float sx in new[] { -1f, 1f })
+                Box(g.transform, new Vector3(sx * (w / 2f - 0.2f), (postH + h) / 2f, 0), new Vector3(0.14f, postH + h, 0.14f), new Color(0.3f, 0.2f, 0.1f), true, 0.2f);
+            Box(g.transform, new Vector3(0, cy, 0), new Vector3(w, h, 0.12f), panel, false, 0.4f);
+            Box(g.transform, new Vector3(0, cy + h / 2f - 0.03f, 0), new Vector3(w + 0.1f, 0.07f, 0.16f), gold, false, 0.9f, 1f);
+            Box(g.transform, new Vector3(0, cy - h / 2f + 0.03f, 0), new Vector3(w + 0.1f, 0.07f, 0.16f), gold, false, 0.9f, 1f);
+            float size = FitSize(text, w - 0.5f, h - 0.3f);
+            var front = Label(g.transform, text, new Vector3(0, cy, -0.075f), size, textColor, 0f);
+            if (bothSides) Label(g.transform, text, new Vector3(0, cy, 0.075f), size, textColor, 180f);
             return g;
         }
     }

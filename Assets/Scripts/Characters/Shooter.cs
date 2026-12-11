@@ -88,7 +88,10 @@ namespace SheruBhai
 
         void FireRay(Vector3 origin, Vector3 dir, Color tracer)
         {
-            var hits = Physics.RaycastAll(origin, dir, weapon.range, ~0, QueryTriggerInteraction.Ignore);
+            // Sheru's bullets are a little "fat" (0.2 m) so near-misses on people still connect
+            var hits = (isPlayerShooter ?? false)
+                ? Physics.SphereCastAll(origin, 0.2f, dir, weapon.range, ~0, QueryTriggerInteraction.Ignore)
+                : Physics.RaycastAll(origin, dir, weapon.range, ~0, QueryTriggerInteraction.Ignore);
             Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
             Vector3 end = origin + dir * weapon.range;
             foreach (var h in hits)
@@ -96,7 +99,7 @@ namespace SheruBhai
                 if (h.collider.transform.IsChildOf(transform)) continue;
                 var hp = h.collider.GetComponentInParent<Health>();
                 if (hp != null && hp.team == team) continue;   // bullets pass through friends
-                end = h.point;
+                end = h.distance <= 0.001f ? origin : h.point;
                 if (hp != null)
                 {
                     hp.Damage(weapon.damage, gameObject);
