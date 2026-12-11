@@ -698,6 +698,22 @@ namespace SheruBhai
             if (joinBonusPending && !MenuOpen) { joinBonusPending = false; Hud.Toast("Welcome! Joining bonus: " + Hud.Coins(Balance.StartMoney) + " Ghop Ghop Bit Coins!", 5f); }
             UpdateInteraction();
             CheckLowHealthOffer();
+            CheckBreakReminder();
+        }
+
+        // ------------------------------------------------------------ healthy-play reminder
+        float playSeconds, nextBreakAt = BreakEverySeconds;
+        const float BreakEverySeconds = 15f * 60f;
+
+        /// <summary>Every 15 minutes of actual play: a friendly "take a break" note, with an optional (never forced) bonus ad.</summary>
+        void CheckBreakReminder()
+        {
+            if (IsDead || MenuOpen || AdService.Showing) return;
+            playSeconds += Time.unscaledDeltaTime;
+            if (playSeconds < nextBreakAt) return;
+            nextBreakAt += BreakEverySeconds;
+            Hud.Toast("You have been playing for " + Mathf.RoundToInt(playSeconds / 60f) + " minutes - please take a short break and rest your eyes!", 7f);
+            Hud.Offer("Time for a break! Rest a little - or watch an ad for a small thank-you bonus.", "WATCH AD  +" + Hud.Coins(Balance.AdRewardCoins), AdService.GrantCoins, 12f);
         }
 
         void UpdateInteraction()
