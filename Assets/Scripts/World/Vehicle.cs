@@ -371,7 +371,12 @@ namespace SheruBhai
             float vol, pitch;
             if (v.IsHeli) { vol = v.RotorSpeed * (player ? 0.5f : 0.3f); pitch = 0.5f + v.RotorSpeed * 0.6f + sp01 * 0.2f; }
             else if (v.IsBoat) { vol = player ? 0.3f + 0.3f * sp01 : 0f; pitch = 0.5f + sp01; }
-            else { vol = player ? 0.25f + 0.3f * sp01 : (v.aiControlled && v.Speed > 0.5f ? 0.036f : 0f);   // village traffic: 70% quieter than before pitch = 0.6f + sp01 * 1.5f; }
+            else
+            {
+                // village traffic is 70% quieter than before (0.036 instead of 0.12)
+                vol = player ? 0.25f + 0.3f * sp01 : (v.aiControlled && v.Speed > 0.5f ? 0.036f : 0f);
+                pitch = 0.6f + sp01 * 1.5f;
+            }
             if (GameManager.MenuOpen) vol = 0f;
             src.volume = Mathf.Lerp(src.volume, vol, 0.2f);
             src.pitch = Mathf.Lerp(src.pitch, pitch, 0.15f);
