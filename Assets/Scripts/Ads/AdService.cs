@@ -98,7 +98,7 @@ namespace SheruBhai
             float gap = lastAdAt + AdConfig.MinSecondsBetweenAds - Time.unscaledTime;
             if (lastAdAt > 0f && gap > 0f)
             {
-                Hud.Toast("Next ad available in " + Mathf.CeilToInt(gap) + "s", 2.5f);
+                Hud.Toast("Please wait - you can watch another ad in " + WaitText(gap) + ". (Ads are limited so everyone gets a fair turn.)", 3.5f);
                 done?.Invoke(false);
                 return;
             }
@@ -118,6 +118,13 @@ namespace SheruBhai
             Time.timeScale = 0f;
             AudioListener.pause = true;
             I.provider.Show(ok => { I.resultValue = ok; I.resultReady = true; });
+        }
+
+        /// <summary>"45 sec" / "1:05 min" style time for cooldown messages.</summary>
+        public static string WaitText(float seconds)
+        {
+            int s = Mathf.Max(1, Mathf.CeilToInt(seconds));
+            return s >= 60 ? (s / 60) + ":" + (s % 60).ToString("00") + " min" : s + " sec";
         }
 
         public static void GrantCoins()

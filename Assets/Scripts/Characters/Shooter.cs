@@ -88,29 +88,50 @@ namespace SheruBhai
 
         void FireRay(Vector3 origin, Vector3 dir, Color tracer)
         {
-            // Sheru's bullets are a little "fat" (0.2 m) so near-misses on people still connect
-            var hits = (isPlayerShooter ?? false)
-                ? Physics.SphereCastAll(origin, 0.2f, dir, weapon.range, ~0, QueryTriggerInteraction.Ignore)
-                : Physics.RaycastAll(origin, dir, weapon.range, ~0, QueryTriggerInteraction.Ignore);
+            // 1) thin ray: finds the first solid thing in the way (walls, trees, poles, boards, vehicles, people)
+            var hits = Physics.RaycastAll(origin, dir, weapon.range, ~0, QueryTriggerInteraction.Ignore);
             Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
             Vector3 end = origin + dir * weapon.range;
+            float limit = weapon.range;
+            RaycastHit best = default(RaycastHit);
+            bool found = false;
             foreach (var h in hits)
             {
                 if (h.collider.transform.IsChildOf(transform)) continue;
-                var hp = h.collider.GetComponentInParent<Health>();
-                if (hp != null && hp.team == team) continue;   // bullets pass through friends
-                end = h.distance <= 0.001f ? origin : h.point;
+                var hp0 = h.collider.GetComponentInParent<Health>();
+                if (hp0 != null && hp0.team == team) continue;   // bullets pass through friends
+                best = h; found = true; limit = h.distance;
+                break;
+            }
+            // 2) Sheru's bullets are a little "fat": a person just beside the line still gets hit - but only if
+            //    nothing solid is in front of them (the sweep is cut off at the wall, so bullets never pass through walls)
+            if ((isPlayerShooter ?? false) && limit > 0.3f)
+            {
+                var sweep = Physics.SphereCastAll(origin + dir * 0.25f, 0.2f, dir, limit - 0.25f, ~0, QueryTriggerInteraction.Ignore);
+                float bd = float.MaxValue;
+                foreach (var h in sweep)
+                {
+                    if (h.collider.transform.IsChildOf(transform)) continue;
+                    var hp1 = h.collider.GetComponentInParent<Health>();
+                    if (hp1 == null || hp1.team == team) continue;
+                    if (h.distance <= 0.001f) continue;
+                    if (h.distance + 0.25f < bd && h.distance + 0.25f < limit + 0.01f) { bd = h.distance + 0.25f; best = h; found = true; }
+                }
+            }
+            if (found)
+            {
+                end = best.distance <= 0.001f ? origin : best.point;
+                var hp = best.collider.GetComponentInParent<Health>();
                 if (hp != null)
                 {
                     hp.Damage(weapon.damage, gameObject);
-                    Fx.Spark(h.point, new Color(0.9f, 0.1f, 0.1f), 0.22f);
-                    Sfx.Hit(h.point);
+                    Fx.Spark(end, new Color(0.9f, 0.1f, 0.1f), 0.22f);
+                    Sfx.Hit(end);
                 }
                 else
                 {
-                    Fx.Spark(h.point, new Color(0.9f, 0.85f, 0.6f), 0.14f);
+                    Fx.Spark(end, new Color(0.9f, 0.85f, 0.6f), 0.14f);
                 }
-                break;
             }
             Fx.Tracer(origin, end, tracer);
         }

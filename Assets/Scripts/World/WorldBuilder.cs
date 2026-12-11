@@ -425,7 +425,7 @@ namespace SheruBhai
             blocked.Add(new Rect(hp.x - 9f, hp.z - 9f, 18f, 18f));
 
             foreach (var def in VehicleDefs.Home)
-                HomeVehicles[def.kind] = VehicleBuilder.Spawn(def, HomeSlot(def.kind == VehicleKind.Limo ? 4 : 5) + new Vector3(0, 0.3f, 0), 0f);
+                HomeVehicles[def.kind] = VehicleBuilder.Spawn(def, HomeSlot(def.kind == VehicleKind.Limo ? 4 : def.kind == VehicleKind.Suv ? 5 : 6) + new Vector3(0, 0.3f, 0), 0f);
         }
 
         // ------------------------------------------------------------------ Sheru's rare collection showroom

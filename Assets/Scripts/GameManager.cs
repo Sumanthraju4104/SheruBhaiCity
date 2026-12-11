@@ -351,7 +351,8 @@ namespace SheruBhai
             Unarmed = PlayerPrefs.GetInt("sb_unarmed", 0) == 1;
             OwnedOutfits = Parse(PlayerPrefs.GetString("sb_outfits"), 0);
             OwnedWeapons = Parse(PlayerPrefs.GetString("sb_weapons"), 0);
-            OwnedVehicles = Parse(PlayerPrefs.GetString("sb_vehicles"), (int)VehicleKind.Tractor, (int)VehicleKind.Limo, (int)VehicleKind.Suv);
+            OwnedVehicles = Parse(PlayerPrefs.GetString("sb_vehicles"), (int)VehicleKind.Tractor, (int)VehicleKind.Limo, (int)VehicleKind.Suv, (int)VehicleKind.SheruBike);
+            OwnedVehicles.Add((int)VehicleKind.SheruBike);   // older saves get Sheru's own bike too
             if (!OwnedWeapons.Contains(WeaponIndex)) WeaponIndex = 0;
             if (PlayerPrefs.HasKey("sb_team")) Followers = Parse(PlayerPrefs.GetString("sb_team"));
             // ad passes for the boat and helicopter carry over between sessions

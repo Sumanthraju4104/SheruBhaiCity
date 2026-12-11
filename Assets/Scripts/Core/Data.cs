@@ -123,7 +123,7 @@ namespace SheruBhai
 
     public enum VehicleKind
     {
-        Tractor = 0, RoyalEnfield = 1, GoldCar = 2, DiamondCar = 3, Limo = 4, Suv = 5, SportBike = 6, CruiserBike = 7,
+        Tractor = 0, RoyalEnfield = 1, GoldCar = 2, DiamondCar = 3, Limo = 4, Suv = 5, SportBike = 6, CruiserBike = 7, SheruBike = 8,
         CivCar = 10, CivBike = 11, CivTractor = 12,
         // rare collection (Sheru's showroom) - very expensive
         RareMaharaja = 20, RareBlackPearl = 21, RareEmerald = 22, RareVega = 23, RarePlatinum = 24,
@@ -158,7 +158,8 @@ namespace SheruBhai
         // Sheru's private garage (free, always owned) - the limo seats the whole family, the SUV only two passengers
         public static readonly VehicleDef Limo = new VehicleDef { kind = VehicleKind.Limo, name = "Sheru Royal Limo", desc = "Seats Sheru, Chota Sheru and all bodyguards.", price = 0, maxSpeed = 24f, accel = 8f, turn = 75f, protection = 0.4f, open = false, passengers = 4, seat = new Vector3(0, 0.9f, 0.3f) };
         public static readonly VehicleDef Suv = new VehicleDef { kind = VehicleKind.Suv, name = "Sheru Black SUV", desc = "Seats Sheru and two passengers.", price = 0, maxSpeed = 26f, accel = 10f, turn = 85f, protection = 0.5f, open = false, passengers = 2, seat = new Vector3(0, 1.0f, 0.2f) };
-        public static readonly VehicleDef[] Home = { Limo, Suv };
+        public static readonly VehicleDef SheruBike = new VehicleDef { kind = VehicleKind.SheruBike, name = "Sheru Royal Bike", desc = "Sheru's own black and gold bike.", price = 0, maxSpeed = 25f, accel = 11f, turn = 105f, protection = 1f, open = true, passengers = 1, seat = new Vector3(0, 1.0f, -0.2f) };
+        public static readonly VehicleDef[] Home = { Limo, Suv, SheruBike };
 
         // ---- Rare collection: displayed in Sheru's showroom, must be bought (very expensive) ----
         public static readonly VehicleDef[] Rare =

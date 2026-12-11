@@ -164,7 +164,7 @@ namespace SheruBhai
             // always-available "watch an ad, get Ghop Ghop Bit Coins" button
             freeBtn = UIKit.Btn(ct, "", 20, new Color(0.95f, 0.6f, 0.05f, 0.95f), new Vector2(460, 50), () =>
             {
-                if (Time.unscaledTime < AdService.NextFreeCoinsAt) { Toast("Next free Ghop Ghop Bit Coins in " + Mathf.CeilToInt(AdService.NextFreeCoinsAt - Time.unscaledTime) + "s"); return; }
+                if (Time.unscaledTime < AdService.NextFreeCoinsAt) { Toast("You can watch an ad for free coins again in " + AdService.WaitText(AdService.NextFreeCoinsAt - Time.unscaledTime) + ". Please wait a little!", 3.5f); return; }
                 AdService.WatchForCoins();
             });
             UIKit.Place((RectTransform)freeBtn.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(24, -212), new Vector2(460, 50));

@@ -141,13 +141,13 @@ namespace SheruBhai
             plate.transform.SetParent(parent, false);
             plate.transform.position = parent.TransformPoint(pos);
             plate.transform.rotation = rot;
-            Box(plate.transform, Vector3.zero, new Vector3(pw, ph, 0.02f), new Color(0.07f, 0.09f, 0.2f), false, 0.3f);
-            var gold = new Color(1f, 0.8f, 0.2f);
+            Box(plate.transform, Vector3.zero, new Vector3(pw, ph, 0.02f), new Color(0.99f, 0.95f, 0.82f), false, 0.3f);          // ivory plate
+            var frameCol = new Color(0.42f, 0.24f, 0.08f);
             foreach (float sy in new[] { -1f, 1f })
-                Box(plate.transform, new Vector3(0, sy * (ph / 2f - 0.02f), -0.012f), new Vector3(pw, 0.04f, 0.01f), gold, false, 0.9f, 1f);
-            // light lettering (cream, or the caller's colour when it is already bright)
-            float lum = color.r * 0.3f + color.g * 0.59f + color.b * 0.11f;
-            if (lum < 0.5f) color = new Color(1f, 0.97f, 0.85f);
+                Box(plate.transform, new Vector3(0, sy * (ph / 2f), -0.012f), new Vector3(pw + 0.1f, 0.07f, 0.02f), frameCol, false, 0.5f);
+            foreach (float sx in new[] { -1f, 1f })
+                Box(plate.transform, new Vector3(sx * (pw / 2f), 0, -0.012f), new Vector3(0.07f, ph, 0.02f), frameCol, false, 0.5f);
+            color = new Color(0.38f, 0.05f, 0.1f);                                                                          // deep maroon lettering
             return Label(parent, text, pos + outward * 0.02f, size, color, rot.eulerAngles.y);
         }
 
@@ -175,15 +175,22 @@ namespace SheruBhai
             // one clean scheme for every sign: deep navy board, gold trim, cream lettering
             // (warning signs, in red, get a dark red board with white lettering)
             bool warn = textColor.r > 0.85f && textColor.g < 0.45f && textColor.b < 0.4f;
-            var panel = warn ? new Color(0.33f, 0.04f, 0.05f) : new Color(0.07f, 0.1f, 0.24f);
-            textColor = warn ? Color.white : new Color(1f, 0.97f, 0.85f);
+            var panel = warn ? new Color(1f, 0.82f, 0.1f) : new Color(0.99f, 0.95f, 0.82f);                 // ivory (warning: hazard yellow)
+            var frame = warn ? new Color(0.6f, 0.05f, 0.05f) : new Color(0.42f, 0.24f, 0.08f);            // wooden frame (warning: red)
+            textColor = warn ? new Color(0.12f, 0.02f, 0.02f) : new Color(0.38f, 0.05f, 0.1f);            // maroon lettering (warning: near black)
             var gold = new Color(1f, 0.8f, 0.2f);
             float cy = postH + h / 2f;
             foreach (float sx in new[] { -1f, 1f })
                 Box(g.transform, new Vector3(sx * (w / 2f - 0.2f), (postH + h) / 2f, 0), new Vector3(0.14f, postH + h, 0.14f), new Color(0.3f, 0.2f, 0.1f), true, 0.2f);
             Box(g.transform, new Vector3(0, cy, 0), new Vector3(w, h, 0.12f), panel, true, 0.4f);
-            Box(g.transform, new Vector3(0, cy + h / 2f - 0.03f, 0), new Vector3(w + 0.1f, 0.07f, 0.16f), gold, false, 0.9f, 1f);
-            Box(g.transform, new Vector3(0, cy - h / 2f + 0.03f, 0), new Vector3(w + 0.1f, 0.07f, 0.16f), gold, false, 0.9f, 1f);
+            foreach (float sy in new[] { -1f, 1f })
+                Box(g.transform, new Vector3(0, cy + sy * (h / 2f), 0), new Vector3(w + 0.3f, 0.15f, 0.17f), frame, false, 0.5f);
+            foreach (float sx in new[] { -1f, 1f })
+            {
+                Box(g.transform, new Vector3(sx * (w / 2f), cy, 0), new Vector3(0.15f, h, 0.17f), frame, false, 0.5f);
+                foreach (float sy in new[] { -1f, 1f })
+                    Make(PrimitiveType.Sphere, g.transform, new Vector3(sx * (w / 2f), cy + sy * (h / 2f), -0.09f), Vector3.one * 0.14f, gold, false, 0.9f, 1f);   // gold corner studs
+            }
             float size = FitSize(text, w - 0.5f, h - 0.3f);
             var front = Label(g.transform, text, new Vector3(0, cy, -0.075f), size, textColor, 0f);
             if (bothSides) Label(g.transform, text, new Vector3(0, cy, 0.075f), size, textColor, 180f);

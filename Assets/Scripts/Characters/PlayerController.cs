@@ -185,7 +185,7 @@ namespace SheruBhai
                 float d = to.magnitude;
                 if (d < 1.5f || d > 40f) continue;
                 float ang = Vector3.Angle(dir, to);
-                if (ang < bestAng) { bestAng = ang; pick = h; }
+                if (ang < bestAng && Util.HasLineOfSight(origin, h.AimPoint)) { bestAng = ang; pick = h; }
             }
             if (pick != null) { onTarget = true; return pick.AimPoint; }
             return origin + dir * 40f;
