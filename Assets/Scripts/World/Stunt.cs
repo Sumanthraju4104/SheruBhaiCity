@@ -27,6 +27,7 @@ namespace SheruBhai
             GameManager.Save();
             Sfx.Cash(transform.position);
             Hud.Toast("STUNT BONUS!  Through the ring of fire  +" + reward + " Ghop Ghop Bit Coins", 3f);
+            Dialogue.Say(Dialogue.Fun);
         }
     }
 

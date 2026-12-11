@@ -227,11 +227,15 @@ namespace SheruBhai
 
         void SpawnPlayer()
         {
-            var go = Spawner.Create(CharType.Sheru, World.Spawn, Team.Sheru, Balance.PlayerHealth, Weapons.Player[WeaponIndex], out var rig);
+            var go = Spawner.Create(CharType.Sheru, World.MansionStart, Team.Sheru, Balance.PlayerHealth, Weapons.Player[WeaponIndex], out var rig);
             go.name = "Sheru Bhai";
             Player = go.AddComponent<PlayerController>();
             Player.Setup(rig);
-            Player.health.Died += (h, src) => OnPlayerDied();
+            Player.health.Died += (h, src) =>
+            {
+                if (src != null && src.GetComponentInParent<HyenaAI>() != null) Dialogue.Say(Dialogue.Died);
+                OnPlayerDied();
+            };
         }
 
         void SpawnCompanions()
@@ -717,8 +721,14 @@ namespace SheruBhai
         }
 
         // ------------------------------------------------------------ context action button
+        bool wasInDen;
         void Update()
         {
+            // Sheru walks into the hyena den
+            bool inDen = !IsDead && Player != null && World.InDen(Player.transform.position);
+            if (inDen && !wasInDen) Dialogue.Say(Dialogue.FinishHyena);
+            wasInDen = inDen;
+
             if (Player == null) return;
             if (rentedOutfit >= 0 && Time.unscaledTime >= rentedOutfitUntil)
             {
@@ -840,8 +850,7 @@ namespace SheruBhai
         static void Init()
         {
             if (Object.FindFirstObjectByType<GameManager>() != null) return;
-            new GameObject("GameManager").AddComponent<GameManager>();
-            Splash.Show();
+            new GameObject("GameManager").AddComponent<GameManager>();   // no start-up splash or loading screen
         }
     }
 }

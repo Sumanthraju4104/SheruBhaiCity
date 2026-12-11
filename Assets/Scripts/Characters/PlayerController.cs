@@ -264,6 +264,8 @@ namespace SheruBhai
             anim.seated = true;
             anim.aiming = false;
             Convoy.OnPlayerEnter(v);
+            if (v.IsHeli || v.IsBoat) Dialogue.Say(Dialogue.Fun);      // (the boat/helicopter line takes priority over "Lets go")
+            else Dialogue.Say(Dialogue.Go);
         }
 
         public void ExitVehicle()

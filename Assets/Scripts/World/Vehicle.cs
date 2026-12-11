@@ -41,6 +41,7 @@ namespace SheruBhai
         Rigidbody rb;
         // stunt jumps: when a ramp's lip is left at speed the vehicle flies on a ballistic arc
         bool airborne;
+        float airTime;
         float vy, lastSlopeVy, pitchVis, boostUntil;
         const float Gravity = 26f;
         public bool Airborne => airborne;
@@ -201,7 +202,7 @@ namespace SheruBhai
                 // drove off the lip of a ramp: take off with the speed the ramp was lifting us at
                 if (gy < pos.y - 0.15f && lastSlopeVy > 2f && Mathf.Abs(curSpeed) > 6f)
                 {
-                    airborne = true; vy = lastSlopeVy;
+                    airborne = true; vy = lastSlopeVy; airTime = 0f;
                     y = pos.y;
                 }
                 else
@@ -215,7 +216,13 @@ namespace SheruBhai
             {
                 vy -= Gravity * dt;
                 y = pos.y + vy * dt;
-                if (y <= gy) { y = gy; airborne = false; vy = 0f; lastSlopeVy = 0f; }
+                airTime += dt;
+                if (y <= gy)
+                {
+                    y = gy; airborne = false; vy = 0f; lastSlopeVy = 0f;
+                    if (airTime > 1.2f && driver != null) Dialogue.Say(Dialogue.Fun);   // a big jump that lands
+                    airTime = 0f;
+                }
             }
             float wantPitch = airborne ? -Mathf.Atan2(vy, Mathf.Max(1f, Mathf.Abs(curSpeed))) * Mathf.Rad2Deg
                                        : -Mathf.Atan2(lastSlopeVy, Mathf.Max(1f, Mathf.Abs(curSpeed))) * Mathf.Rad2Deg;
@@ -364,7 +371,7 @@ namespace SheruBhai
             float vol, pitch;
             if (v.IsHeli) { vol = v.RotorSpeed * (player ? 0.5f : 0.3f); pitch = 0.5f + v.RotorSpeed * 0.6f + sp01 * 0.2f; }
             else if (v.IsBoat) { vol = player ? 0.3f + 0.3f * sp01 : 0f; pitch = 0.5f + sp01; }
-            else { vol = player ? 0.25f + 0.3f * sp01 : (v.aiControlled && v.Speed > 0.5f ? 0.12f : 0f); pitch = 0.6f + sp01 * 1.5f; }
+            else { vol = player ? 0.25f + 0.3f * sp01 : (v.aiControlled && v.Speed > 0.5f ? 0.036f : 0f);   // village traffic: 70% quieter than before pitch = 0.6f + sp01 * 1.5f; }
             if (GameManager.MenuOpen) vol = 0f;
             src.volume = Mathf.Lerp(src.volume, vol, 0.2f);
             src.pitch = Mathf.Lerp(src.pitch, pitch, 0.15f);

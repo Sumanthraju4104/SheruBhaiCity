@@ -12,35 +12,11 @@ namespace SheruBhai
         static readonly List<CompanionAI> boarded = new List<CompanionAI>();
         static readonly List<Vehicle> escorts = new List<Vehicle>();
 
+        /// <summary>Sheru gets into a vehicle: the bodyguards and Chota Sheru do NOT ride along or follow in other cars.
+        /// They stay where they are on foot until Sheru gets out (see CompanionAI).</summary>
         public static void OnPlayerEnter(Vehicle v)
         {
             Clear(v);
-            var crew = new List<CompanionAI>();
-            foreach (var c in CompanionAI.All) if (!c.health.IsDead) crew.Add(c);
-            crew.Sort((a, b) => (a.fights ? 1 : 0).CompareTo(b.fights ? 1 : 0));   // Chota Sheru sits with his father first
-
-            var seats = VehicleBuilder.PassengerSeats(v.def);
-            int i = 0;
-            for (; i < crew.Count && i < seats.Length; i++)
-            {
-                crew[i].Board(v, seats[i], v.def.open);
-                boarded.Add(crew[i]);
-            }
-
-            int slot = 0;
-            while (i < crew.Count && !VehicleDefs.IsSpecial(v.def.kind))   // no escort cars for boats and helicopters
-            {
-                var ev = SpawnEscort(v, slot);
-                var es = VehicleBuilder.PassengerSeats(ev.def);
-                // first rider drives, the rest take the passenger seats
-                crew[i].Board(ev, ev.def.seat, ev.def.open); boarded.Add(crew[i]); i++;
-                for (int k = 0; k < es.Length && i < crew.Count; k++, i++)
-                {
-                    crew[i].Board(ev, es[k], ev.def.open);
-                    boarded.Add(crew[i]);
-                }
-                slot++;
-            }
         }
 
         public static void OnPlayerExit(Vehicle v)

@@ -123,6 +123,7 @@ namespace SheruBhai
             health.Died += OnDied;
             health.Damaged += (a, src) =>
             {
+                if (src != null && src.GetComponentInParent<PlayerController>() != null) Dialogue.Say(Dialogue.DontDoThat);   // shot or run over by Sheru
                 if (stationary) return;
                 panic = true; panicUntil = Time.time + Random.Range(4f, 7f);
                 fleeFrom = src != null ? src.transform.position : transform.position - transform.forward;

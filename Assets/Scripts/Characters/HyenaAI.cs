@@ -51,6 +51,8 @@ namespace SheruBhai
         {
             if (combat || health.IsDead) return;
             combat = true;
+            if (GameManager.Player != null && Util.FlatDist(transform.position, GameManager.Player.transform.position) < 40f)
+                Dialogue.Say(Dialogue.FinishHyena);
             reactionEnd = Time.time + Balance.HyenaReaction + Random.Range(0f, 0.4f);
             pauseEnd = reactionEnd;
             burstEnd = pauseEnd + Random.Range(0.6f, 1.2f);
@@ -70,6 +72,13 @@ namespace SheruBhai
             Pickup.SpawnCash(transform.position, bounty);
             if (Random.value < (isBoss ? 1f : 0.12f)) Pickup.SpawnHealth(transform.position + Vector3.right, false);
             GameManager.OnHyenaKilled(isBoss);
+            // Sheru won the fight: no other live hyena close by
+            if (killer != null && killer.GetComponentInParent<PlayerController>() != null)
+            {
+                bool more = false;
+                foreach (var o in All) if (o != this && !o.health.IsDead && Util.FlatDist(o.transform.position, transform.position) < 25f) { more = true; break; }
+                if (!more) Dialogue.Say(Dialogue.Fun);
+            }
         }
 
         void Update()

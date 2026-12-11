@@ -11,6 +11,7 @@ namespace SheruBhai
     public static partial class World
     {
         public static readonly Vector3 Spawn = new Vector3(80, 0.1f, -11.5f);
+        public static readonly Vector3 MansionStart = new Vector3(96, 0.1f, -50f);   // where Sheru starts the game: inside the mansion entrance hall
         public static readonly Vector3 Mansion = new Vector3(96, 0, -52);
         public static readonly Vector3 Mall = new Vector3(42, 0, 32);
         public static readonly Vector3 Garage = new Vector3(-42, 0, 32);

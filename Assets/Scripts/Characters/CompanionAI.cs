@@ -89,7 +89,7 @@ namespace SheruBhai
                 return;
             }
             if (GameManager.MenuOpen) return;
-            if (p.sleeping)                       // Sheru is asleep: the team stays where it is and does not follow
+            if (p.vehicle != null || p.sleeping)  // Sheru is in a vehicle or asleep: the team stays where it is on foot
             {
                 cc.SimpleMove(Vector3.zero);
                 anim.speed = 0f; anim.aiming = false;
@@ -98,7 +98,7 @@ namespace SheruBhai
 
             Vector3 sheru = p.transform.position;
             float dSheru = Util.FlatDist(transform.position, sheru);
-            if (dSheru > 45f) { Teleport(BehindPos(p.transform)); return; }
+            if (dSheru > 150f) { Teleport(BehindPos(p.transform)); return; }   // far away (e.g. after a car ride): they run back instead
 
             if (fights && Time.time >= nextSearch) { enemy = FindEnemy(); nextSearch = Time.time + 0.3f; }
             if (enemy != null && enemy.IsDead) enemy = null;
