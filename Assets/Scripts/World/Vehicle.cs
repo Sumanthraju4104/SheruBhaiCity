@@ -345,7 +345,7 @@ namespace SheruBhai
         {
             v = GetComponent<Vehicle>();
             src = gameObject.AddComponent<AudioSource>();
-            src.clip = Sfx.EngineLoop();
+            src.clip = Sfx.EngineLoop(v.def.kind);
             src.loop = true;
             src.playOnAwake = false;
             src.spatialBlend = 1f;

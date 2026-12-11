@@ -31,6 +31,30 @@ namespace SheruBhai
     public static class Sfx
     {
         static AudioClip shot, boom, hit, cash, click, ouch, horn, engine;
+        static readonly System.Collections.Generic.Dictionary<string, AudioClip> engines = new System.Collections.Generic.Dictionary<string, AudioClip>();
+
+        /// <summary>Loads a real recording from Assets/Resources/Audio (null if missing, so the synthesized fallback is used).</summary>
+        static AudioClip Recording(string name) { return Resources.Load<AudioClip>("Audio/" + name); }
+
+        /// <summary>Which recording a vehicle uses for its engine. Null = the generated tone.</summary>
+        static string EngineFile(VehicleKind k)
+        {
+            switch (k)
+            {
+                case VehicleKind.RoyalEnfield: case VehicleKind.SportBike: case VehicleKind.CruiserBike:
+                case VehicleKind.SheruBike: case VehicleKind.CivBike:
+                    return "engine_bike";
+                case VehicleKind.GoldCar: case VehicleKind.DiamondCar:
+                    return "engine_sports";
+                case VehicleKind.RareMaharaja: case VehicleKind.RareBlackPearl: case VehicleKind.RareEmerald:
+                case VehicleKind.RareVega: case VehicleKind.RarePlatinum:
+                    return "engine_race";
+                case VehicleKind.Limo: case VehicleKind.Suv: case VehicleKind.CivCar:
+                    return "engine_car";
+                default:
+                    return null;
+            }
+        }
 
         static AudioClip Noise(string name, float len, float decay, float smooth, float freq = 0f)
         {
@@ -102,6 +126,7 @@ namespace SheruBhai
         /// <summary>Two-tone car horn.</summary>
         public static void Horn(Vector3 p)
         {
+            if (horn == null) horn = Recording("horn");
             if (horn == null)
             {
                 int rate = 22050, n = (int)(rate * 0.7f);
@@ -120,6 +145,19 @@ namespace SheruBhai
         }
 
         /// <summary>Seamless engine loop (60 Hz base with harmonics); the pitch is changed with speed.</summary>
+        public static AudioClip EngineLoop(VehicleKind kind)
+        {
+            string file = EngineFile(kind);
+            if (file == null) return EngineLoop();
+            if (!engines.TryGetValue(file, out var clip) || clip == null)
+            {
+                clip = Recording(file);
+                if (clip == null) return EngineLoop();
+                engines[file] = clip;
+            }
+            return clip;
+        }
+
         public static AudioClip EngineLoop()
         {
             if (engine == null)
