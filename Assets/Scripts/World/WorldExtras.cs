@@ -154,6 +154,8 @@ namespace SheruBhai
             RoadSeg(false, 80, 0, 125); RoadSeg(false, -80, 0, 125);
             // road from the ring to the stunt park
             RoadSeg(true, 125, 125, 195);
+            // the first canal bridge (x = 125) runs on past the ring corner: this piece carries the road under its north ramp
+            RoadSeg(false, 125, -146, -125, 12f, false);
         }
 
         // ------------------------------------------------------------------ trees

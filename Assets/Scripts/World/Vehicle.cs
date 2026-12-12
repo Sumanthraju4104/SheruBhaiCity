@@ -194,8 +194,10 @@ namespace SheruBhai
             }
             else if ((World.InPond(np, -1f) && !World.InPond(pos, -1f)) || (World.InCanal(np, -1f) && !World.OnBridge(np) && !World.InCanal(pos, -1f)) || (World.InPlaza(np, 0f) && !World.InPlaza(pos, 0f)))
             {
-                np = pos; curSpeed = 0f;   // road vehicles never drive into the pond
-                if (driver != null && Time.time > nextSeaToast) { nextSeaToast = Time.time + 4f; Hud.Toast("That is water - use the speedboat!", 2f); }
+                np = pos; curSpeed = 0f;   // road vehicles never drive into the pond or canal, or into the plaza
+                // the speedboat message is only for water; the plaza is blocked silently
+                bool water = World.InPond(np, -1f) || World.InCanal(np, -1f);
+                if (water && driver != null && Time.time > nextSeaToast) { nextSeaToast = Time.time + 4f; Hud.Toast("That is water - use the speedboat!", 2f); }
             }
             float gy = 0f;
             if (Physics.Raycast(new Vector3(np.x, pos.y + 2f, np.z), Vector3.down, out var gh, 60f, Util.WorldMask, QueryTriggerInteraction.Ignore))
