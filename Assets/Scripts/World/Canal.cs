@@ -65,7 +65,7 @@ namespace SheruBhai
         // ---- bridge: a flat deck high above the water (boats pass under) with smooth curved ramps on both sides (a hump, like an arch)
         public const float BridgeW = 12.4f;       // matches the 12 m wide ring roads
         public const float BridgeDeckY = 4.5f;    // deck height above the water
-        public const float BridgeRampLen = 24f;   // length of each curved ramp
+        public const float BridgeRampLen = 34f;   // length of each curved ramp (longer = gentler climb; the deck height stays for boats)
 
         static void Bridge(float bx)
         {
@@ -77,20 +77,9 @@ namespace SheruBhai
             Prim.Box(root, new Vector3(bx, BridgeDeckY - 0.15f, CanalZ), new Vector3(BridgeW, 0.3f, flat * 2f), asphalt, true, 0.1f);
             for (float dz = -flat + 1.2f; dz < flat - 0.8f; dz += 3f)
                 Prim.Box(root, new Vector3(bx, BridgeDeckY + 0.005f, CanalZ + dz), new Vector3(0.2f, 0.02f, 1.6f), new Color(1f, 0.85f, 0.2f), false);
-            // curved ramps: the height follows (1 + cos) / 2 from the deck down to the ground, built from short slabs
+            // curved ramps: the height follows (1 + cos) / 2 from the deck down to the ground (one smooth surface each side)
             foreach (float sgn in new[] { -1f, 1f })
-                for (int i = 0; i < (int)segs; i++)
-                {
-                    float s0 = BridgeRampLen * i / segs, s1 = BridgeRampLen * (i + 1) / segs;
-                    float y0 = BridgeDeckY * (1f + Mathf.Cos(Mathf.PI * s0 / BridgeRampLen)) / 2f;
-                    float y1 = BridgeDeckY * (1f + Mathf.Cos(Mathf.PI * s1 / BridgeRampLen)) / 2f;
-                    float ds = s1 - s0, dy = y0 - y1;
-                    float len = Mathf.Sqrt(ds * ds + dy * dy) + 0.15f;
-                    float ang = sgn * Mathf.Atan2(dy, ds) * Mathf.Rad2Deg;      // slopes down towards the ground on both sides
-                    float sm = (s0 + s1) / 2f, ym = (y0 + y1) / 2f;
-                    var slab = Prim.Box(root, new Vector3(bx, ym - thick / 2f, CanalZ + sgn * (flat + sm)), new Vector3(BridgeW, thick, len), asphalt, true, 0.1f);
-                    slab.transform.rotation = Quaternion.Euler(ang, 0f, 0f);
-                }
+                RampMesh(bx, sgn, flat, asphalt);
             // solid parapets along both edges of the deck, with gold caps and glowing end posts
             foreach (float sx in new[] { -1f, 1f })
             {
@@ -103,6 +92,43 @@ namespace SheruBhai
                     Prim.Glow(PrimitiveType.Sphere, root, new Vector3(ex, BridgeDeckY + 2.0f, CanalZ + sz * flat), Vector3.one * 0.4f, new Color(1f, 0.92f, 0.6f), 2f);
                 }
             }
+        }
+
+        /// <summary>One smooth ramp surface on one side of the deck, with a collider. A row of joined slabs left small steps
+        /// that stopped cars (the drive check treats a step face as a wall); a single surface has none.</summary>
+        static void RampMesh(float bx, float sgn, float flat, Color col)
+        {
+            const int n = 40;
+            var v = new Vector3[(n + 1) * 2];
+            for (int i = 0; i <= n; i++)
+            {
+                float s = BridgeRampLen * i / n;
+                float y = BridgeDeckY * (1f + Mathf.Cos(Mathf.PI * s / BridgeRampLen)) / 2f;
+                float z = CanalZ + sgn * (flat + s);
+                v[i * 2] = new Vector3(bx - BridgeW / 2f, y, z);
+                v[i * 2 + 1] = new Vector3(bx + BridgeW / 2f, y, z);
+            }
+            var t = new List<int>();
+            for (int i = 0; i < n; i++)
+            {
+                int a = i * 2, b = a + 1, c = a + 2, d = a + 3;
+                AddUpTri(v, t, a, c, b);
+                AddUpTri(v, t, b, c, d);
+            }
+            var mesh = new Mesh { name = "BridgeRamp", vertices = v, triangles = t.ToArray() };
+            mesh.RecalculateNormals();
+            var go = new GameObject("BridgeRamp");
+            go.transform.SetParent(root, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = Mat.Get(col, 0.1f);
+            go.AddComponent<MeshCollider>().sharedMesh = mesh;
+        }
+
+        /// <summary>Adds a triangle wound so its face points up.</summary>
+        static void AddUpTri(Vector3[] v, List<int> t, int a, int b, int c)
+        {
+            if (Vector3.Cross(v[b] - v[a], v[c] - v[a]).y < 0f) { t.Add(a); t.Add(c); t.Add(b); }
+            else { t.Add(a); t.Add(b); t.Add(c); }
         }
 
         // ---- the fishing dockyard on the pond's west dock ----
