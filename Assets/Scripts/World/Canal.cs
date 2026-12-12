@@ -9,7 +9,7 @@ namespace SheruBhai
     /// </summary>
     public static partial class World
     {
-        public const float CanalZ = -96f, CanalHalf = 4.5f;
+        public const float CanalZ = -96f, CanalHalf = 9f;   // twice as wide as before
         public static float CanalX0 { get { return PondCenter.x + PondRadius.x - 4f; } }
         public static float CanalX1 { get { return Bound + 3f; } }
         static readonly float[] BridgeX = { 125f, 215f };
@@ -25,7 +25,7 @@ namespace SheruBhai
         public static bool OnBridge(Vector3 p)
         {
             if (Mathf.Abs(p.z - CanalZ) > CanalHalf + 1.2f) return false;
-            foreach (float bx in BridgeX) if (Mathf.Abs(p.x - bx) < 4.4f) return true;
+            foreach (float bx in BridgeX) if (Mathf.Abs(p.x - bx) < BridgeW / 2f + 0.2f) return true;
             return false;
         }
 
@@ -43,7 +43,7 @@ namespace SheruBhai
             Prim.Make(PrimitiveType.Cube, root, new Vector3(mid, 0.04f, CanalZ), new Vector3(len, 0.06f, CanalHalf * 2f), water, false, 0.95f, 0.1f);
             foreach (float s in new[] { -1f, 1f })
                 Prim.Box(root, new Vector3(mid, 0.11f, CanalZ + s * (CanalHalf + 0.25f)), new Vector3(len, 0.22f, 0.5f), stone, false, 0.2f);       // stone banks
-            blocked.Add(new Rect(x0, CanalZ - 9f, len, 18f));
+            blocked.Add(new Rect(x0, CanalZ - CanalHalf - 4.5f, len, 2f * (CanalHalf + 4.5f)));
             // little bank lights between the bridges
             for (float x = x0 + 14f; x < x1 - 8f; x += 18f)
             {
@@ -62,34 +62,45 @@ namespace SheruBhai
             LakePier();
         }
 
-        // ---- arched bridge: a flat deck 1.5 m over the water (boats pass under) with a ramp up and down on each side ----
+        // ---- bridge: a flat deck high above the water (boats pass under) with smooth curved ramps on both sides (a hump, like an arch)
+        public const float BridgeW = 12.4f;       // matches the 12 m wide ring roads
+        public const float BridgeDeckY = 4.5f;    // deck height above the water
+        public const float BridgeRampLen = 24f;   // length of each curved ramp
+
         static void Bridge(float bx)
         {
             var asphalt = new Color(0.22f, 0.22f, 0.25f);
             var stone = new Color(0.8f, 0.77f, 0.7f);
-            const float deckY = 1.5f, flat = CanalHalf + 1.0f, ramp = 13f, thick = 1.6f;
-            Prim.Box(root, new Vector3(bx, deckY - 0.15f, CanalZ), new Vector3(8.4f, 0.3f, flat * 2f), asphalt, true, 0.1f);
+            const float thick = 0.6f, segs = 12f;
+            float flat = CanalHalf + 1.0f;
+            // flat deck over the canal
+            Prim.Box(root, new Vector3(bx, BridgeDeckY - 0.15f, CanalZ), new Vector3(BridgeW, 0.3f, flat * 2f), asphalt, true, 0.1f);
             for (float dz = -flat + 1.2f; dz < flat - 0.8f; dz += 3f)
-                Prim.Box(root, new Vector3(bx, deckY + 0.005f, CanalZ + dz), new Vector3(0.2f, 0.02f, 1.6f), new Color(1f, 0.85f, 0.2f), false);
-            float ang = Mathf.Atan2(deckY, ramp) * Mathf.Rad2Deg;
-            float rlen = Mathf.Sqrt(ramp * ramp + deckY * deckY);
-            foreach (float s in new[] { -1f, 1f })
-            {
-                var rot = Quaternion.Euler(s * ang, 0f, 0f);                       // north ramp tilts down going north, south ramp the other way
-                var topMid = new Vector3(bx, deckY / 2f, CanalZ + s * (flat + ramp / 2f));
-                var rp = Prim.Box(root, topMid - rot * Vector3.up * (thick / 2f), new Vector3(8.4f, thick, rlen), asphalt, true, 0.1f);
-                rp.transform.rotation = rot;
-                Prim.Box(root, new Vector3(bx, 0.6f, CanalZ + s * (CanalHalf + 0.5f)), new Vector3(8.4f, 1.2f, 1.0f), stone, false, 0.2f);       // stone abutment under the deck
-            }
+                Prim.Box(root, new Vector3(bx, BridgeDeckY + 0.005f, CanalZ + dz), new Vector3(0.2f, 0.02f, 1.6f), new Color(1f, 0.85f, 0.2f), false);
+            // curved ramps: the height follows (1 + cos) / 2 from the deck down to the ground, built from short slabs
+            foreach (float sgn in new[] { -1f, 1f })
+                for (int i = 0; i < (int)segs; i++)
+                {
+                    float s0 = BridgeRampLen * i / segs, s1 = BridgeRampLen * (i + 1) / segs;
+                    float y0 = BridgeDeckY * (1f + Mathf.Cos(Mathf.PI * s0 / BridgeRampLen)) / 2f;
+                    float y1 = BridgeDeckY * (1f + Mathf.Cos(Mathf.PI * s1 / BridgeRampLen)) / 2f;
+                    float ds = s1 - s0, dy = y0 - y1;
+                    float len = Mathf.Sqrt(ds * ds + dy * dy) + 0.15f;
+                    float ang = sgn * Mathf.Atan2(dy, ds) * Mathf.Rad2Deg;      // slopes down towards the ground on both sides
+                    float sm = (s0 + s1) / 2f, ym = (y0 + y1) / 2f;
+                    var slab = Prim.Box(root, new Vector3(bx, ym - thick / 2f, CanalZ + sgn * (flat + sm)), new Vector3(BridgeW, thick, len), asphalt, true, 0.1f);
+                    slab.transform.rotation = Quaternion.Euler(ang, 0f, 0f);
+                }
             // solid parapets along both edges of the deck, with gold caps and glowing end posts
             foreach (float sx in new[] { -1f, 1f })
             {
-                Prim.Box(root, new Vector3(bx + sx * 4.4f, deckY + 0.55f, CanalZ), new Vector3(0.4f, 1.1f, flat * 2f + 0.4f), stone, true, 0.2f);
-                Prim.Box(root, new Vector3(bx + sx * 4.4f, deckY + 1.15f, CanalZ), new Vector3(0.55f, 0.12f, flat * 2f + 0.55f), Gold, false, 0.9f, 1f);
+                float ex = bx + sx * (BridgeW / 2f - 0.2f);
+                Prim.Box(root, new Vector3(ex, BridgeDeckY + 0.55f, CanalZ), new Vector3(0.4f, 1.1f, flat * 2f + 0.4f), stone, true, 0.2f);
+                Prim.Box(root, new Vector3(ex, BridgeDeckY + 1.15f, CanalZ), new Vector3(0.55f, 0.12f, flat * 2f + 0.55f), Gold, false, 0.9f, 1f);
                 foreach (float sz in new[] { -1f, 1f })
                 {
-                    Prim.Box(root, new Vector3(bx + sx * 4.4f, deckY + 0.9f, CanalZ + sz * flat), new Vector3(0.7f, 1.8f, 0.7f), stone, true, 0.2f);
-                    Prim.Glow(PrimitiveType.Sphere, root, new Vector3(bx + sx * 4.4f, deckY + 2.0f, CanalZ + sz * flat), Vector3.one * 0.4f, new Color(1f, 0.92f, 0.6f), 2f);
+                    Prim.Box(root, new Vector3(ex, BridgeDeckY + 0.9f, CanalZ + sz * flat), new Vector3(0.7f, 1.8f, 0.7f), stone, true, 0.2f);
+                    Prim.Glow(PrimitiveType.Sphere, root, new Vector3(ex, BridgeDeckY + 2.0f, CanalZ + sz * flat), Vector3.one * 0.4f, new Color(1f, 0.92f, 0.6f), 2f);
                 }
             }
         }
@@ -97,7 +108,14 @@ namespace SheruBhai
         // ---- the fishing dockyard on the pond's west dock ----
         static void DockLife()
         {
-            Vector3 d = PondCenter + new Vector3(-PondRadius.x - 3f, 0, 0);
+            Vector3 d = new Vector3(Bound - 11.2f, 0f, -124f);   // the fishing dock is on the sea shore, north of the canal mouth
+            // the pier: a wooden deck running out to the ocean edge (top y = 0.45, same height as the dock)
+            var pierDark = new Color(0.3f, 0.2f, 0.1f);
+            Prim.Box(root, new Vector3(Bound - 6.2f, 0.35f, d.z), new Vector3(11.6f, 0.2f, 3.2f), new Color(0.5f, 0.33f, 0.17f), false, 0.1f);
+            for (float x = Bound - 12f; x <= Bound - 0.4f; x += 2.5f)
+                foreach (float pz in new[] { d.z - 1.4f, d.z + 1.4f })
+                    Prim.Box(root, new Vector3(x, 0.15f, pz), new Vector3(0.25f, 0.9f, 0.25f), pierDark, false, 0.1f);
+            Prim.Board(root, new Vector3(Bound - 13f, 0f, d.z - 3f), Vector3.left, 3.2f, 1.0f, "FISHING PIER", new Color(1f, 0.8f, 0.2f), true);
             var wood = new Color(0.5f, 0.33f, 0.17f);
             float top = 0.45f;                                                  // top of the dock deck
             Fisherman(d + new Vector3(3.0f, top, 1.35f), Vector3.forward, new Color(0.8f, 0.25f, 0.2f), 3.4f);

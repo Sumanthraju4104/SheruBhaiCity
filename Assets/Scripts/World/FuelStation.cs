@@ -5,7 +5,7 @@ namespace SheruBhai
     /// <summary>The village fuel bunk: pay to fill the vehicle you are in / standing next to, or buy a fuel can to carry.</summary>
     public static partial class World
     {
-        public static readonly Vector3 FuelPump = new Vector3(-26f, 0f, 20f);
+        public static readonly Vector3 FuelPump = new Vector3(-236f, 0f, 0f);   // far west edge, away from the other places
 
         static void FuelStation()
         {

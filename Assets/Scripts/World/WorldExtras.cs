@@ -138,8 +138,8 @@ namespace SheruBhai
             // ring roads round the colonies
             foreach (float h in new[] { 125f, 215f })
             {
-                RoadSeg(true, h, -h, h); RoadSeg(true, -h, -h, h);
-                RoadSeg(false, h, -h, h); RoadSeg(false, -h, -h, h);
+                RoadSeg(true, h, -h, h, 12f); RoadSeg(true, -h, -h, h, 12f);
+                RoadSeg(false, h, -h, h, 12f); RoadSeg(false, -h, -h, h, 12f);
             }
             // lanes between the two rings (the north-east block is the stunt park)
             RoadSeg(false, -170, 125, 215); RoadSeg(false, -170, -215, -125); RoadSeg(false, 170, -215, -125);

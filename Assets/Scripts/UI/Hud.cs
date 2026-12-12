@@ -16,6 +16,7 @@ namespace SheruBhai
         Text healthText, moneyText, weaponText, suitText, toastText, dangerText, promptText;
         GameObject promptBtn, downPanel;
         float toastUntil;
+        GameObject toastBg;
         Minimap minimap;
 
         // free coins button
@@ -38,6 +39,7 @@ namespace SheruBhai
         {
             if (I == null || I.toastText == null) return;
             I.toastText.text = msg;
+            if (I.toastBg != null) I.toastBg.SetActive(true);
             I.toastUntil = Time.unscaledTime + seconds;
         }
 
@@ -126,8 +128,25 @@ namespace SheruBhai
             BuildPhone(ct);
             BuildBodyguards(ct);
 
-            toastText = UIKit.Txt(ct, "", 44, Color.white);
-            UIKit.Place(toastText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -150), new Vector2(1300, 80));
+            // top message: black panel, 60% of the screen wide, long text wraps onto the next line
+            var tbg = UIKit.Box(ct, "ToastBG", new Color(0f, 0f, 0f, 0.85f));
+            tbg.rectTransform.anchorMin = new Vector2(0.2f, 1f);
+            tbg.rectTransform.anchorMax = new Vector2(0.8f, 1f);
+            tbg.rectTransform.pivot = new Vector2(0.5f, 1f);
+            tbg.rectTransform.anchoredPosition = new Vector2(0, -150);
+            tbg.rectTransform.sizeDelta = new Vector2(0, 80);
+            tbg.raycastTarget = false;
+            var tvl = tbg.gameObject.AddComponent<VerticalLayoutGroup>();
+            tvl.padding = new RectOffset(28, 28, 12, 12);
+            tvl.childControlWidth = true; tvl.childControlHeight = true; tvl.childForceExpandHeight = false;
+            var tfit = tbg.gameObject.AddComponent<ContentSizeFitter>();
+            tfit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            toastBg = tbg.gameObject;
+            toastBg.SetActive(false);
+            toastText = UIKit.Txt(tbg.transform, "", 40, Color.white);
+            toastText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            toastText.verticalOverflow = VerticalWrapMode.Overflow;
+            toastText.raycastTarget = false;
 
             dangerText = UIKit.Txt(ct, "HYENA TERRITORY - DANGER!", 52, new Color(1f, 0.2f, 0.15f));
             UIKit.Place(dangerText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -230), new Vector2(1200, 80));
@@ -734,7 +753,7 @@ namespace SheruBhai
             UIKit.Stretch(fuelText.rectTransform);
             // camera switch: TPP <-> FPP
             var cv = UIKit.Btn(g, "", 18, new Color(0.25f, 0.2f, 0.45f, 0.85f), new Vector2(80, 80), () => { CameraRig.FirstPerson = !CameraRig.FirstPerson; }, true);
-            UIKit.Place((RectTransform)cv.transform, new Vector2(1, 1), new Vector2(0.5f, 0.5f), new Vector2(-64, -470), new Vector2(80, 80));
+            UIKit.Place((RectTransform)cv.transform, new Vector2(0, 1), new Vector2(0.5f, 0.5f), new Vector2(129, -368), new Vector2(80, 80));   // top-left, under MY TEAM
             camViewText = cv.GetComponentInChildren<Text>();
             var nf = UIKit.RoundBox(nb.transform, "Fill", new Color(0.25f, 0.7f, 1f));
             nf.raycastTarget = false;
@@ -973,7 +992,11 @@ namespace SheruBhai
         {
             CloseDropdownsOnOutsideTap();
             if (mapPanel != null && mapPanel.activeSelf) MapZoomInput();
-            if (toastText != null && Time.unscaledTime > toastUntil && toastText.text.Length > 0) toastText.text = "";
+            if (toastText != null && Time.unscaledTime > toastUntil && toastText.text.Length > 0)
+            {
+                toastText.text = "";
+                if (toastBg != null) toastBg.SetActive(false);
+            }
 
             // offer pop-up lifetime
             if (offerPanel.activeSelf && (Time.unscaledTime > offerUntil || GameManager.IsDead || GameManager.MenuOpen))

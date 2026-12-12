@@ -53,7 +53,8 @@ namespace SheruBhai
                 Yaw = Mathf.LerpAngle(Yaw, veh.transform.eulerAngles.y, 1f - Mathf.Exp(-2f * Time.deltaTime));
 
             bool fpp = FirstPerson && veh != null && !PreviewMode;
-            UpdateCockpit(fpp && veh != null && !veh.def.open && !veh.IsHeli && !veh.IsBoat ? veh : null);
+            // closed cars and the tractor get the bonnet + steering wheel view (the tractor body would block the view)
+            UpdateCockpit(fpp && veh != null && (!veh.def.open || veh.def.kind == VehicleKind.Tractor) && !veh.IsHeli && !veh.IsBoat ? veh : null);
             var gcam = GetComponent<Camera>();
             gcam.fieldOfView = Mathf.Lerp(gcam.fieldOfView, fpp ? 78f : 62f, 1f - Mathf.Exp(-8f * Time.unscaledDeltaTime));
             if (veh != null && veh.def.open && pc.rig != null && pc.rig.root != null && pc.rig.root.gameObject.activeSelf == fpp)
@@ -61,9 +62,10 @@ namespace SheruBhai
             if (fpp)
             {
                 bool heli = veh.IsHeli;
-                Yaw = Mathf.LerpAngle(Yaw, veh.transform.eulerAngles.y, 1f - Mathf.Exp(-(Time.unscaledTime - lastLookTime > 0.6f ? 6f : 1f) * Time.deltaTime));
-                Pitch = Mathf.Clamp(Pitch, -15f, 40f);
-                float fppPitch = Pitch - 18f;
+                // driving in FPP: the view is locked to where the vehicle faces (no manual screen turning)
+                Yaw = veh.transform.eulerAngles.y;
+                Pitch = 0f;
+                float fppPitch = -4f;
                 Vector3 eye = veh.transform.position + veh.transform.up * (heli ? 1.5f : veh.def.open ? 1.45f : 1.25f)
                               + veh.transform.forward * (heli ? 1.4f : veh.def.open ? 0.1f : 0.25f);
                 transform.position = eye;

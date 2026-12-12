@@ -148,9 +148,9 @@ namespace SheruBhai
         public static readonly VehicleDef[] All =
         {
             new VehicleDef { kind = VehicleKind.Tractor, name = "Village Tractor", desc = "Slow but tough. Free.", price = 0, maxSpeed = 9f, accel = 5f, turn = 60f, protection = 0.7f, open = true, passengers = 2, seat = new Vector3(0, 1.55f, -0.4f) },
-            new VehicleDef { kind = VehicleKind.RoyalEnfield, name = "Royal Enfield Bullet", desc = "Fast and stylish.", adRent = true, price = 5000, maxSpeed = 20f, accel = 9f, turn = 100f, protection = 1f, open = true, passengers = 1, seat = new Vector3(0, 1.0f, -0.15f) },
-            new VehicleDef { kind = VehicleKind.SportBike, name = "Thunder Sport Bike", desc = "Very fast and nimble.", adRent = true, price = 25000, maxSpeed = 27f, accel = 13f, turn = 110f, protection = 1f, open = true, passengers = 1, seat = new Vector3(0, 1.0f, -0.2f) },
-            new VehicleDef { kind = VehicleKind.CruiserBike, name = "Gold Cruiser Bike", desc = "A royal chopper with chrome and gold.", adRent = true, price = 12000, maxSpeed = 22f, accel = 9f, turn = 95f, protection = 1f, open = true, passengers = 1, seat = new Vector3(0, 0.95f, -0.15f) },
+            new VehicleDef { kind = VehicleKind.RoyalEnfield, name = "Royal Enfield Bullet", desc = "Fast and stylish.", adRent = true, price = 5000, maxSpeed = 20f, accel = 9f, turn = 100f, protection = 1f, open = true, passengers = 1, seat = new Vector3(0, 1.0f, 0.3f) },
+            new VehicleDef { kind = VehicleKind.SportBike, name = "Thunder Sport Bike", desc = "Very fast and nimble.", adRent = true, price = 25000, maxSpeed = 27f, accel = 13f, turn = 110f, protection = 1f, open = true, passengers = 1, seat = new Vector3(0, 1.0f, 0.25f) },
+            new VehicleDef { kind = VehicleKind.CruiserBike, name = "Gold Cruiser Bike", desc = "A royal chopper with chrome and gold.", adRent = true, price = 12000, maxSpeed = 22f, accel = 9f, turn = 95f, protection = 1f, open = true, passengers = 1, seat = new Vector3(0, 0.95f, 0.3f) },
             new VehicleDef { kind = VehicleKind.GoldCar, name = "Gold Plated Car", adRent = true, desc = "Fast, 55% bullet resistant.", price = 50000, maxSpeed = 28f, accel = 10f, turn = 85f, protection = 0.45f, open = false, passengers = 3, seat = new Vector3(0, 0.9f, 0) },
             new VehicleDef { kind = VehicleKind.DiamondCar, name = "Diamond Supercar", desc = "Fastest, 65% bullet resistant.", price = 100000, maxSpeed = 34f, accel = 12f, turn = 90f, protection = 0.35f, open = false, passengers = 3, seat = new Vector3(0, 0.9f, 0) },
         };
@@ -158,7 +158,7 @@ namespace SheruBhai
         // Sheru's private garage (free, always owned) - the limo seats the whole family, the SUV only two passengers
         public static readonly VehicleDef Limo = new VehicleDef { kind = VehicleKind.Limo, name = "Sheru Royal Limo", desc = "Seats Sheru, Chota Sheru and all bodyguards.", price = 0, maxSpeed = 24f, accel = 8f, turn = 75f, protection = 0.4f, open = false, passengers = 4, seat = new Vector3(0, 0.9f, 0.3f) };
         public static readonly VehicleDef Suv = new VehicleDef { kind = VehicleKind.Suv, name = "Sheru Black SUV", desc = "Seats Sheru and two passengers.", price = 0, maxSpeed = 26f, accel = 10f, turn = 85f, protection = 0.5f, open = false, passengers = 2, seat = new Vector3(0, 1.0f, 0.2f) };
-        public static readonly VehicleDef SheruBike = new VehicleDef { kind = VehicleKind.SheruBike, name = "Sheru Royal Bike", desc = "Sheru's own black and gold bike.", price = 0, maxSpeed = 25f, accel = 11f, turn = 105f, protection = 1f, open = true, passengers = 1, seat = new Vector3(0, 1.0f, -0.2f) };
+        public static readonly VehicleDef SheruBike = new VehicleDef { kind = VehicleKind.SheruBike, name = "Sheru Royal Bike", desc = "Sheru's own black and gold bike.", price = 0, maxSpeed = 25f, accel = 11f, turn = 105f, protection = 1f, open = true, passengers = 1, seat = new Vector3(0, 1.0f, 0.3f) };
         public static readonly VehicleDef[] Home = { Limo, Suv, SheruBike };
 
         // ---- Rare collection: displayed in Sheru's showroom, must be bought (very expensive) ----

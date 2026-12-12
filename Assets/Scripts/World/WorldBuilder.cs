@@ -298,7 +298,7 @@ namespace SheruBhai
 
         static void Plaza()
         {
-            Prim.Make(PrimitiveType.Cylinder, root, new Vector3(0, 0.045f, 0), new Vector3(26, 0.04f, 26), new Color(0.72f, 0.66f, 0.55f), false, 0.1f);
+            Prim.Make(PrimitiveType.Cylinder, root, new Vector3(0, 0.045f, 0), new Vector3(36, 0.04f, 36), new Color(0.72f, 0.66f, 0.55f), false, 0.1f);
             // golden Sheru statue on a pedestal
             var gold = new Color(1f, 0.8f, 0.2f);
             Prim.Box(root, new Vector3(0, 0.8f, 0), new Vector3(2.6f, 1.6f, 2.6f), new Color(0.85f, 0.85f, 0.85f), true, 0.5f);
@@ -308,7 +308,7 @@ namespace SheruBhai
             string cityName = "SHERU BHAI CITY"; float cs = Prim.FitSize(cityName, 2.3f, 0.4f);
             foreach (var o in new[] { Vector3.forward, Vector3.back, Vector3.left, Vector3.right })
                 Prim.WallText(root, cityName, new Vector3(0, 0.8f, 0) + o * 1.32f, cs, new Color(0.45f, 0.3f, 0.05f), o);
-            Block(Vector3.zero, 30, 30, 0);
+            Block(Vector3.zero, 40, 40, 0);
         }
 
         // ------------------------------------------------------------------ building helpers
@@ -462,7 +462,7 @@ namespace SheruBhai
             Deco(new Vector3(27.25f, 0.046f, -65.5f), new Vector3(19.5f, 0.06f, 4f), stone, 0.2f);
             Deco(c + new Vector3(0, 0.047f, 12f), new Vector3(11f, 0.06f, 8f), stone, 0.2f);
             foreach (float s in new[] { 33.1f, 36.9f }) Prim.Glow(PrimitiveType.Cube, root, new Vector3(s, 0.07f, -35.5f), new Vector3(0.12f, 0.04f, 61f), gold, 1.5f);
-            Prim.Board(root, new Vector3(31.2f, 0f, -11.5f), Vector3.forward, 3.6f, 1.2f, "RARE CARS\nFOLLOW THE GOLD PATH", gold);
+            Prim.Board(root, new Vector3(31.2f, 0f, -11.5f), Vector3.forward, 5.0f, 1.8f, "RARE CARS\nFOLLOW THE GOLD PATH", gold);
 
             // inside: dark mirror floor, mirror wall with gold glow strips, red carpet, chandelier
             Deco(c + new Vector3(0, 0.11f, 4.5f), new Vector3(5f, 0.02f, 7f), new Color(0.65f, 0.05f, 0.15f), 0.1f);
@@ -491,7 +491,7 @@ namespace SheruBhai
                 Prim.Make(PrimitiveType.Cylinder, root, pc + new Vector3(0, 0.15f, 0), new Vector3(4.8f, 0.04f, 4.8f), new Color(0.05f, 0.05f, 0.08f), false, 1f, 0.8f);
                 var v = VehicleBuilder.Spawn(def, pc + new Vector3(0, 0.3f, 0), 0f);
                 ShowroomVehicles[def.kind] = v;
-                Prim.Board(root, new Vector3(pc.x, 0f, pc.z + 3.6f), Vector3.forward, 3.4f, 0.9f, def.name + "\n" + def.price.ToString("N0") + " Ghop Ghop Bit Coins", gold, false, 0.4f);
+                Prim.Board(root, new Vector3(pc.x, 0f, pc.z + 3.6f), Vector3.forward, 4.4f, 1.4f, def.name + "\n" + def.price.ToString("N0") + " Ghop Ghop Bit Coins", gold, false, 0.4f);
             }
 
             // collection desk (opens the buy menu)
@@ -711,7 +711,7 @@ namespace SheruBhai
             // entrance sign (faces the village side)
             Prim.Box(root, c + new Vector3(DenHalf - 1, 1.6f, DenHalf - 8), new Vector3(0.3f, 3.2f, 0.3f), wood2, true);
             Prim.Box(root, c + new Vector3(DenHalf - 9, 1.6f, DenHalf - 0), new Vector3(0.3f, 3.2f, 0.3f), wood2, true);
-            Prim.Board(root, c + new Vector3(DenHalf + 3f, 0f, DenHalf + 3f), new Vector3(1f, 0f, 1f), 3.2f, 1.2f, "HYENA DEN\nKEEP OUT!", new Color(1f, 0.25f, 0.2f), true);
+            Prim.Board(root, c + new Vector3(DenHalf + 3f, 0f, DenHalf + 3f), new Vector3(1f, 0f, 1f), 5.4f, 2.0f, "HYENA DEN\nKEEP OUT!", new Color(1f, 0.25f, 0.2f), true);
             Block(c, DenHalf * 2 + 6, DenHalf * 2 + 6, 6);
             CreepyDen();
         }

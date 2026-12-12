@@ -45,6 +45,8 @@ namespace SheruBhai
         float vy, lastSlopeVy, pitchVis, boostUntil;
         const float Gravity = 26f;
         public bool Airborne => airborne;
+        /// <summary>Raw throttle input this frame (-1..1), used for the engine sound.</summary>
+        public float ThrottleInput { get; private set; }
         /// <summary>Speed boost (stunt park boost pads).</summary>
         public void Boost(float seconds) { boostUntil = Mathf.Max(boostUntil, Time.time + seconds); }
         float spin;
@@ -124,6 +126,7 @@ namespace SheruBhai
                 throttle = GameInput.Move.y;
                 steer = GameInput.Move.x;
             }
+            ThrottleInput = throttle;
 
             if (IsHeli) { HeliStep(dt, throttle, steer); return; }
 
@@ -262,7 +265,7 @@ namespace SheruBhai
         /// <summary>Horn: villagers run aside and village traffic pulls over.</summary>
         public void Honk()
         {
-            if (Time.time < nextHonk) return;
+            if (IsHeli || Time.time < nextHonk) return;      // helicopters have no horn
             nextHonk = Time.time + 0.6f;
             Sfx.Horn(transform.position);
             Vector3 p = transform.position;
@@ -347,6 +350,7 @@ namespace SheruBhai
     {
         Vehicle v;
         AudioSource src;
+        float rev;          // smoothed engine revs (0..1)
 
         void Start()
         {
@@ -368,6 +372,9 @@ namespace SheruBhai
             if (v == null || src == null) return;
             bool player = v.driver != null;
             float sp01 = Mathf.Clamp01(v.Speed / Mathf.Max(1f, v.def.maxSpeed * Balance.VehicleSpeed));
+            // revs rise while the throttle is held and stay up (also at top speed); after release they fall slowly
+            if (Mathf.Abs(v.ThrottleInput) > 0.05f && !v.IsHeli && !v.IsBoat) rev = Mathf.MoveTowards(rev, 1f, Time.deltaTime * 0.9f);
+            else rev = Mathf.MoveTowards(rev, 0f, Time.deltaTime * 0.2f);
             float vol, pitch;
             if (v.IsHeli) { vol = v.RotorSpeed * (player ? 0.5f : 0.3f); pitch = 0.5f + v.RotorSpeed * 0.6f + sp01 * 0.2f; }
             else if (v.IsBoat) { vol = player ? 0.3f + 0.3f * sp01 : 0f; pitch = 0.5f + sp01; }
@@ -375,7 +382,7 @@ namespace SheruBhai
             {
                 // village traffic is 70% quieter than before (0.036 instead of 0.12)
                 vol = player ? 0.25f + 0.3f * sp01 : (v.aiControlled && v.Speed > 0.5f ? 0.036f : 0f);
-                pitch = 0.6f + sp01 * 1.5f;
+                pitch = 0.6f + Mathf.Max(sp01, rev) * 1.5f;
             }
             if (GameManager.MenuOpen) vol = 0f;
             src.volume = Mathf.Lerp(src.volume, vol, 0.2f);
