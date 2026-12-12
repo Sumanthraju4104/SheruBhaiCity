@@ -79,6 +79,7 @@ namespace SheruBhai
             FuelStation();
             MarketStalls();
             MansionEstate();
+            Vault();
             HomeGarage();
             ShowroomBuilding();
             StuntParkBuilding();
@@ -309,6 +310,7 @@ namespace SheruBhai
             foreach (var o in new[] { Vector3.forward, Vector3.back, Vector3.left, Vector3.right })
                 Prim.WallText(root, cityName, new Vector3(0, 0.8f, 0) + o * 1.32f, cs, new Color(0.45f, 0.3f, 0.05f), o);
             Block(Vector3.zero, 40, 40, 0);
+            PlazaRing();
         }
 
         // ------------------------------------------------------------------ building helpers

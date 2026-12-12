@@ -83,10 +83,8 @@ namespace SheruBhai
                 Prim.Box(root, p + Vector3.up * 7.5f, new Vector3(2.8f, 0.3f, 2.8f), Gold, false, 0.9f, 1f);
                 Prim.Glow(PrimitiveType.Sphere, root, p + Vector3.up * 8.3f, Vector3.one * 0.9f, new Color(1f, 0.92f, 0.6f), 2f);
                 Gems.Diamond(root, p + Vector3.up * 9.5f, 0.9f, new Color(0.75f, 0.95f, 1f), true);
-                // gate leaves, swung open against the driveway
-                var leaf = Prim.Box(root, Gate + new Vector3(s * (gh - 0.2f), 1.9f, -2.6f), new Vector3(0.18f, 3.6f, 4.8f), new Color(0.08f, 0.08f, 0.1f), false, 0.7f, 0.6f);
-                for (int k = 0; k < 5; k++)
-                    Prim.Box(root, Gate + new Vector3(s * (gh - 0.32f), 1.9f, -0.6f - k * 1.0f), new Vector3(0.08f, 3.4f, 0.1f), Gold, false, 0.9f, 1f);
+                // gate leaves: solid when closed, they swing open when Sheru or a vehicle comes near
+                AutoGate.Make(root, Gate, s, gh, new Color(0.08f, 0.08f, 0.1f), Gold);
             }
             // arch beam across the top, with the estate name on both faces
             Prim.Box(root, Gate + new Vector3(0, 7.9f, 0), new Vector3(2f * (gh + 1.2f) + 2.4f, 1.3f, 1.5f), navy, true, 0.5f);
