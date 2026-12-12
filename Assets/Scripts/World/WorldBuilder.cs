@@ -54,6 +54,7 @@ namespace SheruBhai
         {
             if (Mathf.Abs(x) < 9f + pad || Mathf.Abs(z) < 9f + pad) return true;   // main roads
             if (OnRoad(new Vector3(x, 0, z), pad)) return true;                     // colony roads and side roads
+            if (Mathf.Sqrt(x * x + z * z) < PlazaRoadR + PlazaRoadW / 2f + pad) return true;   // the plaza and its round road
             var p = new Vector2(x, z);
             foreach (var r in blocked) if (r.Contains(p)) return true;
             return false;
@@ -138,7 +139,7 @@ namespace SheruBhai
         {
             const float half = 2.2f;   // strip is 4.4 wide
             float lo = Mathf.Min(a, b), hi = Mathf.Max(a, b);
-            var cuts = new List<float[]>();
+            var cuts = new List<float[]>();   // {from, to, isRoundRoad}
             foreach (var r in roadRects)
             {
                 float acrossMin = alongX ? r.yMin : r.xMin, acrossMax = alongX ? r.yMax : r.xMax;
@@ -146,16 +147,38 @@ namespace SheruBhai
                 // a road only counts as crossing when it really covers the strip's width (a road that just runs beside it does not)
                 float overlap = Mathf.Min(acrossMax, fixedC + half) - Mathf.Max(acrossMin, fixedC - half);
                 if (overlap < 0.5f) continue;
-                cuts.Add(new[] { alongMin, alongMax });
+                cuts.Add(new[] { alongMin, alongMax, 0f });
+            }
+            // the round road round the plaza (and the plaza inside it) is closed to pavement: the pavement ends on its outer edge
+            float outer = PlazaRoadR + PlazaRoadW / 2f;
+            float amin = (fixedC - half <= 0f && fixedC + half >= 0f) ? 0f : Mathf.Min(Mathf.Abs(fixedC - half), Mathf.Abs(fixedC + half));
+            if (amin < outer)
+            {
+                float e = Mathf.Sqrt(outer * outer - amin * amin);
+                cuts.Add(new[] { -e, e, 1f });
             }
             cuts.Sort((p, q) => p[0].CompareTo(q[0]));
             float x = lo;
             foreach (var c in cuts)
             {
                 if (c[0] > x) DrawPave(alongX, fixedC, x, Mathf.Min(c[0], hi), col);
+                // a crossing road inside the strip gets zebra stripes, so people can cross it
+                if (c[2] == 0f && c[0] > lo + 0.1f && c[1] < hi - 0.1f) ZebraAcross(alongX, fixedC, c[0], c[1]);
                 x = Mathf.Max(x, c[1]);
             }
             if (x < hi) DrawPave(alongX, fixedC, x, hi, col);
+        }
+
+        /// <summary>Zebra stripes across a road: the bars run along the road and are spaced across it.</summary>
+        static void ZebraAcross(bool alongX, float fixedC, float c0, float c1)
+        {
+            var white = new Color(0.95f, 0.95f, 0.95f);
+            for (float t = c0 + 0.5f; t < c1 - 0.4f; t += 1.2f)
+            {
+                Vector3 p = alongX ? new Vector3(t, 0.07f, fixedC) : new Vector3(fixedC, 0.07f, t);
+                Vector3 s = alongX ? new Vector3(0.6f, 0.02f, 4.4f) : new Vector3(4.4f, 0.02f, 0.6f);
+                Prim.Box(root, p, s, white, false);
+            }
         }
 
         static void DrawPave(bool alongX, float fixedC, float s0, float s1, Color col)
