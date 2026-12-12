@@ -33,10 +33,18 @@ namespace SheruBhai
 
         public static bool IsRented(VehicleKind k) => vehicleRent.TryGetValue((int)k, out float t) && Time.unscaledTime < t;
         public static float RentLeft(VehicleKind k) => vehicleRent.TryGetValue((int)k, out float t) ? Mathf.Max(0f, t - Time.unscaledTime) : 0f;
-        /// <summary>The boat and helicopter ad pass lasts a full hour (and is remembered between sessions); other rentals 10 minutes.</summary>
-        public static float RentDuration(VehicleKind k) { return VehicleDefs.IsSpecial(k) ? 3600f : RentSeconds; }
+        /// <summary>Boat and helicopter: the first ad gives 5 minutes, each later ad gives 10 more. Other rentals 10 minutes.</summary>
+        public static float RentDuration(VehicleKind k) { return VehicleDefs.IsSpecial(k) ? (specialRentedBefore.Contains((int)k) ? 600f : 300f) : RentSeconds; }
         public static int RentMinutes(VehicleKind k) { return Mathf.RoundToInt(RentDuration(k) / 60f); }
-        public static void RentVehicle(VehicleKind k) { vehicleRent[(int)k] = Time.unscaledTime + RentDuration(k); Save(); }
+        public static void RentVehicle(VehicleKind k)
+        {
+            float now = Time.unscaledTime;
+            float start = vehicleRent.TryGetValue((int)k, out float t) && t > now ? t : now;   // extra time stacks on what is left
+            lastRentGranted = RentDuration(k);
+            vehicleRent[(int)k] = start + lastRentGranted;
+            specialRentedBefore.Add((int)k);
+            Save();
+        }
         public static bool CanUse(Vehicle v) => OwnedVehicles.Contains((int)v.def.kind) || v.stolen || IsRented(v.def.kind);
 
         public static bool IsOutfitRented(int idx) => rentedOutfit == idx && Time.unscaledTime < rentedOutfitUntil;
@@ -721,9 +729,57 @@ namespace SheruBhai
         }
 
         // ------------------------------------------------------------ context action button
+        // ------------------------------------------------------------ boat and helicopter rent (watch an ad)
+        static readonly HashSet<int> specialRentedBefore = new HashSet<int>();
+        static readonly HashSet<int> lowWarned = new HashSet<int>(), overWarned = new HashSet<int>();
+        static float lastRentGranted = 300f, nextRentCheck;
+        public static int LastRentMinutes => Mathf.RoundToInt(lastRentGranted / 60f);
+
+        /// <summary>Watch an ad at the dock to rent the boat or helicopter (first time 5 minutes, then 10 more each time).</summary>
+        public static void RentFromDock(VehicleKind k, string nm)
+        {
+            if (IsRented(k)) { Hud.Toast("The " + nm + " is ready - " + Mathf.CeilToInt(RentLeft(k) / 60f) + " minute(s) left."); return; }
+            bool again = specialRentedBefore.Contains((int)k);
+            AdService.ShowRewarded(ok =>
+            {
+                if (!ok) return;
+                RentVehicle(k);
+                Hud.Toast((again ? "Extended! " : "") + "The " + nm + " is yours for " + LastRentMinutes + " minutes.", 3.5f);
+            });
+        }
+
+        /// <summary>Warns before and after the rent runs out, and hides a boat or helicopter that is parked at its dock while it is not rented.</summary>
+        static void RentWatch()
+        {
+            if (Time.unscaledTime < nextRentCheck) return;
+            nextRentCheck = Time.unscaledTime + 0.5f;
+            foreach (var k in new[] { VehicleKind.Helicopter, VehicleKind.SpeedBoat })
+            {
+                int ki = (int)k;
+                string nm = k == VehicleKind.Helicopter ? "helicopter" : "speedboat";
+                if (IsRented(k))
+                {
+                    overWarned.Remove(ki);
+                    if (RentLeft(k) < 60f && lowWarned.Add(ki)) Hud.Toast("Your " + nm + " rent ends in 1 minute! Watch one more video at its dock to extend 10 minutes.", 5f);
+                }
+                else
+                {
+                    lowWarned.Remove(ki);
+                    if (specialRentedBefore.Contains(ki) && overWarned.Add(ki)) Hud.Toast("Your " + nm + " rent time is over! Watch one more video at its dock to extend 10 minutes.", 5f);
+                }
+            }
+            foreach (var v in Vehicle.SpecialAll)
+            {
+                if (v == null) continue;
+                bool show = IsRented(v.def.kind) || v.driver != null || !v.AtHome;
+                if (v.gameObject.activeSelf != show) v.gameObject.SetActive(show);
+            }
+        }
+
         bool wasInDen;
         void Update()
         {
+            RentWatch();
             // Sheru walks into the hyena den
             bool inDen = !IsDead && Player != null && World.InDen(Player.transform.position);
             if (inDen && !wasInDen) Dialogue.Say(Dialogue.FinishHyena);
@@ -817,7 +873,7 @@ namespace SheruBhai
                                 {
                                     if (!ok) return;
                                     RentVehicle(v.def.kind);
-                                    Hud.Toast("Enjoy the " + v.def.name + " for " + RentMinutes(v.def.kind) + " minutes - no more ads until then! Buy it in the Garage to keep it forever.");
+                                    Hud.Toast("Enjoy the " + v.def.name + " for " + LastRentMinutes + " minutes - no more ads until then! Buy it in the Garage to keep it forever.");
                                     EnterWithFuel(v);
                                 });
                             }

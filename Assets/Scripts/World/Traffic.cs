@@ -19,12 +19,12 @@ namespace SheruBhai
             if (Nodes != null) return;
             var lines = new List<Line>();
             // horizontal roads (z fixed, x from..to)
-            H(lines, 0, -215, 215);
+            H(lines, 0, -215, -27); H(lines, 0, 27, 215);     // stops at the round road (the plaza is not a road)
             H(lines, 125, -125, 125); H(lines, -125, -125, 125);
             H(lines, 215, -215, 215); H(lines, -215, -215, 215);
             H(lines, 80, -125, 125);
             // vertical roads (x fixed, z from..to)
-            V(lines, 0, -215, 215);
+            V(lines, 0, -215, -27); V(lines, 0, 27, 215);
             V(lines, 125, -125, 125); V(lines, -125, -125, 125);
             V(lines, 215, -215, 215); V(lines, -215, -215, 215);
             V(lines, 80, 0, 125); V(lines, -80, 0, 125);
@@ -62,8 +62,41 @@ namespace SheruBhai
                     if (!adj[on[i + 1]].Contains(on[i])) adj[on[i + 1]].Add(on[i]);
                 }
             }
+            // the round road round the plaza (radius 27): 8 waypoints joined in a loop, and joined to the four roads that come out of it
+            const float PR = 27f;
+            int ringStart = nodes.Count;
+            var all = new List<int>[nodes.Count + 8];
+            for (int i = 0; i < adj.Length; i++) all[i] = adj[i];
+            for (int k = 0; k < 8; k++)
+            {
+                float a = k * 45f * Mathf.Deg2Rad;
+                nodes.Add(new Vector3(Mathf.Cos(a) * PR, 0f, Mathf.Sin(a) * PR));
+                all[ringStart + k] = new List<int>();
+            }
+            for (int k = 0; k < 8; k++)
+            {
+                int p = ringStart + k, q = ringStart + (k + 1) % 8;
+                all[p].Add(q); all[q].Add(p);
+            }
+            Vector3[] outward = { Vector3.right, Vector3.forward, Vector3.left, Vector3.back };
+            for (int d = 0; d < 4; d++)
+            {
+                int rp = ringStart + d * 2;                       // the waypoints on the four axes
+                Vector3 ringPt = nodes[rp];
+                int best = -1; float bd = float.MaxValue;
+                for (int i = 0; i < ringStart; i++)
+                {
+                    Vector3 n = nodes[i];
+                    if (Vector3.Dot(n, outward[d]) < PR + 0.1f) continue;                                   // beyond the round road on this side
+                    if (Vector3.Cross(n.normalized, outward[d]).magnitude > 0.01f) continue;                 // on the same straight road
+                    float dist = Vector3.Distance(n, ringPt);
+                    if (dist < bd) { bd = dist; best = i; }
+                }
+                if (best >= 0) { all[rp].Add(best); all[best].Add(rp); }
+            }
+
             Nodes = nodes.ToArray();
-            Adj = adj;
+            Adj = all;
         }
 
         static void H(List<Line> l, float z, float x0, float x1) { l.Add(new Line { horizontal = true, fixedCoord = z, from = x0, to = x1 }); }

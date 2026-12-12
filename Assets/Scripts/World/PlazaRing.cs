@@ -2,10 +2,16 @@ using UnityEngine;
 
 namespace SheruBhai
 {
-    /// <summary>A round road around the plaza for vehicles, and a low solid fence that keeps cars and people out of the plaza itself.</summary>
+    /// <summary>The round road around the plaza (cars use it), and the plaza itself: open to people, closed to vehicles.</summary>
     public static partial class World
     {
-        const float PlazaRoadR = 27f, PlazaRoadW = 12f, PlazaFenceR = 20.2f;
+        const float PlazaRoadR = 27f, PlazaRoadW = 12f;
+        const float PlazaRadius = 19.8f;      // the plaza is a disc of this radius (vehicles may not enter it)
+
+        public static bool InPlaza(Vector3 p, float margin)
+        {
+            return new Vector2(p.x, p.z).magnitude < PlazaRadius - margin;
+        }
 
         /// <summary>Puts a piece on the circle of radius r, with its long side along the tangent.</summary>
         static void OnCircle(Transform parent, float r, float angleDeg, Vector3 size, Color col, bool collider, float smooth, float yPos)
@@ -20,7 +26,8 @@ namespace SheruBhai
         {
             var asphalt = new Color(0.24f, 0.24f, 0.26f);
             var yellow = new Color(1f, 0.85f, 0.2f);
-            const int roadSegs = 48, fenceSegs = 72;
+            var gold = new Color(1f, 0.8f, 0.2f);
+            const int roadSegs = 48, goldSegs = 72;
             float roadLen = 2f * Mathf.PI * PlazaRoadR / roadSegs + 0.3f;
             for (int i = 0; i < roadSegs; i++)
             {
@@ -29,16 +36,10 @@ namespace SheruBhai
                 if (i % 3 == 0) OnCircle(root, PlazaRoadR, ang, new Vector3(1.6f, 0.02f, 0.2f), yellow, false, 0.3f, 0.07f);   // dashed centre line
             }
 
-            // solid fence round the plaza (too high for cars to drive over, too high for Sheru to step over)
-            var stone = new Color(0.84f, 0.8f, 0.7f);
-            var gold = new Color(1f, 0.8f, 0.2f);
-            float fenceLen = 2f * Mathf.PI * PlazaFenceR / fenceSegs + 0.2f;
-            for (int i = 0; i < fenceSegs; i++)
-            {
-                float ang = i * 360f / fenceSegs;
-                OnCircle(root, PlazaFenceR, ang, new Vector3(fenceLen, 0.9f, 0.4f), stone, true, 0.2f, 0.45f);
-                OnCircle(root, PlazaFenceR, ang, new Vector3(fenceLen, 0.07f, 0.5f), gold, false, 0.9f, 0.93f);       // gold cap
-            }
+            // a flush gold border painted on the ground round the plaza: no walls, so people walk straight in
+            float goldLen = 2f * Mathf.PI * 19.9f / goldSegs + 0.2f;
+            for (int i = 0; i < goldSegs; i++)
+                OnCircle(root, 19.9f, i * 360f / goldSegs, new Vector3(goldLen, 0.02f, 1.2f), gold, false, 0.9f, 0.08f);
         }
     }
 }

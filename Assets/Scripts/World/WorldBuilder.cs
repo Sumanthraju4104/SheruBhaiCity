@@ -276,13 +276,18 @@ namespace SheruBhai
         {
             var asphalt = new Color(0.24f, 0.24f, 0.26f);
             var dirt = new Color(0.55f, 0.42f, 0.28f);
-            Prim.Box(root, new Vector3(0, 0.03f, 0), new Vector3(2 * Bound, 0.06f, 10), asphalt, false, 0.05f);
-            Prim.Box(root, new Vector3(0, 0.035f, 0), new Vector3(10, 0.06f, 2 * Bound), asphalt, false, 0.05f);
+            // the two main roads stop at the round road: the plaza in the middle is not a road
+            foreach (float sgn in new[] { -1f, 1f })
+            {
+                float mid = sgn * (27f + Bound) / 2f;
+                Prim.Box(root, new Vector3(mid, 0.03f, 0), new Vector3(Bound - 27f, 0.06f, 10), asphalt, false, 0.05f);
+                Prim.Box(root, new Vector3(0, 0.035f, mid), new Vector3(10, 0.06f, Bound - 27f), asphalt, false, 0.05f);
+            }
             // lane markings
             var line = new Color(1f, 0.85f, 0.2f);
             for (int i = -31; i <= 31; i++)
             {
-                if (Mathf.Abs(i) < 2) continue;
+                if (Mathf.Abs(i) < 4) continue;
                 Prim.Box(root, new Vector3(i * 8f, 0.07f, 0), new Vector3(3f, 0.02f, 0.2f), line, false);
                 Prim.Box(root, new Vector3(0, 0.075f, i * 8f), new Vector3(0.2f, 0.02f, 3f), line, false);
             }

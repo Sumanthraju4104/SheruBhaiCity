@@ -55,6 +55,7 @@ namespace SheruBhai
             var boat = VehicleBuilder.Spawn(VehicleDefs.Boat, PondCenter + new Vector3(-PondRadius.x + 8f, 0.05f, 3.5f), 90f);
             boat.transform.SetParent(root, true);
             Blip.Add(boat.transform, new Color(0.2f, 0.8f, 1f), 7f);
+            Zones.Add(new Zone { pos = PondCenter + new Vector3(-PondRadius.x + 8f, 0, 3.5f), radius = 8f, prompt = "WATCH AD TO RENT THE SPEEDBOAT", action = () => GameManager.RentFromDock(VehicleKind.SpeedBoat, "speedboat") });
 
             // sea dock on the east shore: a pier on the land and a speedboat waiting in the open water beside it
             blocked.Add(new Rect(Bound - 18f, SeaDock.z - 10f, 22f, 20f));
@@ -68,6 +69,7 @@ namespace SheruBhai
             seaBoat.transform.SetParent(root, true);
             SpecialVehicles[VehicleKind.SpeedBoat] = seaBoat;
             Blip.Add(seaBoat.transform, new Color(0.2f, 0.8f, 1f), 7f);
+            Zones.Add(new Zone { pos = SeaDock, radius = 8f, prompt = "WATCH AD TO RENT THE SPEEDBOAT", action = () => GameManager.RentFromDock(VehicleKind.SpeedBoat, "speedboat") });
 
             // helipad
             var pad = new Color(0.2f, 0.2f, 0.23f);
@@ -87,6 +89,7 @@ namespace SheruBhai
             Prim.Glow(PrimitiveType.Cylinder, root, SeaDock + new Vector3(0, 18f, 0), new Vector3(0.6f, 18f, 0.6f), new Color(0.2f, 0.9f, 1f), 2.2f);
             Prim.Board(root, new Vector3(Bound - 14f, 0f, SeaDock.z + 4f), Vector3.left, 3.4f, 0.9f, "SHERU SPEEDBOAT", gold, true);
             Blip.Add(heli.transform, new Color(1f, 0.8f, 0.2f), 7f);
+            Zones.Add(new Zone { pos = Helipad, radius = 9f, prompt = "WATCH AD TO RENT THE HELICOPTER", action = () => GameManager.RentFromDock(VehicleKind.Helicopter, "helicopter") });
         }
 
         // ------------------------------------------------------------------ colony roads

@@ -7,6 +7,7 @@ namespace SheruBhai
     public class Vehicle : MonoBehaviour
     {
         public static readonly List<Vehicle> All = new List<Vehicle>();
+        public static readonly List<Vehicle> SpecialAll = new List<Vehicle>();   // boats and helicopters, even when hidden
 
         public VehicleDef def;
         public Health health;
@@ -45,6 +46,7 @@ namespace SheruBhai
         float vy, lastSlopeVy, pitchVis, boostUntil;
         const float Gravity = 26f;
         public bool Airborne => airborne;
+        public bool AtHome => Vector3.Distance(transform.position, homePos) < 4f;
         /// <summary>Raw throttle input this frame (-1..1), used for the engine sound.</summary>
         public float ThrottleInput { get; private set; }
         /// <summary>Speed boost (stunt park boost pads).</summary>
@@ -68,6 +70,7 @@ namespace SheruBhai
         {
             traffic = GetComponent<TrafficAI>() != null;
             homePos = transform.position; homeYaw = transform.eulerAngles.y;
+            if (VehicleDefs.IsSpecial(def.kind) && !SpecialAll.Contains(this)) SpecialAll.Add(this);
             vis = transform.Find("Visual");
             gameObject.AddComponent<VehicleAudio>();
             // bullets that hit an occupied vehicle are partly absorbed, the rest reaches the driver
@@ -189,7 +192,7 @@ namespace SheruBhai
                     if (driver != null && Time.time > nextSeaToast) { nextSeaToast = Time.time + 4f; Hud.Toast("Stay on the water - turn back!", 2f); }
                 }
             }
-            else if ((World.InPond(np, -1f) && !World.InPond(pos, -1f)) || (World.InCanal(np, -1f) && !World.OnBridge(np) && !World.InCanal(pos, -1f)))
+            else if ((World.InPond(np, -1f) && !World.InPond(pos, -1f)) || (World.InCanal(np, -1f) && !World.OnBridge(np) && !World.InCanal(pos, -1f)) || (World.InPlaza(np, 0f) && !World.InPlaza(pos, 0f)))
             {
                 np = pos; curSpeed = 0f;   // road vehicles never drive into the pond
                 if (driver != null && Time.time > nextSeaToast) { nextSeaToast = Time.time + 4f; Hud.Toast("That is water - use the speedboat!", 2f); }

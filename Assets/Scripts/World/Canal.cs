@@ -191,6 +191,7 @@ namespace SheruBhai
             var boat = VehicleBuilder.Spawn(VehicleDefs.Boat, new Vector3(gx + 3.1f, 0.05f, zEnd + 5f), 180f);
             boat.transform.SetParent(root, true);
             Blip.Add(boat.transform, new Color(0.2f, 0.8f, 1f), 7f);
+            Zones.Add(new Zone { pos = new Vector3(LakeGateX, 0, EstateZ0 - 12f), radius = 6f, prompt = "WATCH AD TO RENT THE SPEEDBOAT", action = () => GameManager.RentFromDock(VehicleKind.SpeedBoat, "speedboat") });
         }
 
         // ---- a seated fisherman with a rod, a line and a bobber (he sits on the edge, facing the water) ----
