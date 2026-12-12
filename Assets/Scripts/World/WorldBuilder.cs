@@ -55,6 +55,7 @@ namespace SheruBhai
             if (Mathf.Abs(x) < 9f + pad || Mathf.Abs(z) < 9f + pad) return true;   // main roads
             if (OnRoad(new Vector3(x, 0, z), pad)) return true;                     // colony roads and side roads
             if (Mathf.Sqrt(x * x + z * z) < PlazaRoadR + PlazaRoadW / 2f + pad) return true;   // the plaza and its round road
+            if (OnDirtTrack(x, z, pad)) return true;                                // the track to the hyena den
             var p = new Vector2(x, z);
             foreach (var r in blocked) if (r.Contains(p)) return true;
             return false;
@@ -198,6 +199,15 @@ namespace SheruBhai
             return OnRoadExcept(p, pad, -1);
         }
 
+        /// <summary>The dirt track to the hyena den: a 5 m wide diagonal from (-10,-10) to (-70,-70) (see Roads()).</summary>
+        static bool OnDirtTrack(float x, float z, float pad)
+        {
+            Vector2 a = new Vector2(-10f, -10f), b = new Vector2(-70f, -70f), p = new Vector2(x, z);
+            Vector2 ab = b - a;
+            float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude);
+            return Vector2.Distance(p, a + ab * t) < 2.5f + pad;
+        }
+
         /// <summary>True when p is on any registered road except roadRects[skip] (use skip to ignore the road being built).</summary>
         static bool OnRoadExcept(Vector3 p, float pad, int skip)
         {
@@ -217,7 +227,7 @@ namespace SheruBhai
         {
             foreach (var kv in lampQueue)
             {
-                if (OnRoad(kv.Key, 0.7f) || OnPlazaRing(kv.Key) || InsideEstate(kv.Key, 1f)) continue;
+                if (OnRoad(kv.Key, 0.7f) || OnPlazaRing(kv.Key) || OnDirtTrack(kv.Key.x, kv.Key.z, 0.7f) || InsideEstate(kv.Key, 1f)) continue;
                 LampNow(kv.Key, kv.Value);
             }
             lampQueue.Clear();
@@ -773,6 +783,7 @@ namespace SheruBhai
                 bool ok = true;
                 foreach (var q in placedTrees) if ((q - new Vector2(tx, tz)).sqrMagnitude < 36f) { ok = false; break; }
                 if (!ok) continue;
+                if (OnDirtTrack(c.x + tx, c.z + tz, 3f)) continue;     // no tree on the track into the den
                 placedTrees.Add(new Vector2(tx, tz));
                 MakeTree(c + new Vector3(tx, 0, tz), R(0.9f, 1.5f), rng.Next(10));
             }

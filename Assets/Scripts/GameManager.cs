@@ -907,6 +907,21 @@ namespace SheruBhai
         {
             if (Object.FindFirstObjectByType<GameManager>() != null) return;
             new GameObject("GameManager").AddComponent<GameManager>();   // no start-up splash or loading screen
+            PlayStartingAudio();
+        }
+
+        /// <summary>The opening clip (Resources/Audio/starting) plays once when the game starts.</summary>
+        static void PlayStartingAudio()
+        {
+            var clip = Resources.Load<AudioClip>("Audio/starting");
+            if (clip == null) return;
+            var go = new GameObject("StartingAudio");
+            var src = go.AddComponent<AudioSource>();
+            src.clip = clip;
+            src.playOnAwake = false;
+            src.spatialBlend = 0f;   // plain 2D sound, not positioned in the world
+            src.Play();
+            Object.Destroy(go, clip.length + 0.5f);
         }
     }
 }
