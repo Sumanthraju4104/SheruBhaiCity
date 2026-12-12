@@ -148,7 +148,7 @@ namespace SheruBhai
         {
             foreach (var kv in lampQueue)
             {
-                if (OnRoad(kv.Key, 0.7f) || InsideEstate(kv.Key, 1f)) continue;
+                if (OnRoad(kv.Key, 0.7f) || OnPlazaRing(kv.Key) || InsideEstate(kv.Key, 1f)) continue;
                 LampNow(kv.Key, kv.Value);
             }
             lampQueue.Clear();
@@ -518,18 +518,10 @@ namespace SheruBhai
             var ice = new Color(0.75f, 0.95f, 1f);
             var warm = new Color(1f, 0.9f, 0.6f);
 
-            // plaza: glowing gold ring, spinning crown diamond over the statue, obelisks with gems, warm light
+            // plaza: glowing gold ring, spinning crown diamond over the statue, warm light
             Prim.Glow(PrimitiveType.Cylinder, root, new Vector3(0, 0.07f, 0), new Vector3(23.6f, 0.03f, 23.6f), gold, 1.4f);
             Prim.Make(PrimitiveType.Cylinder, root, new Vector3(0, 0.08f, 0), new Vector3(22.6f, 0.03f, 22.6f), new Color(0.72f, 0.66f, 0.55f), false, 0.3f);
             Gems.Diamond(root, new Vector3(0, 7.6f, 0), 1.6f, ice, true);
-            for (int i = 0; i < 8; i++)
-            {
-                float a = (22.5f + i * 45f) * Mathf.Deg2Rad;
-                var p = new Vector3(Mathf.Cos(a) * 8.5f, 0, Mathf.Sin(a) * 8.5f);
-                Prim.Make(PrimitiveType.Cylinder, root, p + Vector3.up * 1.2f, new Vector3(0.45f, 1.2f, 0.45f), gold, false, 0.9f, 1f);
-                Prim.Glow(PrimitiveType.Sphere, root, p + Vector3.up * 2.55f, Vector3.one * 0.4f, warm, 2f);
-                Gems.Diamond(root, p + Vector3.up * 3.2f, 0.5f, i % 2 == 0 ? ice : new Color(1f, 0.6f, 0.85f), true);
-            }
             PointLight(new Vector3(0, 8f, 0), warm, 30f, 2.2f);
 
             // Sheru Mall: glowing windows with gold frames, neon roof edge, red carpet, gold pillars with orbs, diamond crown

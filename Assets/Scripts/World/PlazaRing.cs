@@ -13,6 +13,13 @@ namespace SheruBhai
             return new Vector2(p.x, p.z).magnitude < PlazaRadius - margin;
         }
 
+        /// <summary>True on the round road (and a little beside it), so no street lamp is put there.</summary>
+        public static bool OnPlazaRing(Vector3 p)
+        {
+            float r = new Vector2(p.x, p.z).magnitude;
+            return Mathf.Abs(r - PlazaRoadR) < PlazaRoadW / 2f + 1.5f;
+        }
+
         /// <summary>Puts a piece on the circle of radius r, with its long side along the tangent.</summary>
         static void OnCircle(Transform parent, float r, float angleDeg, Vector3 size, Color col, bool collider, float smooth, float yPos)
         {
