@@ -53,6 +53,7 @@ namespace SheruBhai
         static bool IsBlocked(float x, float z, float pad = 0f)
         {
             if (Mathf.Abs(x) < 9f + pad || Mathf.Abs(z) < 9f + pad) return true;   // main roads
+            if (OnRoad(new Vector3(x, 0, z), pad)) return true;                     // colony roads and side roads
             var p = new Vector2(x, z);
             foreach (var r in blocked) if (r.Contains(p)) return true;
             return false;
@@ -102,14 +103,13 @@ namespace SheruBhai
         static void Sidewalks()
         {
             var stone = new Color(0.66f, 0.63f, 0.58f);
-            // raised pavements either side of both roads (split so they do not cover the crossing road)
+            // raised pavements either side of both roads. They stop at every road that crosses them,
+            // so no pavement runs across a road and each pavement ends square on the road edge.
             foreach (float s in new[] { -Sidewalk.S, Sidewalk.S })
                 foreach (float sign in new[] { -1f, 1f })
                 {
-                    float len = Bound - 5.5f;
-                    float mid = sign * (5.5f + len / 2f);
-                    Prim.Box(root, new Vector3(mid, 0.05f, s), new Vector3(len, 0.1f, 4.4f), stone, false, 0.1f);
-                    Prim.Box(root, new Vector3(s, 0.052f, mid), new Vector3(4.4f, 0.1f, len), stone, false, 0.1f);
+                    PaveStrip(true, s, sign * 5.5f, sign * Bound, stone);
+                    PaveStrip(false, s, sign * 5.5f, sign * Bound, stone);
                 }
             // zebra crossings where villagers cross
             var white = new Color(0.95f, 0.95f, 0.95f);
@@ -119,13 +119,52 @@ namespace SheruBhai
                     Prim.Box(root, new Vector3(s, 0.085f, i * 1.0f), new Vector3(3f, 0.02f, 0.5f), white, false);
                     Prim.Box(root, new Vector3(i * 1.0f, 0.088f, s), new Vector3(0.5f, 0.02f, 3f), white, false);
                 }
-            // street lamps
+            // street lamps (never on a road: the lamp grid crosses the colony roads too)
             var pole = new Color(0.18f, 0.18f, 0.2f);
             for (float x = -234; x <= 234; x += 26)
             {
                 if (Mathf.Abs(x) < 14) continue;
-                foreach (float z in new[] { -9.2f, 9.2f }) { Lamp(new Vector3(x, 0, z), pole); Lamp(new Vector3(z, 0, x), pole); }
+                foreach (float z in new[] { -9.2f, 9.2f })
+                {
+                    var a = new Vector3(x, 0, z); var b = new Vector3(z, 0, x);
+                    if (!OnRoad(a, 1f)) Lamp(a, pole);
+                    if (!OnRoad(b, 1f)) Lamp(b, pole);
+                }
             }
+        }
+
+        /// <summary>Lays a raised pavement strip from a to b along a line at fixedC, leaving a gap wherever a road crosses it.</summary>
+        static void PaveStrip(bool alongX, float fixedC, float a, float b, Color col)
+        {
+            const float half = 2.2f;   // strip is 4.4 wide
+            float lo = Mathf.Min(a, b), hi = Mathf.Max(a, b);
+            var cuts = new List<float[]>();
+            foreach (var r in roadRects)
+            {
+                float acrossMin = alongX ? r.yMin : r.xMin, acrossMax = alongX ? r.yMax : r.xMax;
+                float alongMin = alongX ? r.xMin : r.yMin, alongMax = alongX ? r.xMax : r.yMax;
+                // a road only counts as crossing when it really covers the strip's width (a road that just runs beside it does not)
+                float overlap = Mathf.Min(acrossMax, fixedC + half) - Mathf.Max(acrossMin, fixedC - half);
+                if (overlap < 0.5f) continue;
+                cuts.Add(new[] { alongMin, alongMax });
+            }
+            cuts.Sort((p, q) => p[0].CompareTo(q[0]));
+            float x = lo;
+            foreach (var c in cuts)
+            {
+                if (c[0] > x) DrawPave(alongX, fixedC, x, Mathf.Min(c[0], hi), col);
+                x = Mathf.Max(x, c[1]);
+            }
+            if (x < hi) DrawPave(alongX, fixedC, x, hi, col);
+        }
+
+        static void DrawPave(bool alongX, float fixedC, float s0, float s1, Color col)
+        {
+            float len = s1 - s0;
+            if (len < 0.2f) return;
+            float mid = (s0 + s1) / 2f;
+            if (alongX) Prim.Box(root, new Vector3(mid, 0.05f, fixedC), new Vector3(len, 0.1f, 4.4f), col, false, 0.1f);
+            else Prim.Box(root, new Vector3(fixedC, 0.05f, mid), new Vector3(4.4f, 0.1f, len), col, false, 0.1f);
         }
 
         static readonly List<KeyValuePair<Vector3, Color>> lampQueue = new List<KeyValuePair<Vector3, Color>>();
@@ -133,8 +172,15 @@ namespace SheruBhai
 
         public static bool OnRoad(Vector3 p, float pad)
         {
+            return OnRoadExcept(p, pad, -1);
+        }
+
+        /// <summary>True when p is on any registered road except roadRects[skip] (use skip to ignore the road being built).</summary>
+        static bool OnRoadExcept(Vector3 p, float pad, int skip)
+        {
             for (int i = 0; i < roadRects.Count; i++)
             {
+                if (i == skip) continue;
                 var r = roadRects[i];
                 if (p.x > r.xMin - pad && p.x < r.xMax + pad && p.z > r.yMin - pad && p.z < r.yMax + pad) return true;
             }

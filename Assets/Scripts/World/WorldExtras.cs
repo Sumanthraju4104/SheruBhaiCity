@@ -102,6 +102,7 @@ namespace SheruBhai
             Vector3 size = alongX ? new Vector3(len, 0.06f, width) : new Vector3(width, 0.06f, len);
             Prim.Box(root, center, size, asphalt, false, 0.05f);
             roadRects.Add(alongX ? new Rect(lo, fixedCoord - width / 2f, len, width) : new Rect(fixedCoord - width / 2f, lo, width, len));
+            int own = roadRects.Count - 1;   // this road's own rectangle; props must avoid the OTHER roads only
             for (float t = lo + 8; t < hi - 8; t += 16f)
             {
                 Vector3 p = alongX ? new Vector3(t, 0.07f, fixedCoord) : new Vector3(fixedCoord, 0.07f, t);
@@ -115,7 +116,7 @@ namespace SheruBhai
             for (float t = lo + 20; t < hi - 10; t += 40f, n++)
             {
                 Vector3 lp = alongX ? new Vector3(t, 0, fixedCoord + width / 2 + 1f) : new Vector3(fixedCoord + width / 2 + 1f, 0, t);
-                if (!FreeSpot(lp)) continue;
+                if (!FreeSpot(lp) || OnRoadExcept(lp, 0.3f, own)) continue;
                 Lamp(lp, pole);
             }
             for (float t = lo + 30; t < hi - 10; t += 36f)
@@ -123,7 +124,7 @@ namespace SheruBhai
                 float side = (((int)(t / 36f)) & 1) == 0 ? -1f : 1f;
                 float off = side * (width / 2 + 6.5f);
                 Vector3 tp = alongX ? new Vector3(t, 0, fixedCoord + off) : new Vector3(fixedCoord + off, 0, t);
-                if (!FreeSpot(tp)) continue;
+                if (!FreeSpot(tp) || OnRoadExcept(tp, 2f, own)) continue;
                 MakeTree(tp, R(0.9f, 1.4f), rng.Next(10));
             }
         }
@@ -149,7 +150,8 @@ namespace SheruBhai
             RoadSeg(true, -170, 125, 215); RoadSeg(true, -170, -215, -125); RoadSeg(true, 170, -215, -125);
             // inner colony streets in the northern half of the village
             RoadSeg(true, 80, -125, 125);
-            RoadSeg(false, 80, 9, 125); RoadSeg(false, -80, 9, 125);
+            // (they start on the main east-west road so the junction is closed, not a dead end 4 m short of it)
+            RoadSeg(false, 80, 0, 125); RoadSeg(false, -80, 0, 125);
             // road from the ring to the stunt park
             RoadSeg(true, 125, 125, 195);
         }
