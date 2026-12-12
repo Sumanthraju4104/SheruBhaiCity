@@ -260,6 +260,8 @@ namespace SheruBhai
         bool PassThrough(Collider c)
         {
             if (c.GetComponent<WaterWall>() != null) return IsBoat || IsHeli;   // the edge of the island only stops land vehicles
+            // a bridge ramp is a slope to drive up, not a wall: the car's height follows the ground under it
+            if (c.gameObject.name == "BridgeRamp") return true;
             var o = c.GetComponentInParent<Vehicle>();
             if (o == null || o == this) return false;
             return GetComponent<ConvoyAI>() != null || o.GetComponent<ConvoyAI>() != null;
