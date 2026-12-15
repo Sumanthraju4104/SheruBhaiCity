@@ -20,7 +20,7 @@ namespace SheruBhai
         public const int StartMoney = 15000;   // joining bonus on a fresh install
 
         // Rewarded ads
-        public const int AdRewardCoins = 5000;       // coins per rewarded ad
+        public const int AdRewardCoins = 2000;       // coins per rewarded ad
         public const float FreeCoinsCooldown = 15f;  // seconds before the HUD "free coins" button can be used again
         public const float OfferCooldown = 45f;      // minimum seconds between pop-up ad offers
 
