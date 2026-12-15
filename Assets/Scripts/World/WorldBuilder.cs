@@ -548,7 +548,8 @@ namespace SheruBhai
             Deco(new Vector3(27.25f, 0.046f, -65.5f), new Vector3(19.5f, 0.06f, 4f), stone, 0.2f);
             Deco(c + new Vector3(0, 0.047f, 12f), new Vector3(11f, 0.06f, 8f), stone, 0.2f);
             foreach (float s in new[] { 33.1f, 36.9f }) Prim.Glow(PrimitiveType.Cube, root, new Vector3(s, 0.07f, -35.5f), new Vector3(0.12f, 0.04f, 61f), gold, 1.5f);
-            Prim.Board(root, new Vector3(31.2f, 0f, -11.5f), Vector3.forward, 5.0f, 1.8f, "RARE CARS\nFOLLOW THE GOLD PATH", gold);
+            // moved out past the plaza's round road (it sat on it at about 33 m from the centre)
+            Prim.Board(root, new Vector3(35.9f, 0f, -13.2f), Vector3.forward, 5.0f, 1.8f, "RARE CARS\nFOLLOW THE GOLD PATH", gold);
 
             // inside: dark mirror floor, mirror wall with gold glow strips, red carpet, chandelier
             Deco(c + new Vector3(0, 0.11f, 4.5f), new Vector3(5f, 0.02f, 7f), new Color(0.65f, 0.05f, 0.15f), 0.1f);

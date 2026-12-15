@@ -154,8 +154,29 @@ namespace SheruBhai
             RoadSeg(false, 80, 0, 125); RoadSeg(false, -80, 0, 125);
             // road from the ring to the stunt park
             RoadSeg(true, 125, 125, 195);
-            // the first canal bridge (x = 125) runs on past the ring corner: this piece carries the road under its north ramp
-            RoadSeg(false, 125, -146, -125, 12f, false);
+            // the first canal bridge (x = 125): its north ramp lands at z = -140, and the road bends from there onto the ring road
+            // (quarter circle, centre (113,-140), radius 12: starts heading south at the ramp foot, ends heading west on the ring)
+            ArcRoad(113f, -140f, 12f, 0f, 90f, 12f);
+        }
+
+        /// <summary>A road that bends: a circular arc of straight pieces, each registered as road.</summary>
+        static void ArcRoad(float cx, float cz, float r, float a0, float a1, float width)
+        {
+            var asphalt = new Color(0.24f, 0.24f, 0.26f);
+            const int n = 8;
+            for (int i = 0; i < n; i++)
+            {
+                float t0 = Mathf.Lerp(a0, a1, i / (float)n) * Mathf.Deg2Rad, t1 = Mathf.Lerp(a0, a1, (i + 1) / (float)n) * Mathf.Deg2Rad;
+                Vector3 p0 = new Vector3(cx + r * Mathf.Cos(t0), 0.031f, cz + r * Mathf.Sin(t0));
+                Vector3 p1 = new Vector3(cx + r * Mathf.Cos(t1), 0.031f, cz + r * Mathf.Sin(t1));
+                Vector3 d = p1 - p0;
+                float len = d.magnitude + 0.3f;   // a little overlap so the bends have no gaps
+                var g = Prim.Box(root, (p0 + p1) / 2f, new Vector3(len, 0.06f, width), asphalt, false, 0.05f);
+                g.transform.rotation = Quaternion.Euler(0f, -Mathf.Atan2(d.z, d.x) * Mathf.Rad2Deg, 0f);
+                float minX = Mathf.Min(p0.x, p1.x) - width / 2f, maxX = Mathf.Max(p0.x, p1.x) + width / 2f;
+                float minZ = Mathf.Min(p0.z, p1.z) - width / 2f, maxZ = Mathf.Max(p0.z, p1.z) + width / 2f;
+                roadRects.Add(new Rect(minX, minZ, maxX - minX, maxZ - minZ));   // props keep off the bend
+            }
         }
 
         // ------------------------------------------------------------------ trees

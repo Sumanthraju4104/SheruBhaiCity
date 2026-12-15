@@ -771,7 +771,7 @@ namespace SheruBhai
             foreach (var v in Vehicle.SpecialAll)
             {
                 if (v == null) continue;
-                bool show = IsRented(v.def.kind) || v.driver != null || !v.AtHome;
+                bool show = true;   // always visible at its dock or pad; only driving it needs a rent (CanUse)
                 if (v.gameObject.activeSelf != show) v.gameObject.SetActive(show);
             }
         }

@@ -386,7 +386,8 @@ namespace SheruBhai
                                     Close();
                                 }), AdOrange);
                     }
-                    PriceRow(def.name + (def.adRent ? " (own it)" : ""), stats, def.price, () =>
+                    // the boat and helicopter are rent-only (ads): no purchase row for them
+                    if (!VehicleDefs.IsSpecial(def.kind)) PriceRow(def.name + (def.adRent ? " (own it)" : ""), stats, def.price, () =>
                     {
                         if (!GameManager.SpendMoney(def.price)) return;
                         GameManager.OwnedVehicles.Add((int)def.kind);

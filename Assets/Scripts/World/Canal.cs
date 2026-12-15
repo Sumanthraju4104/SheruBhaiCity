@@ -63,9 +63,9 @@ namespace SheruBhai
         }
 
         // ---- bridge: a flat deck high above the water (boats pass under) with smooth curved ramps on both sides (a hump, like an arch)
-        public const float BridgeW = 12.4f;       // matches the 12 m wide ring roads
+        public const float BridgeW = 12f;         // the same 12 m width as the ring roads it joins
         public const float BridgeDeckY = 4.5f;    // deck height above the water
-        public const float BridgeRampLen = 34f;   // length of each curved ramp (longer = gentler climb; the deck height stays for boats)
+        public const float BridgeRampLen = 30f;   // length of each curved ramp (longer = gentler climb; the deck height stays for boats)
 
         static void Bridge(float bx)
         {
