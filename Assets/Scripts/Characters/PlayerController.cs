@@ -102,7 +102,9 @@ namespace SheruBhai
             // the joystick direction is fixed relative to the view at the moment you start pushing it, so the
             // camera can swing round to follow Sheru without the controls flipping back and forth
             bool stickActive = mv.sqrMagnitude > 0.04f;
-            if (stickActive && !stickWasActive) latchedYaw = CameraRig.Yaw;
+            // the direction is re-locked to the view when you start pushing the stick, and again whenever you turn the view
+            // while moving, so Sheru turns with the view (PUBG / Free Fire style)
+            if (stickActive && (!stickWasActive || GameInput.LookDelta.sqrMagnitude > 0.01f)) latchedYaw = CameraRig.Yaw;
             stickWasActive = stickActive;
             Quaternion moveRot = Quaternion.Euler(0, stickActive ? latchedYaw : CameraRig.Yaw, 0);
             Vector3 dir = moveRot * new Vector3(mv.x, 0, mv.y);
