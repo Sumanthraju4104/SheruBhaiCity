@@ -400,7 +400,7 @@ namespace SheruBhai
             else
             {
                 // village traffic is 70% quieter than before (0.036 instead of 0.12)
-                vol = player ? 0.22f + 0.3f * rpm : (v.aiControlled && v.Speed > 0.5f ? 0.036f : 0f);
+                vol = player ? 0.55f + 0.4f * rpm : (v.aiControlled && v.Speed > 0.5f ? 0.036f : 0f);   // the player's engine is clearly audible
                 if (braking && player) vol *= 0.7f;
                 pitch = 0.55f + rpm * 1.25f;
             }

@@ -183,17 +183,40 @@ namespace SheruBhai
                 amp[h] = (float)(0.6 + 0.8 * rng.NextDouble()) / Mathf.Pow(h, rolloff);
                 phase[h] = (float)(rng.NextDouble() * 2.0 * Mathf.PI);
             }
+            // intake and mechanical hiss: white noise smoothed with a wrap-around filter, so the loop still joins
+            var hiss = new float[n];
+            for (int i = 0; i < n; i++) hiss[i] = (float)(rng.NextDouble() * 2.0 - 1.0);
+            for (int pass = 0; pass < 3; pass++)
+            {
+                var sm = new float[n];
+                for (int i = 0; i < n; i++)
+                    sm[i] = (hiss[(i + n - 2) % n] + hiss[(i + n - 1) % n] + hiss[i] + hiss[(i + 1) % n] + hiss[(i + 2) % n]) * 0.2f;
+                hiss = sm;
+            }
+            // exhaust resonance: the overtones near this frequency are louder, which gives the engine its colour
+            float formant = key == "engine_bike" ? 900f : key == "engine_race" ? 600f : 380f;
             var data = new float[n];
+            float peak = 0f;
             for (int i = 0; i < n; i++)
             {
                 float t = i / (float)rate;
-                float s = 0f;
-                for (int h = 1; h <= harmonics; h++) s += amp[h] * Mathf.Sin(2f * Mathf.PI * f * h * t + phase[h]);
                 // combustion: a sharp burst four times per loop, with a deep rumble at half the firing note
                 float fire = Mathf.Pow(Mathf.Max(0f, Mathf.Sin(2f * Mathf.PI * 4f * t)), 4f);
+                float s = 0f;
+                for (int h = 1; h <= harmonics; h++)
+                {
+                    float hz = f * h;
+                    float res = 1f / (1f + Mathf.Pow((hz - formant) / (formant * 0.6f), 2f));   // resonance around the formant
+                    s += amp[h] * (0.4f + res) * Mathf.Sin(2f * Mathf.PI * hz * t + phase[h]);
+                }
                 float rumble = Mathf.Sin(2f * Mathf.PI * (f / 2f) * t) * 0.6f * pulseAmt * 3f;
-                data[i] = (s * (0.35f + 0.65f * fire) + rumble * fire) * 0.18f;
+                float v = s * (0.3f + 0.7f * fire) + rumble * fire + hiss[i] * (0.15f + 0.5f * fire) * pulseAmt * 4f;
+                data[i] = v;
+                peak = Mathf.Max(peak, Mathf.Abs(v));
             }
+            // normalise so every engine has the same loudness before the volume settings apply
+            float gain = peak > 0f ? 0.95f / peak : 1f;   // full scale: the volume is set in the vehicle, not here
+            for (int i = 0; i < n; i++) data[i] *= gain;
             var c = AudioClip.Create(key, n, 1, rate, false);
             c.SetData(data, 0);
             return c;
