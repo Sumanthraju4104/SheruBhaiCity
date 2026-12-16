@@ -33,8 +33,9 @@ namespace SheruBhai
 
         public static bool IsRented(VehicleKind k) => vehicleRent.TryGetValue((int)k, out float t) && Time.unscaledTime < t;
         public static float RentLeft(VehicleKind k) => vehicleRent.TryGetValue((int)k, out float t) ? Mathf.Max(0f, t - Time.unscaledTime) : 0f;
-        /// <summary>Boat and helicopter: the first ad gives 5 minutes, each later ad gives 10 more. Other rentals 10 minutes.</summary>
-        public static float RentDuration(VehicleKind k) { return VehicleDefs.IsSpecial(k) ? (specialRentedBefore.Contains((int)k) ? 600f : 300f) : RentSeconds; }
+        /// <summary>Boat and helicopter: every ad gives 5 minutes. Other rentals 10 minutes.</summary>
+        // every ad rental is 5 minutes, for the boat and helicopter too; watching again adds another 5 minutes
+        public static float RentDuration(VehicleKind k) { return VehicleDefs.IsSpecial(k) ? 300f : RentSeconds; }
         public static int RentMinutes(VehicleKind k) { return Mathf.RoundToInt(RentDuration(k) / 60f); }
         public static void RentVehicle(VehicleKind k)
         {
@@ -760,12 +761,12 @@ namespace SheruBhai
                 if (IsRented(k))
                 {
                     overWarned.Remove(ki);
-                    if (RentLeft(k) < 60f && lowWarned.Add(ki)) Hud.Toast("Your " + nm + " rent ends in 1 minute! Watch one more video at its dock to extend 10 minutes.", 5f);
+                    if (RentLeft(k) < 60f && lowWarned.Add(ki)) Hud.Toast("Your " + nm + " rent ends in 1 minute! Watch one more video at its dock to extend 5 minutes.", 5f);
                 }
                 else
                 {
                     lowWarned.Remove(ki);
-                    if (specialRentedBefore.Contains(ki) && overWarned.Add(ki)) Hud.Toast("Your " + nm + " rent time is over! Watch one more video at its dock to extend 10 minutes.", 5f);
+                    if (specialRentedBefore.Contains(ki) && overWarned.Add(ki)) Hud.Toast("Your " + nm + " rent time is over! Watch one more video at its dock to extend 5 minutes.", 5f);
                 }
             }
             foreach (var v in Vehicle.SpecialAll)
