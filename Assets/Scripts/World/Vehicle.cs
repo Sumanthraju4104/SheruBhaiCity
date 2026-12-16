@@ -358,6 +358,7 @@ namespace SheruBhai
         Vehicle v;
         AudioSource src;
         float rev;          // smoothed engine revs (0..1)
+        float prevSpeed;
 
         void Start()
         {
@@ -379,21 +380,33 @@ namespace SheruBhai
             if (v == null || src == null) return;
             bool player = v.driver != null;
             float sp01 = Mathf.Clamp01(v.Speed / Mathf.Max(1f, v.def.maxSpeed * Balance.VehicleSpeed));
-            // revs rise while the throttle is held and stay up (also at top speed); after release they fall slowly
-            if (Mathf.Abs(v.ThrottleInput) > 0.05f && !v.IsHeli && !v.IsBoat) rev = Mathf.MoveTowards(rev, 1f, Time.deltaTime * 0.9f);
-            else rev = Mathf.MoveTowards(rev, 0f, Time.deltaTime * 0.2f);
+            float dt = Mathf.Max(0.001f, Time.deltaTime);
+            float speedNow = v.Speed;
+            float decel = (prevSpeed - speedNow) / dt;      // how fast it is slowing (m/s^2)
+            prevSpeed = speedNow;
+            bool braking = (player && GameInput.Brake) || decel > 6f;   // BRAKE button, or a hard slowdown
+            bool throttle = Mathf.Abs(v.ThrottleInput) > 0.05f;
+            // revs jump up quickly on the throttle, fall slowly when you let go, and drop at once when you brake
+            if (braking && !v.IsHeli && !v.IsBoat) rev = Mathf.MoveTowards(rev, 0.1f, dt * 4f);
+            else if (throttle && !v.IsHeli && !v.IsBoat) rev = Mathf.MoveTowards(rev, 1f, dt * 2.2f);
+            else rev = Mathf.MoveTowards(rev, 0f, dt * 0.6f);
+            // gears: in each gear the engine climbs, then drops as it shifts up (a real car's sound, from one loop)
+            float gearPos = Mathf.Repeat(sp01 * 4f, 1f);
+            float rpm = Mathf.Max(rev * 0.9f, speedNow > 0.5f ? 0.2f + 0.75f * gearPos : 0f);
             float vol, pitch;
+            float pitchRate = braking ? 0.5f : throttle ? 0.35f : 0.12f;   // response: snappy on throttle, quick drop on brakes
             if (v.IsHeli) { vol = v.RotorSpeed * (player ? 0.5f : 0.3f); pitch = 0.5f + v.RotorSpeed * 0.6f + sp01 * 0.2f; }
             else if (v.IsBoat) { vol = player ? 0.3f + 0.3f * sp01 : 0f; pitch = 0.5f + sp01; }
             else
             {
                 // village traffic is 70% quieter than before (0.036 instead of 0.12)
-                vol = player ? 0.25f + 0.3f * sp01 : (v.aiControlled && v.Speed > 0.5f ? 0.036f : 0f);
-                pitch = 0.6f + Mathf.Max(sp01, rev) * 1.5f;
+                vol = player ? 0.22f + 0.3f * rpm : (v.aiControlled && v.Speed > 0.5f ? 0.036f : 0f);
+                if (braking && player) vol *= 0.7f;
+                pitch = 0.55f + rpm * 1.25f;
             }
             if (GameManager.MenuOpen) vol = 0f;
-            src.volume = Mathf.Lerp(src.volume, vol, 0.2f);
-            src.pitch = Mathf.Lerp(src.pitch, pitch, 0.15f);
+            src.volume = Mathf.Lerp(src.volume, vol, 0.25f);
+            src.pitch = Mathf.Lerp(src.pitch, pitch, pitchRate);
             bool want = vol > 0.01f || src.volume > 0.01f;
             if (want && !src.isPlaying) src.Play();
             else if (!want && src.isPlaying) src.Stop();

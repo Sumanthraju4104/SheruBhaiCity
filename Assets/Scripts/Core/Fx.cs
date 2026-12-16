@@ -151,11 +151,52 @@ namespace SheruBhai
             if (file == null) return EngineLoop();
             if (!engines.TryGetValue(file, out var clip) || clip == null)
             {
-                clip = Recording(file);
-                if (clip == null) return EngineLoop();
+                clip = SynthEngine(file);   // made in code, not from a recording
                 engines[file] = clip;
             }
             return clip;
+        }
+
+        /// <summary>One engine voice per family: a base note, how many overtones, how fast they fall off, and the rough "lumpy" pulse.</summary>
+        static AudioClip SynthEngine(string key)
+        {
+            float baseHz, rolloff, pulseAmt;
+            int harmonics;
+            switch (key)
+            {
+                case "engine_bike":   baseHz = 130f; harmonics = 6;  rolloff = 0.9f; pulseAmt = 0.25f; break;   // high, buzzy
+                case "engine_sports": baseHz = 90f;  harmonics = 10; rolloff = 0.8f; pulseAmt = 0.30f; break;   // growly
+                case "engine_race":   baseHz = 110f; harmonics = 12; rolloff = 0.7f; pulseAmt = 0.35f; break;   // loud and raw
+                default:              baseHz = 70f;  harmonics = 8;  rolloff = 1.1f; pulseAmt = 0.15f; break;   // deep car
+            }
+            const int rate = 22050;
+            const float len = 0.5f;                       // a 0.5 s loop
+            // every frequency is a whole number of cycles in the 0.5 s loop, so it joins with no click
+            float f = Mathf.Round(baseHz / 4f) * 4f;      // a multiple of 4 Hz (so f/2 also fits)
+            int n = (int)(rate * len);
+            var rng = new System.Random(key.GetHashCode());   // the same sound every time the game runs
+            var amp = new float[harmonics + 1];
+            var phase = new float[harmonics + 1];
+            for (int h = 1; h <= harmonics; h++)
+            {
+                // each overtone gets its own level and phase: this gives the rough, uneven texture of a real engine
+                amp[h] = (float)(0.6 + 0.8 * rng.NextDouble()) / Mathf.Pow(h, rolloff);
+                phase[h] = (float)(rng.NextDouble() * 2.0 * Mathf.PI);
+            }
+            var data = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)rate;
+                float s = 0f;
+                for (int h = 1; h <= harmonics; h++) s += amp[h] * Mathf.Sin(2f * Mathf.PI * f * h * t + phase[h]);
+                // combustion: a sharp burst four times per loop, with a deep rumble at half the firing note
+                float fire = Mathf.Pow(Mathf.Max(0f, Mathf.Sin(2f * Mathf.PI * 4f * t)), 4f);
+                float rumble = Mathf.Sin(2f * Mathf.PI * (f / 2f) * t) * 0.6f * pulseAmt * 3f;
+                data[i] = (s * (0.35f + 0.65f * fire) + rumble * fire) * 0.18f;
+            }
+            var c = AudioClip.Create(key, n, 1, rate, false);
+            c.SetData(data, 0);
+            return c;
         }
 
         public static AudioClip EngineLoop()
