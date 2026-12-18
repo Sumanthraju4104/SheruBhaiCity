@@ -420,9 +420,9 @@ namespace SheruBhai
                 Profile(v.def.kind, out int gears, out float revRate, out float pitchSpan);
                 // 1) gear comes from road speed: upshift as each gear's top is passed, downshift on throttle or braking
                 shiftTimer = Mathf.Max(0f, shiftTimer - dt);
-                int want = Mathf.Min(gears - 1, (int)(sp01 * gears));
-                if (want > gear) { gear = want; shiftTimer = ShiftTime; }
-                else if (want < gear && (throttle || braking)) { gear = want; shiftTimer = ShiftTime; }
+                int gearWanted = Mathf.Min(gears - 1, (int)(sp01 * gears));
+                if (gearWanted > gear) { gear = gearWanted; shiftTimer = ShiftTime; }
+                else if (gearWanted < gear && (throttle || braking)) { gear = gearWanted; shiftTimer = ShiftTime; }
                 // 2) revs: speed sets them inside the gear; the throttle lifts them, even when the car is stopped
                 float span = 1f / gears;
                 float inGear = Mathf.Clamp01((sp01 - gear * span) / span);
