@@ -51,6 +51,12 @@ namespace SheruBhai
                     return "engine_race";
                 case VehicleKind.Limo: case VehicleKind.Suv: case VehicleKind.CivCar:
                     return "engine_car";
+                case VehicleKind.Tractor: case VehicleKind.CivTractor:
+                    return "engine_tractor";
+                case VehicleKind.SpeedBoat:
+                    return "engine_marine";
+                case VehicleKind.Helicopter:
+                    return "engine_heli";
                 default:
                     return null;
             }
@@ -167,6 +173,9 @@ namespace SheruBhai
                 case "engine_bike":   baseHz = 130f; harmonics = 6;  rolloff = 0.9f; pulseAmt = 0.25f; break;   // high, buzzy
                 case "engine_sports": baseHz = 90f;  harmonics = 10; rolloff = 0.8f; pulseAmt = 0.30f; break;   // growly
                 case "engine_race":   baseHz = 110f; harmonics = 12; rolloff = 0.7f; pulseAmt = 0.35f; break;   // loud and raw
+                case "engine_tractor": baseHz = 36f; harmonics = 9;  rolloff = 1.3f; pulseAmt = 0.50f; break;   // slow diesel knock
+                case "engine_marine":  baseHz = 60f; harmonics = 6;  rolloff = 1.0f; pulseAmt = 0.20f; break;   // outboard drone
+                case "engine_heli":    baseHz = 120f; harmonics = 4; rolloff = 1.5f; pulseAmt = 0.60f; break;   // turbine whine with rotor chop
                 default:              baseHz = 70f;  harmonics = 8;  rolloff = 1.1f; pulseAmt = 0.15f; break;   // deep car
             }
             const int rate = 22050;

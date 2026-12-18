@@ -357,8 +357,32 @@ namespace SheruBhai
     {
         Vehicle v;
         AudioSource src;
-        float rev;          // smoothed engine revs (0..1)
+        float rpm;          // smoothed engine revs (0..1), kept even when the car is stopped
+        int gear;           // current gear (0 = first)
+        float shiftTimer;   // > 0 while the gear is changing (revs dip)
         float prevSpeed;
+
+        const float ShiftTime = 0.25f;
+        const float IdleRpm = 0.12f;
+
+        /// <summary>Each family has its own gearbox, rev response and pitch range (diesel is slow and heavy, race is high-revving).</summary>
+        static void Profile(VehicleKind k, out int gears, out float revRate, out float pitchSpan)
+        {
+            switch (k)
+            {
+                case VehicleKind.Tractor: case VehicleKind.CivTractor:
+                    gears = 4; revRate = 1.2f; pitchSpan = 0.9f; return;
+                case VehicleKind.RoyalEnfield: case VehicleKind.CruiserBike: case VehicleKind.SheruBike:
+                case VehicleKind.SportBike: case VehicleKind.CivBike:
+                    gears = 5; revRate = 3.2f; pitchSpan = 1.45f; return;
+                case VehicleKind.GoldCar: case VehicleKind.DiamondCar:
+                case VehicleKind.RareMaharaja: case VehicleKind.RareBlackPearl: case VehicleKind.RareEmerald:
+                case VehicleKind.RareVega: case VehicleKind.RarePlatinum:
+                    gears = 6; revRate = 3.0f; pitchSpan = 1.3f; return;
+                default:
+                    gears = 5; revRate = 2.4f; pitchSpan = 1.25f; return;
+            }
+        }
 
         void Start()
         {
@@ -386,23 +410,32 @@ namespace SheruBhai
             prevSpeed = speedNow;
             bool braking = (player && GameInput.Brake) || decel > 6f;   // BRAKE button, or a hard slowdown
             bool throttle = Mathf.Abs(v.ThrottleInput) > 0.05f;
-            // revs jump up quickly on the throttle, fall slowly when you let go, and drop at once when you brake
-            if (braking && !v.IsHeli && !v.IsBoat) rev = Mathf.MoveTowards(rev, 0.1f, dt * 4f);
-            else if (throttle && !v.IsHeli && !v.IsBoat) rev = Mathf.MoveTowards(rev, 1f, dt * 2.2f);
-            else rev = Mathf.MoveTowards(rev, 0f, dt * 0.6f);
-            // gears: in each gear the engine climbs, then drops as it shifts up (a real car's sound, from one loop)
-            float gearPos = Mathf.Repeat(sp01 * 4f, 1f);
-            float rpm = Mathf.Max(rev * 0.9f, speedNow > 0.5f ? 0.2f + 0.75f * gearPos : 0f);
+            float thr = Mathf.Abs(v.ThrottleInput);
             float vol, pitch;
-            float pitchRate = braking ? 0.5f : throttle ? 0.35f : 0.12f;   // response: snappy on throttle, quick drop on brakes
+            float pitchRate = braking ? 0.6f : throttle ? 0.4f : 0.15f;   // response: snappy on throttle, quick drop on brakes
             if (v.IsHeli) { vol = v.RotorSpeed * (player ? 0.5f : 0.3f); pitch = 0.5f + v.RotorSpeed * 0.6f + sp01 * 0.2f; }
             else if (v.IsBoat) { vol = player ? 0.3f + 0.3f * sp01 : 0f; pitch = 0.5f + sp01; }
             else
             {
-                // village traffic is 70% quieter than before (0.036 instead of 0.12)
-                vol = player ? 0.55f + 0.4f * rpm : (v.aiControlled && v.Speed > 0.5f ? 0.036f : 0f);   // the player's engine is clearly audible
-                if (braking && player) vol *= 0.7f;
-                pitch = 0.55f + rpm * 1.25f;
+                Profile(v.def.kind, out int gears, out float revRate, out float pitchSpan);
+                // 1) gear comes from road speed: upshift as each gear's top is passed, downshift on throttle or braking
+                shiftTimer = Mathf.Max(0f, shiftTimer - dt);
+                int want = Mathf.Min(gears - 1, (int)(sp01 * gears));
+                if (want > gear) { gear = want; shiftTimer = ShiftTime; }
+                else if (want < gear && (throttle || braking)) { gear = want; shiftTimer = ShiftTime; }
+                // 2) revs: speed sets them inside the gear; the throttle lifts them, even when the car is stopped
+                float span = 1f / gears;
+                float inGear = Mathf.Clamp01((sp01 - gear * span) / span);
+                float speedRpm = Mathf.Lerp(0.2f, 0.95f, inGear);
+                float target = throttle ? Mathf.Max(speedRpm, 0.35f + 0.6f * thr) : Mathf.Max(IdleRpm, speedRpm * 0.9f);
+                if (target > rpm) rpm = Mathf.MoveTowards(rpm, target, dt * revRate);                  // climbs at the family's rate
+                else rpm = Mathf.MoveTowards(rpm, target, dt * revRate * (braking ? 4f : 1.5f));    // falls faster on the brakes
+                float shown = rpm * (shiftTimer > 0f ? 0.8f : 1f);   // the dip while the gear changes
+                // village traffic keeps the quiet level it had before (0.036)
+                vol = player ? 0.5f + 0.4f * shown : (v.aiControlled && speedNow > 0.5f ? 0.036f : 0f);
+                if (player && shiftTimer > 0f) vol *= 0.8f;
+                if (braking && player) vol *= 0.75f;
+                pitch = 0.55f + shown * pitchSpan;
             }
             if (GameManager.MenuOpen) vol = 0f;
             src.volume = Mathf.Lerp(src.volume, vol, 0.25f);
